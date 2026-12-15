@@ -256,9 +256,43 @@ private class GameView(context: Context) : View(context) {
         paint.textSize = 20f
         c.drawText("СЧЁТ  $score", 22f, 72f, paint)
 
-        platforms.forEach {
-            paint.color = if (it.moving) Color.rgb(255, 190, 75) else Color.rgb(94, 205, 190)
-            c.drawRoundRect(RectF(it.x, it.y, it.x + it.w, it.y + 13f), 7f, 7f, paint)
+        platforms.forEach { platform ->
+            // Railway platforms: wooden sleepers beneath two steel rails.
+            val sleeperStep = 25f
+            var sx = platform.x - 2f
+            while (sx < platform.x + platform.w) {
+                paint.color = Color.rgb(91, 57, 37)
+                c.drawRoundRect(
+                    RectF(sx, platform.y + 3f, sx + 13f, platform.y + 19f),
+                    3f, 3f, paint
+                )
+                paint.color = Color.rgb(151, 105, 68)
+                c.drawRect(sx + 2f, platform.y + 5f, sx + 11f, platform.y + 7f, paint)
+                sx += sleeperStep
+            }
+
+            // Steel rails with a bright upper edge and dark side.
+            paint.color = Color.rgb(54, 66, 78)
+            c.drawRoundRect(
+                RectF(platform.x, platform.y, platform.x + platform.w, platform.y + 6f),
+                3f, 3f, paint
+            )
+            c.drawRoundRect(
+                RectF(platform.x, platform.y + 9f, platform.x + platform.w, platform.y + 15f),
+                3f, 3f, paint
+            )
+            paint.color = if (platform.moving) Color.rgb(255, 205, 115) else Color.rgb(190, 211, 222)
+            c.drawRect(platform.x + 3f, platform.y + 1f, platform.x + platform.w - 3f, platform.y + 2.5f, paint)
+            c.drawRect(platform.x + 3f, platform.y + 10f, platform.x + platform.w - 3f, platform.y + 11.5f, paint)
+
+            // Small rail clips over the sleepers.
+            paint.color = Color.rgb(226, 169, 83)
+            sx = platform.x + 7f
+            while (sx < platform.x + platform.w - 4f) {
+                c.drawRect(sx, platform.y - 1f, sx + 5f, platform.y + 3f, paint)
+                c.drawRect(sx, platform.y + 8f, sx + 5f, platform.y + 12f, paint)
+                sx += sleeperStep
+            }
         }
         hazards.forEach {
             paint.color = Color.rgb(230, 75, 95)
