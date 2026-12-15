@@ -137,15 +137,117 @@ private class GameView(context: Context) : View(context) {
         }
     }
 
-    private fun drawGame(c: Canvas) {
-        val skies = intArrayOf(
-            Color.rgb(22, 43, 69), Color.rgb(24, 56, 48), Color.rgb(20, 22, 57),
-            Color.rgb(48, 34, 54), Color.rgb(18, 24, 32)
+    private fun drawBackground(c: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val bg = intArrayOf(
+            Color.rgb(10, 30, 58), Color.rgb(8, 35, 34), Color.rgb(9, 10, 38),
+            Color.rgb(11, 20, 43), Color.rgb(18, 15, 34)
         )
-        canvasColor(c, skies[world])
-        paint.color = Color.argb(38, 255, 255, 255)
-        for (i in 0..18) c.drawCircle((i * 83f + score % 83), (i * 137f + score % 137), 2.5f, paint)
+        c.drawColor(bg[world])
+        when (world) {
+            0 -> {
+                // Blizzard: aurora, distant icy ridges and snow-covered peaks.
+                paint.color = Color.argb(65, 75, 255, 210)
+                val aurora = android.graphics.Path().apply {
+                    moveTo(0f, h * .12f); cubicTo(w*.25f, h*.02f, w*.55f, h*.22f, w, h*.08f)
+                    lineTo(w, h*.18f); cubicTo(w*.55f, h*.31f, w*.25f, h*.10f, 0f, h*.24f); close()
+                }
+                c.drawPath(aurora, paint)
+                paint.color = Color.rgb(35, 78, 112)
+                val ridge = android.graphics.Path().apply {
+                    moveTo(0f,h*.55f); lineTo(w*.22f,h*.30f); lineTo(w*.38f,h*.52f)
+                    lineTo(w*.62f,h*.27f); lineTo(w*.82f,h*.49f); lineTo(w,h*.34f)
+                    lineTo(w,h); lineTo(0f,h); close()
+                }
+                c.drawPath(ridge,paint)
+                paint.color = Color.rgb(190, 224, 239)
+                val snow = android.graphics.Path().apply {
+                    moveTo(0f,h*.76f); lineTo(w*.19f,h*.49f); lineTo(w*.32f,h*.65f)
+                    lineTo(w*.60f,h*.43f); lineTo(w*.77f,h*.62f); lineTo(w,h*.48f)
+                    lineTo(w,h); lineTo(0f,h); close()
+                }
+                c.drawPath(snow,paint)
+                paint.color = Color.argb(170, 230, 248, 255)
+                for (i in 0..34) c.drawCircle(((i*97)%width).toFloat(), ((i*173+score/3)%height).toFloat(), 2.2f, paint)
+            }
+            1 -> {
+                // Enchanted forest: layered canopy, trunks and fireflies.
+                paint.color = Color.rgb(15, 65, 48)
+                c.drawOval(-w*.35f,-h*.05f,w*.45f,h*.58f,paint)
+                c.drawOval(w*.45f,-h*.08f,w*1.3f,h*.52f,paint)
+                paint.color = Color.rgb(7, 43, 39)
+                for (i in 0..7) {
+                    val x = i*w/7f
+                    c.drawRoundRect(RectF(x-13f,0f,x+13f,h*.82f),12f,12f,paint)
+                    c.drawCircle(x,h*.18f,52f,paint)
+                }
+                paint.color = Color.argb(210, 255, 220, 95)
+                for (i in 0..22) c.drawCircle(((i*131+29)%width).toFloat(), ((i*197+score/4)%height).toFloat(), 2.5f, paint)
+            }
+            2 -> {
+                // Space: stars, planets and a glowing nebula.
+                paint.color = Color.argb(75, 145, 70, 255)
+                c.drawCircle(w*.72f,h*.34f,w*.42f,paint)
+                paint.color = Color.rgb(93, 67, 160)
+                c.drawCircle(w*.78f,h*.82f,w*.19f,paint)
+                paint.color = Color.rgb(36, 91, 145)
+                c.drawCircle(w*.10f,h*.60f,w*.24f,paint)
+                paint.color = Color.argb(190, 255, 255, 255)
+                for (i in 0..65) {
+                    val x=((i*83+17)%width).toFloat()
+                    val y=((i*149+score/5)%height).toFloat()
+                    c.drawCircle(x,y,if(i%7==0) 3.2f else 1.5f,paint)
+                }
+            }
+            3 -> {
+                // Night city: moon and layered skyline.
+                paint.color = Color.rgb(170, 197, 235)
+                c.drawCircle(w*.78f,h*.18f,38f,paint)
+                paint.color = Color.rgb(23, 39, 70)
+                for (i in 0..8) {
+                    val bw=w*(.10f+(i%3)*.025f)
+                    val x=i*w/8f-bw/2
+                    val bh=h*(.24f+(i%4)*.09f)
+                    c.drawRect(x,h-bh,x+bw,h,paint)
+                    paint.color = Color.rgb(255, 205, 105)
+                    for (j in 0..4) c.drawRect(x+9f+j%2*13f,h-bh+18f+j*24f,x+15f+j%2*13f,h-bh+26f+j*24f,paint)
+                    paint.color = Color.rgb(23, 39, 70)
+                }
+            }
+            else -> {
+                // Haunted world: moonlit castle, fog and dead trees.
+                paint.color = Color.rgb(184, 185, 220)
+                c.drawCircle(w*.76f,h*.20f,48f,paint)
+                paint.color = Color.rgb(48, 43, 76)
+                c.drawRect(w*.55f,h*.37f,w*.91f,h*.74f,paint)
+                c.drawRect(w*.61f,h*.27f,w*.70f,h*.74f,paint)
+                c.drawRect(w*.78f,h*.25f,w*.87f,h*.74f,paint)
+                val tower = android.graphics.Path().apply {
+                    moveTo(w*.59f,h*.27f); lineTo(w*.655f,h*.12f); lineTo(w*.72f,h*.27f); close()
+                    moveTo(w*.76f,h*.25f); lineTo(w*.825f,h*.09f); lineTo(w*.89f,h*.25f); close()
+                }
+                c.drawPath(tower,paint)
+                paint.color = Color.rgb(20, 19, 35)
+                for (side in listOf(0f,w*.92f)) {
+                    val x=if(side==0f) w*.08f else w*.96f
+                    c.drawRect(x-7f,h*.36f,x+7f,h*.95f,paint)
+                    c.drawLine(x,h*.55f,x-35f,h*.40f,paint)
+                    c.drawLine(x,h*.62f,x+31f,h*.47f,paint)
+                    c.drawLine(x-22f,h*.47f,x-43f,h*.31f,paint)
+                    c.drawLine(x+20f,h*.51f,x+43f,h*.34f,paint)
+                }
+                paint.color = Color.argb(45, 190, 170, 220)
+                c.drawRect(0f,h*.70f,w,h,paint)
+            }
+        }
+        // Soft vignette at the bottom keeps platforms and the character readable.
+        paint.color = Color.argb(35, 0, 0, 0)
+        c.drawRect(0f,h*.78f,w,h,paint)
+    }
 
+    private fun drawGame(c: Canvas) {
+        drawBackground(c)
         val names = arrayOf("МЕТЕЛЬ", "ЛЕС", "КОСМОС", "НОЧНОЙ ГОРОД", "ТЁМНЫЙ МИР")
         paint.color = Color.WHITE
         paint.textAlign = Paint.Align.LEFT
