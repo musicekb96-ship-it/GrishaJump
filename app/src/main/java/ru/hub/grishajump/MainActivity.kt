@@ -76,7 +76,9 @@ private class GrishaRunner(context: Context) : View(context) {
     private var screen = 0
     private var soundEnabled = true
     private var rocketUntil = 0f
-    private var nextRocketAt = 300
+    private var nextRocketAt = 600
+    private var nextRocketSpawnAt = 600
+    private val rocketPacks = mutableListOf<RocketPack>()
     private var rocketFlash = 0f
     private var grounded = true
     private var jumpY = 0f
@@ -122,7 +124,9 @@ private class GrishaRunner(context: Context) : View(context) {
         screen = 1
         score = 0
         rocketUntil = 0f
-        nextRocketAt = 300
+        nextRocketAt = 600
+        nextRocketSpawnAt = 600
+        rocketPacks.clear()
         rocketFlash = 0f
         coins = 0
         speed = 360f
@@ -133,6 +137,7 @@ private class GrishaRunner(context: Context) : View(context) {
         grounded = true
         obstacles.clear()
         pickups.clear()
+        rocketPacks.clear()
         var x = 490f
         repeat(3) {
             spawnObstacle(x)
@@ -156,7 +161,10 @@ private class GrishaRunner(context: Context) : View(context) {
     private fun update(dt: Float) {
         worldTime += dt
         speed = min(650f, 360f + score * .055f)
-        if (score >= nextRocketAt) { rocketUntil = worldTime + 2.8f; rocketFlash = 1f; nextRocketAt += 300 }
+        if (score >= nextRocketSpawnAt) {
+            rocketPacks.add(RocketPack(screenW + 260f, groundY - playerH / 2f))
+            nextRocketSpawnAt += 600
+        }
         if (worldTime < rocketUntil) speed = 980f
         rocketFlash = max(0f, rocketFlash - dt)
         distance += speed * dt
@@ -187,8 +195,8 @@ private class GrishaRunner(context: Context) : View(context) {
         pickups.removeAll { it.x < -20f || it.taken }\n        rocketPacks.removeAll { it.x < -30f || it.taken }
 
         val lastObstacleX = obstacles.lastOrNull()?.x ?: -1000f
-        if (lastObstacleX < screenW + 130f) {
-            spawnObstacle(max(screenW + 130f, lastObstacleX + Random.nextInt(285, 355)))
+        if (lastObstacleX < screenW + 220f) {
+            spawnObstacle(max(screenW + 220f, lastObstacleX + Random.nextInt(430, 540)))
         }
 
         val px1 = playerX + 12f
@@ -196,6 +204,7 @@ private class GrishaRunner(context: Context) : View(context) {
         val py1 = groundY - playerH + jumpY + 8f
         val py2 = groundY + jumpY - 4f
         for (o in obstacles) {
+            if (worldTime < rocketUntil) continue
             val ox1 = o.x + 5f
             val ox2 = o.x + o.width - 5f
             val oy1 = groundY - o.height
@@ -203,6 +212,15 @@ private class GrishaRunner(context: Context) : View(context) {
             if (px2 > ox1 && px1 < ox2 && py2 > oy1 + 4f && py1 < oy2) {
                 finish()
                 break
+            }
+        }
+        for (pack in rocketPacks) {
+            if (!pack.taken && kotlin.math.abs((playerX + playerW / 2f) - pack.x) < 38f &&
+                kotlin.math.abs((groundY - playerH / 2f + jumpY) - pack.y) < 55f) {
+                pack.taken = true
+                rocketUntil = worldTime + 3f
+                rocketFlash = 1f
+                nextRocketAt = score + 600
             }
         }
         for (coin in pickups) {
@@ -370,6 +388,7 @@ private class GrishaRunner(context: Context) : View(context) {
                 c.drawCircle(coin.x - 3f, coin.y - 4f, 3f, p)
             }
         }
+        rocketPacks.forEach { pack -> if (!pack.taken) drawRocketPack(c, pack) }
         rocketPacks.forEach { pack -> if (!pack.taken) drawRocketPack(c, pack) }
         obstacles.forEach { drawObstacle(c, it) }
         drawGrisha(c)
@@ -615,6 +634,20 @@ private class GrishaRunner(context: Context) : View(context) {
         c.drawRoundRect(RectF(x - 23f, y - 13f, x - 16f, y + 14f), 3f, 3f, p)
         c.drawRoundRect(RectF(x + 16f, y - 13f, x + 23f, y + 14f), 3f, 3f, p)
         c.restore()
+    }
+
+    private fun drawRocketPack(c: Canvas, pack: RocketPack) {
+        val x = pack.x
+        val y = pack.y
+        p.color = Color.rgb(45, 59, 78)
+        c.drawRoundRect(RectF(x - 19f, y - 24f, x + 19f, y + 24f), 9f, 9f, p)
+        p.color = Color.rgb(229, 139, 43)
+        c.drawRoundRect(RectF(x - 14f, y - 18f, x + 14f, y + 13f), 6f, 6f, p)
+        p.color = Color.rgb(255, 215, 91)
+        c.drawRoundRect(RectF(x - 10f, y - 12f, x + 10f, y - 5f), 3f, 3f, p)
+        p.color = Color.rgb(255, 105, 34)
+        c.drawRect(x - 8f, y + 22f, x - 2f, y + 31f, p)
+        c.drawRect(x + 2f, y + 22f, x + 8f, y + 31f, p)
     }
 
     private fun drawRocketBoost(c: Canvas) {
