@@ -490,9 +490,12 @@ func _process(delta: float) -> void:
 	_update_hud()
 
 func _finish_run() -> void:
+	if game_over:
+		return
 	game_over = true
 	best_score = maxi(best_score, score)
 	_save_progress()
+	game_hud.visible = false
 	game_over_screen.visible = true
 
 func _load_progress() -> void:
