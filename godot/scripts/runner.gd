@@ -618,6 +618,18 @@ func _animate_runners() -> void:
 	for i in range(chaser_arms.size()):
 		chaser_arms[i].rotation.x = cos(chase_phase) * 0.44 * (1.0 if i == 0 else -1.0)
 
+func _update_hud() -> void:
+	if hud == null:
+		return
+	var status := ""
+	if jet_time > 0.0:
+		status = "  РАНЕЦ %.1fс" % jet_time
+	elif magnet_time > 0.0:
+		status = "  МАГНИТ %.1fс" % magnet_time
+	elif ladder_time > 0.0:
+		status = "  ПОДЪЁМ %.1fс" % ladder_time
+	hud.text = "СЧЁТ  %d     МОНЕТЫ  %d\nРЕКОРД  %d     СКОРОСТЬ  %d%s" % [score, coins, best_score, int(current_speed), status]
+
 func _finish_run() -> void:
 	if game_over:
 		return
