@@ -40,7 +40,6 @@ private class GrishaRunner(context: Context) : View(context) {
     private var jumpV = 0f
     private var speed = 360f
     private var distance = 0f
-    private var spawnX = 470f
     private var worldTime = 0f
     private var lastFrame = System.nanoTime()
     private var screenW = 400f
@@ -85,21 +84,24 @@ private class GrishaRunner(context: Context) : View(context) {
         grounded = true
         obstacles.clear()
         pickups.clear()
-        spawnX = 490f
-        repeat(3) { spawnObstacle() }
+        var x = 490f
+        repeat(3) {
+            spawnObstacle(x)
+            x += Random.nextInt(285, 345).toFloat()
+        }
     }
 
-    private fun spawnObstacle() {
+    private fun spawnObstacle(x: Float) {
         // Every obstacle is deliberately inside the tested jump envelope.
         val kind = Random.nextInt(3)
         val w = when (kind) { 0 -> 42f; 1 -> 54f; else -> 66f }
         val h = when (kind) { 0 -> 48f; 1 -> 66f; else -> 78f }
-        obstacles.add(Obstacle(spawnX, w, h, kind))
+        obstacles.add(Obstacle(x, w, h, kind))
         if (Random.nextFloat() < .72f) {
-            pickups.add(Coin(spawnX + w * .5f, groundY - h - Random.nextInt(55, 105)))
+            pickups.add(Coin(x + w * .5f, groundY - h - Random.nextInt(55, 105)))
         }
         // At the fastest speed the minimum gap still leaves ample reaction time.
-        spawnX += Random.nextInt(275, 355).toFloat()
+
     }
 
     private fun update(dt: Float) {
@@ -121,7 +123,10 @@ private class GrishaRunner(context: Context) : View(context) {
         obstacles.removeAll { it.x + it.width < -20f }
         pickups.removeAll { it.x < -20f || it.taken }
 
-        if (spawnX - distance < screenW + 180f) spawnObstacle()
+        val lastObstacleX = obstacles.lastOrNull()?.x ?: -1000f
+        if (lastObstacleX < screenW + 130f) {
+            spawnObstacle(max(screenW + 130f, lastObstacleX + Random.nextInt(285, 355)))
+        }
 
         val px1 = playerX + 8f
         val px2 = playerX + playerW - 7f
