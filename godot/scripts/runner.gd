@@ -97,7 +97,16 @@ func _build_track_segments() -> void:
 		for z in range(-18, 20, 2):
 			segment.add_child(_box(Vector3(0, -0.30, float(z)), Vector3(8.8, 0.22, 0.42), Color(0.34, 0.25, 0.19)))
 			for x in [-3.6, -1.2, 1.2, 3.6]:
-				segment.add_child(_box(Vector3(x, -0.15, float(z)), Vector3(0.42, 0.055, 0.5), Color(0.25, 0.28, 0.30), 0.45))
+				# Steel baseplates, paired clips and visible fastening bolts at each sleeper.
+				segment.add_child(_box(Vector3(x, -0.15, float(z)), Vector3(0.42, 0.055, 0.5), Color(0.25, 0.28, 0.30), 0.72))
+				for side in [-1.0, 1.0]:
+					segment.add_child(_box(Vector3(x + side * 0.16, -0.105, float(z) - 0.12), Vector3(0.12, 0.07, 0.12), Color(0.48, 0.52, 0.55), 0.82))
+					var bolt := _part(segment, Vector3(x + side * 0.14, -0.065, float(z) + 0.13), Vector3(0.075, 0.075, 0.075), Color(0.72, 0.75, 0.78), true)
+					bolt.material_override = _mat(Color(0.72, 0.75, 0.78), 0.9, 0.28)
+		# Low-poly ballast stones fill the bed between sleepers for a less sterile track.
+		for stone_index in range(34):
+			var stone := _part(segment, Vector3(rng.randf_range(-4.2, 4.2), -0.19, rng.randf_range(-19.0, 19.0)), Vector3(rng.randf_range(0.10, 0.24), rng.randf_range(0.06, 0.13), rng.randf_range(0.12, 0.28)), Color(0.34, 0.36, 0.37), true)
+			stone.rotation_degrees = Vector3(rng.randf_range(0, 35), rng.randf_range(0, 180), rng.randf_range(0, 35))
 
 func _advance_track(delta: float) -> void:
 	var recycle_z := -INF
