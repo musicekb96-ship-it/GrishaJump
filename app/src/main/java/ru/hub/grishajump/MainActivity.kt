@@ -355,6 +355,12 @@ private class GrishaRunner(context: Context) : View(context) {
         c.drawRect(x + 22f, top + 7f + bounce, x + 49f, top + 11f + bounce, p)
         p.color = Color.rgb(142, 99, 75)
         c.drawLine(x + 26f, top + 1f + bounce, x + 43f, top + 1f + bounce, p)
+        p.color = Color.WHITE
+        p.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+        p.textSize = 8.5f
+        p.textAlign = Paint.Align.CENTER
+        c.drawText("ПТТ", x + 36f, top + 8.5f + bounce, p)
+        p.textAlign = Paint.Align.LEFT
 
         p.color = Color.argb(110, 255, 230, 190)
         c.drawCircle(x - 8f - (worldTime * 29f % 18f), bottom - 8f, 2f, p)
