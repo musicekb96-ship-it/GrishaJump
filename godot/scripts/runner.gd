@@ -59,12 +59,26 @@ func _ready() -> void:
 func _build_world() -> void:
 	var env := WorldEnvironment.new()
 	var environment := Environment.new()
+	# Use an actual procedural sky material. An empty Sky resource renders black.
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.16, 0.36, 0.62)
+	sky_material.sky_horizon_color = Color(0.72, 0.82, 0.91)
+	sky_material.ground_bottom_color = Color(0.20, 0.24, 0.29)
+	sky_material.ground_horizon_color = Color(0.58, 0.63, 0.67)
+	sky_material.sun_angle_max = 18.0
+	sky_material.sun_curve = 0.12
+	sky.sky_material = sky_material
 	environment.background_mode = Environment.BG_SKY
-	environment.sky = Sky.new()
+	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.62, 0.68, 0.78)
-	environment.ambient_light_energy = 0.8
+	environment.ambient_light_color = Color(0.72, 0.78, 0.86)
+	environment.ambient_light_energy = 1.0
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_exposure = 1.15
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.66, 0.74, 0.82)
+	environment.fog_density = 0.006
 	env.environment = environment
 	add_child(env)
 
@@ -214,9 +228,10 @@ func _build_chaser() -> void:
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
-	camera.position = Vector3(0, 5.0, 12.5)
-	camera.rotation_degrees = Vector3(20, 0, 0)
-	camera.fov = 72
+	camera.position = Vector3(0, 5.2, 13.0)
+	# Tilt down toward the track. Positive X was aiming above the horizon.
+	camera.rotation_degrees = Vector3(-15, 0, 0)
+	camera.fov = 68
 	add_child(camera)
 	camera.current = true
 
