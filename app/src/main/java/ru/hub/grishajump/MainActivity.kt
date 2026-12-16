@@ -243,23 +243,30 @@ private class GrishaRunner(context: Context) : View(context) {
         p.color = intArrayOf(Color.rgb(42, 105, 81), Color.rgb(108, 70, 76),
             Color.rgb(17, 29, 51), Color.rgb(51, 97, 78))[phase]
         c.drawPath(nearHill, p)
-        // Track bed.
-        p.color = Color.rgb(66, 59, 54)
+        // Ballast, sleepers and polished steel rails with moving highlights.
+        p.shader = android.graphics.LinearGradient(0f, g, 0f, h,
+            Color.rgb(72, 72, 78), Color.rgb(24, 27, 34), android.graphics.Shader.TileMode.CLAMP)
         c.drawRect(0f, g, screenW, h, p)
-        p.color = Color.rgb(117, 91, 67)
-        c.drawRect(0f, g + 9f, screenW, g + 25f, p)
-        val offset = (distance % 46f)
+        p.shader = null
+        val offset = distance % 46f
         var sx = -offset
         while (sx < screenW + 46f) {
-            p.color = Color.rgb(112, 75, 48)
-            c.drawRoundRect(RectF(sx, g + 2f, sx + 25f, g + 29f), 4f, 4f, p)
-            p.color = Color.rgb(157, 113, 75)
-            c.drawRect(sx + 3f, g + 4f, sx + 21f, g + 8f, p)
+            p.color = Color.rgb(94, 65, 51)
+            c.drawRoundRect(RectF(sx, g + 2f, sx + 27f, g + 31f), 4f, 4f, p)
+            p.color = Color.rgb(158, 118, 85)
+            c.drawRect(sx + 3f, g + 4f, sx + 23f, g + 8f, p)
+            p.color = Color.argb(55, 8, 8, 12)
+            c.drawRect(sx + 2f, g + 26f, sx + 26f, g + 32f, p)
             sx += 46f
         }
-        p.color = Color.rgb(195, 205, 211)
-        c.drawRect(0f, g + 3f, screenW, g + 8f, p)
-        c.drawRect(0f, g + 20f, screenW, g + 25f, p)
+        p.shader = android.graphics.LinearGradient(0f, g + 1f, 0f, g + 11f,
+            Color.rgb(229, 239, 242), Color.rgb(86, 102, 113), android.graphics.Shader.TileMode.CLAMP)
+        c.drawRoundRect(RectF(0f, g + 3f, screenW, g + 9f), 2f, 2f, p)
+        c.drawRoundRect(RectF(0f, g + 21f, screenW, g + 27f), 2f, 2f, p)
+        p.shader = null
+        p.color = Color.argb(90, 255, 255, 255)
+        val glint = (distance * 1.7f) % (screenW + 120f) - 60f
+        c.drawRect(glint, g + 4f, glint + 46f, g + 5.5f, p)
 
         // Collectible golden bolts.
         pickups.forEach { coin ->
