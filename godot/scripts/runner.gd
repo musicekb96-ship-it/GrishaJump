@@ -394,17 +394,23 @@ func _make_obstacle(kind: int) -> Node3D:
 	var root := Node3D.new()
 	root.set_meta("obstacle", true)
 	if kind == 0:
+		# Wooden sleeper stack: must be jumped over.
+		root.set_meta("required_action", "jump")
 		_part(root, Vector3(0, 0.55, 0), Vector3(2.0, 1.1, 0.65), Color(0.55, 0.36, 0.22))
 		for x in [-0.7, -0.35, 0, 0.35, 0.7]:
 			_part(root, Vector3(x, 0.58, 0.36), Vector3(0.09, 1.0, 0.08), Color(0.72, 0.54, 0.35))
 	elif kind == 1:
+		# Warning barrier: also requires a jump.
+		root.set_meta("required_action", "jump")
 		_part(root, Vector3(0, 0.55, 0), Vector3(2.1, 1.1, 0.35), Color(0.9, 0.23, 0.08))
 		for x in [-0.7, 0.0, 0.7]:
 			_part(root, Vector3(x, 0.55, 0.2), Vector3(0.45, 1.0, 0.08), Color(1.0, 0.85, 0.16))
 	else:
-		_part(root, Vector3(0, 0.35, 0), Vector3(1.7, 0.7, 1.0), Color(0.35, 0.38, 0.40))
-		for x in [-0.65, 0.65]:
-			_part(root, Vector3(x, 0.95, 0), Vector3(0.12, 1.2, 0.12), Color(0.65, 0.68, 0.7))
+		# Overhead clearance bar: slide underneath; jumping does not help.
+		root.set_meta("required_action", "slide")
+		_part(root, Vector3(0, 1.65, 0), Vector3(2.1, 0.28, 0.42), Color(0.35, 0.38, 0.40))
+		for x in [-0.92, 0.92]:
+			_part(root, Vector3(x, 0.95, 0), Vector3(0.14, 1.9, 0.14), Color(0.65, 0.68, 0.7))
 	return root
 
 func _make_coin() -> Node3D:
@@ -464,9 +470,12 @@ func _process(delta: float) -> void:
 				coins += 1
 				world_items.erase(item)
 				item.queue_free()
-			elif jet_time <= 0.0 and vertical < 0.65 and slide_time <= 0.0:
-				game_over = true
-				hud.text += "\nПОЙМАЛИ!  Коснись экрана, чтобы начать заново"
+			elif jet_time <= 0.0:
+				var required_action: String = str(item.get_meta("required_action", "jump"))
+				var failed_jump := required_action == "jump" and vertical < 0.95
+				var failed_slide := required_action == "slide" and slide_time <= 0.0
+				if failed_jump or failed_slide:
+					_finish_run()
 	if magnet_time > 0.0:
 		magnet_time = maxf(0.0, magnet_time - delta)
 		for item in world_items:
