@@ -36,6 +36,10 @@ var player: Node3D
 var chaser: Node3D
 var camera: Camera3D
 var rng := RandomNumberGenerator.new()
+var player_arms: Array[Node3D] = []
+var player_legs: Array[Node3D] = []
+var chaser_arms: Array[Node3D] = []
+var chaser_legs: Array[Node3D] = []
 
 func _ready() -> void:
 	rng.randomize()
@@ -124,15 +128,25 @@ func _build_player() -> void:
 	player = Node3D.new()
 	player.position = Vector3(0, 0, PLAYER_Z)
 	add_child(player)
-	# Stylized original runner silhouette; replaceable with a rigged character model.
+	# Original blockout rig: separate shoulder and hip pivots allow a readable run cycle.
 	_part(player, Vector3(0, 1.55, 0), Vector3(0.92, 1.05, 0.48), Color(0.91, 0.92, 0.94))
 	_part(player, Vector3(0, 1.55, 0.29), Vector3(0.72, 0.68, 0.12), Color(0.12, 0.16, 0.21))
 	_part(player, Vector3(0, 2.38, 0), Vector3(0.62, 0.62, 0.62), Color(0.78, 0.52, 0.34), true)
 	_part(player, Vector3(0, 2.68, -0.03), Vector3(0.66, 0.18, 0.66), Color(0.30, 0.19, 0.13), true)
 	_text3d(player, "ПТТ", Vector3(0, 1.62, 0.37), 0.34, Color.WHITE)
 	for side in [-1.0, 1.0]:
-		_part(player, Vector3(side * 0.25, 0.75, 0), Vector3(0.28, 0.9, 0.32), Color(0.10, 0.13, 0.18))
-		_part(player, Vector3(side * 0.25, 0.18, 0.12), Vector3(0.34, 0.22, 0.56), Color(0.08, 0.09, 0.11))
+		var arm := Node3D.new()
+		arm.position = Vector3(side * 0.52, 1.88, 0)
+		player.add_child(arm)
+		_part(arm, Vector3(0, -0.38, 0), Vector3(0.25, 0.78, 0.28), Color(0.91, 0.92, 0.94))
+		_part(arm, Vector3(0, -0.78, 0.04), Vector3(0.22, 0.22, 0.24), Color(0.78, 0.52, 0.34), true)
+		player_arms.append(arm)
+		var leg := Node3D.new()
+		leg.position = Vector3(side * 0.25, 1.08, 0)
+		player.add_child(leg)
+		_part(leg, Vector3(0, -0.43, 0), Vector3(0.29, 0.82, 0.32), Color(0.10, 0.13, 0.18))
+		_part(leg, Vector3(0, -0.86, 0.14), Vector3(0.35, 0.22, 0.56), Color(0.08, 0.09, 0.11))
+		player_legs.append(leg)
 
 func _build_chaser() -> void:
 	chaser = Node3D.new()
@@ -142,7 +156,16 @@ func _build_chaser() -> void:
 	_part(chaser, Vector3(0, 2.45, 0), Vector3(0.72, 0.72, 0.72), Color(0.78, 0.58, 0.44), true)
 	_text3d(chaser, "УТЗ Груздев", Vector3(0, 1.55, -0.32), 0.27, Color.WHITE)
 	for side in [-1.0, 1.0]:
-		_part(chaser, Vector3(side * 0.3, 0.7, 0), Vector3(0.32, 0.9, 0.35), Color(0.12, 0.15, 0.18))
+		var arm := Node3D.new()
+		arm.position = Vector3(side * 0.57, 1.95, 0)
+		chaser.add_child(arm)
+		_part(arm, Vector3(0, -0.4, 0), Vector3(0.29, 0.82, 0.34), Color(0.12, 0.15, 0.18))
+		chaser_arms.append(arm)
+		var leg := Node3D.new()
+		leg.position = Vector3(side * 0.3, 1.05, 0)
+		chaser.add_child(leg)
+		_part(leg, Vector3(0, -0.43, 0), Vector3(0.32, 0.86, 0.35), Color(0.12, 0.15, 0.18))
+		chaser_legs.append(leg)
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
@@ -487,7 +510,22 @@ func _process(delta: float) -> void:
 	chaser.position.x = lerpf(chaser.position.x, player.position.x, delta * 2.0)
 	chaser.position.z = lerpf(chaser.position.z, 8.0 if game_over else 9.0, delta * 2.0)
 	camera.position.x = lerpf(camera.position.x, player.position.x * 0.18, delta * 3.0)
+	_animate_runners()
 	_update_hud()
+
+func _animate_runners() -> void:
+	var phase := run_time * (8.5 + current_speed * 0.12)
+	var stride := sin(phase) * 0.62
+	var arm_swing := cos(phase) * 0.48
+	for i in range(player_legs.size()):
+		player_legs[i].rotation.x = stride if i == 0 else -stride
+	for i in range(player_arms.size()):
+		player_arms[i].rotation.x = arm_swing if i == 0 else -arm_swing
+	var chase_phase := phase * 1.08 + 0.6
+	for i in range(chaser_legs.size()):
+		chaser_legs[i].rotation.x = sin(chase_phase) * 0.58 * (1.0 if i == 0 else -1.0)
+	for i in range(chaser_arms.size()):
+		chaser_arms[i].rotation.x = cos(chase_phase) * 0.44 * (1.0 if i == 0 else -1.0)
 
 func _finish_run() -> void:
 	if game_over:
