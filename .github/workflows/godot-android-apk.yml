@@ -56,6 +56,18 @@ jobs:
           test -f godot/android/build/build.gradle
           find godot/android/build -maxdepth 2 -type f | head -30
 
+      - name: Configure Godot Android SDK paths
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
       - name: Import and validate project
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --quit
 
