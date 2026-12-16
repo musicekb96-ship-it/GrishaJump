@@ -638,20 +638,6 @@ private class GrishaRunner(context: Context) : View(context) {
         c.restore()
     }
 
-    private fun drawRocketPack(c: Canvas, pack: RocketPack) {
-        val x = pack.x
-        val y = pack.y
-        p.color = Color.rgb(45, 59, 78)
-        c.drawRoundRect(RectF(x - 19f, y - 24f, x + 19f, y + 24f), 9f, 9f, p)
-        p.color = Color.rgb(229, 139, 43)
-        c.drawRoundRect(RectF(x - 14f, y - 18f, x + 14f, y + 13f), 6f, 6f, p)
-        p.color = Color.rgb(255, 215, 91)
-        c.drawRoundRect(RectF(x - 10f, y - 12f, x + 10f, y - 5f), 3f, 3f, p)
-        p.color = Color.rgb(255, 105, 34)
-        c.drawRect(x - 8f, y + 22f, x - 2f, y + 31f, p)
-        c.drawRect(x + 2f, y + 22f, x + 8f, y + 31f, p)
-    }
-
     private fun drawRocketBoost(c: Canvas) {
         p.color = Color.argb((rocketFlash * 210f).toInt(), 255, 112, 37)
         c.drawRoundRect(RectF(95f, 95f, 305f, 145f), 22f, 22f, p)
