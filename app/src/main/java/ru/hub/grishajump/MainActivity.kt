@@ -502,6 +502,78 @@ private class GrishaRunner(context: Context) : View(context) {
         c.drawCircle(x - 15f - (worldTime * 37f % 22f), bottom - 14f, 1.4f, p)
     }
 
+    private fun drawMenuPanel(c: Canvas, title: String, subtitle: String) {
+        p.shader = android.graphics.LinearGradient(0f, 0f, 0f, screenH,
+            Color.rgb(7, 18, 38), Color.rgb(24, 49, 77), android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, screenW, screenH, p)
+        p.shader = null
+        p.color = Color.argb(35, 255, 255, 255)
+        c.drawCircle(320f, 120f, 100f, p)
+        p.color = Color.rgb(255, 203, 70)
+        p.textAlign = Paint.Align.CENTER
+        p.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+        p.textSize = 31f
+        c.drawText(title, 200f, screenH * .19f, p)
+        p.color = Color.rgb(218, 231, 244)
+        p.textSize = 14f
+        c.drawText(subtitle, 200f, screenH * .235f, p)
+        p.textAlign = Paint.Align.LEFT
+    }
+
+    private fun drawMenuButton(c: Canvas, label: String, y: Float, active: Boolean = false) {
+        p.color = if (active) Color.rgb(213, 54, 53) else Color.rgb(40, 82, 125)
+        c.drawRoundRect(RectF(62f, y, 338f, y + 54f), 18f, 18f, p)
+        p.color = Color.WHITE
+        p.textAlign = Paint.Align.CENTER
+        p.typeface = android.graphics.Typeface.create("sans-serif-bold", android.graphics.Typeface.BOLD)
+        p.textSize = 19f
+        c.drawText(label, 200f, y + 35f, p)
+        p.textAlign = Paint.Align.LEFT
+    }
+
+    private fun drawMainMenu(c: Canvas) {
+        drawMenuPanel(c, "ГРИША ДЖАМП", "ЗАРАБОТАЙ СВОЮ ЗАРПЛАТУ!")
+        p.color = Color.rgb(255, 219, 116)
+        p.textAlign = Paint.Align.CENTER
+        p.textSize = 15f
+        c.drawText("Набери максимум очков, чтобы получить ЗП", 200f, screenH * .34f, p)
+        c.drawText("5000 ОЧКОВ = НА УТЗ БОЛЬШЕ НИ НОГОЙ 😂", 200f, screenH * .385f, p)
+        p.textAlign = Paint.Align.LEFT
+        drawMenuButton(c, "ИГРАТЬ", screenH * .44f, true)
+        drawMenuButton(c, "НАСТРОЙКИ", screenH * .55f)
+        drawMenuButton(c, "ПЕРСОНАЖИ", screenH * .66f)
+        p.color = Color.rgb(194, 212, 229)
+        p.textAlign = Paint.Align.CENTER
+        p.textSize = 13f
+        c.drawText("РЕКОРД: $best", 200f, screenH * .83f, p)
+        p.textAlign = Paint.Align.LEFT
+    }
+
+    private fun drawSettings(c: Canvas) {
+        drawMenuPanel(c, "НАСТРОЙКИ", "НАСТРОЙ ИГРУ ПОД СЕБЯ")
+        val music = prefs.getBoolean("music_enabled", true)
+        drawMenuButton(c, if (music) "МУЗЫКА: ВКЛ" else "МУЗЫКА: ВЫКЛ", screenH * .36f, music)
+        drawMenuButton(c, if (soundEnabled) "ЗВУК: ВКЛ" else "ЗВУК: ВЫКЛ", screenH * .49f, soundEnabled)
+        drawMenuButton(c, "НАЗАД", screenH * .66f)
+    }
+
+    private fun drawCharacters(c: Canvas) {
+        drawMenuPanel(c, "ПЕРСОНАЖИ", "ВЫБЕРИ, КТО ПОБЕЖИТ ЗА ПРЕМИЕЙ")
+        drawMenuButton(c, "ГРИША  ✓", screenH * .48f, true)
+        drawMenuButton(c, "НАЗАД", screenH * .62f)
+    }
+
+    private fun drawRocketBoost(c: Canvas) {
+        p.color = Color.argb((rocketFlash * 210f).toInt(), 255, 112, 37)
+        c.drawRoundRect(RectF(95f, 95f, 305f, 145f), 22f, 22f, p)
+        p.color = Color.WHITE
+        p.textAlign = Paint.Align.CENTER
+        p.textSize = 18f
+        p.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+        c.drawText("🚀 РАКЕТА! УСКОРЕНИЕ!", 200f, 126f, p)
+        p.textAlign = Paint.Align.LEFT
+    }
+
     private fun drawHud(c: Canvas) {
         p.color = Color.argb(150, 8, 20, 35)
         c.drawRoundRect(RectF(14f, 15f, 190f, 78f), 16f, 16f, p)
