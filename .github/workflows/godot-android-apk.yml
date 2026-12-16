@@ -49,14 +49,12 @@ jobs:
 
       - name: Install Android build template
         run: |
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
+          test -f "$TEMPLATE_DIR/android_source.zip"
           mkdir -p godot/android/build
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_android_editor.apk
-          unzip -q Godot_v4.3-stable_android_editor.apk -d /tmp/godot-android-editor
-          find /tmp/godot-android-editor -type f | head -40
-          echo "Checking downloaded Android editor package contents"
-          find /tmp/godot-android-editor -type f -iname '*build*' -o -iname '*.aar' | head -40
-          timeout 180 ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --install-android-build-template --quit
-          test -d godot/android/build || true
+          unzip -q "$TEMPLATE_DIR/android_source.zip" -d godot/android/build
+          test -f godot/android/build/build.gradle
+          find godot/android/build -maxdepth 2 -type f | head -30
 
       - name: Import and validate project
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --quit
