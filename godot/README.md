@@ -1,0 +1,15 @@
+# GRISHA JUMP — Godot 4 prototype
+
+This is the beginning of the 3D rebuild, isolated from the existing Android Canvas prototype.
+
+## Open
+Install Godot 4.3 or newer, import this folder as a project, and run `scenes/main.tscn`.
+
+## Current prototype scope
+- Perspective 3D railway yard with three lanes and repeated rail/sleeper geometry.
+- Original stylized placeholder runners for Grisha and the bald pursuer.
+- Crane and aerial-lift silhouettes, coins, obstacle patterns, jetpack and magnet pickups.
+- Swipe/keyboard lane controls and a basic HUD.
+
+## Important
+This is a playable foundation/prototype, not yet Subway Surfers-level production art. Character meshes are placeholders, not rigged models. Production quality requires authored or licensed character/vehicle/track assets, animation rigs, sound, mobile profiling, and device testing. The original Android app remains in the `app/` directory.
