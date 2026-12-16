@@ -23,6 +23,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Install user-provided looping soundtrack
+        run: |
+          mkdir -p app/src/main/res/raw
+          curl --fail --location --retry 2 --output app/src/main/res/raw/grisha_theme.mp3 'https://sdmntprdenmarkeast.oaiusercontent.com/files/00000000-9698-8210-878a-1625fbf6c189/raw?se=2026-12-16T19%3A06%3A20Z&sp=r&sv=2026-06-06&sr=b&scid=6d84bc1f-fd75-56fe-a0dd-77e2f74618fd&skoid=34268b52-5349-4f34-9be4-e38a5fb9f231&sktid=a48cca56-e6da-484e-a814-9c849652bcb3&skt=2026-12-16T05%3A46%3A09Z&ske=2026-12-17T05%3A46%3A09Z&sks=b&skv=2026-06-06&sig=chlI/wkjRsHC51leyvr5bbV7jICrOSDMQR9N2iByIIQ%3D'
+          test -s app/src/main/res/raw/grisha_theme.mp3
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload APK
