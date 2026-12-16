@@ -589,10 +589,29 @@ func _animate_runners() -> void:
 	var phase := run_time * (8.5 + current_speed * 0.12)
 	var stride := sin(phase) * 0.62
 	var arm_swing := cos(phase) * 0.48
-	for i in range(player_legs.size()):
-		player_legs[i].rotation.x = stride if i == 0 else -stride
-	for i in range(player_arms.size()):
-		player_arms[i].rotation.x = arm_swing if i == 0 else -arm_swing
+	if ladder_time > 0.0:
+		# Reach upward while climbing, then settle into a balanced platform stance.
+		var climb_phase := run_time * 10.0
+		for i in range(player_arms.size()):
+			player_arms[i].rotation.x = -1.15 + sin(climb_phase + float(i) * PI) * 0.28
+			player_arms[i].rotation.z = (0.28 if i == 0 else -0.28)
+		for i in range(player_legs.size()):
+			player_legs[i].rotation.x = sin(climb_phase + float(i) * PI) * 0.42
+			player_legs[i].rotation.z = 0.0
+	elif jet_time > 0.0:
+		for i in range(player_arms.size()):
+			player_arms[i].rotation.x = -0.95
+			player_arms[i].rotation.z = 0.0
+		for i in range(player_legs.size()):
+			player_legs[i].rotation.x = 0.25
+			player_legs[i].rotation.z = 0.0
+	else:
+		for i in range(player_legs.size()):
+			player_legs[i].rotation.x = stride if i == 0 else -stride
+			player_legs[i].rotation.z = 0.0
+		for i in range(player_arms.size()):
+			player_arms[i].rotation.x = arm_swing if i == 0 else -arm_swing
+			player_arms[i].rotation.z = 0.0
 	var chase_phase := phase * 1.08 + 0.6
 	for i in range(chaser_legs.size()):
 		chaser_legs[i].rotation.x = sin(chase_phase) * 0.58 * (1.0 if i == 0 else -1.0)
@@ -632,9 +651,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_change_lane(1 if delta.x > 0 else -1)
 			_touch_start = event.position
 		elif delta.y < -70.0:
-			jump_velocity = 7.0
+			if vertical <= 0.05 and ladder_time <= 0.0 and jet_time <= 0.0:
+				jump_velocity = 7.0
+			_touch_start = event.position
 		elif delta.y > 70.0:
 			slide_time = 0.8
+			_touch_start = event.position
 	elif event is InputEventKey and event.pressed:
 		match event.keycode:
 			KEY_LEFT: _change_lane(-1)
