@@ -9,6 +9,8 @@ Install Godot 4.3 or newer, import this folder as a project, and run `scenes/mai
 - Perspective 3D railway yard with three lanes and repeated rail/sleeper geometry.
 - Original stylized placeholder runners for Grisha and the bald pursuer.
 - Crane and aerial-lift silhouettes, coins, obstacle patterns, jetpack and magnet pickups.
+- Main menu with Play, Character Select, and Exit actions.
+- Character selection screen: Grisha is selectable; four reserved slots are visibly marked as coming soon.
 - Swipe/keyboard lane controls and a basic HUD.
 
 ## Important
