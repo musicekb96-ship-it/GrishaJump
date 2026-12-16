@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.media.MediaPlayer
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
@@ -14,6 +15,7 @@ import kotlin.math.min
 import kotlin.random.Random
 
 class MainActivity : Activity() {
+    private var musicPlayer: MediaPlayer? = null
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -21,6 +23,27 @@ class MainActivity : Activity() {
                 or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
         setContentView(GrishaRunner(this))
+        musicPlayer = MediaPlayer.create(this, R.raw.grisha_theme)?.apply {
+            isLooping = true
+            setVolume(0.55f, 0.55f)
+            start()
+        }
+    }
+
+    override fun onPause() {
+        musicPlayer?.pause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        musicPlayer?.let { if (!it.isPlaying) it.start() }
+    }
+
+    override fun onDestroy() {
+        musicPlayer?.release()
+        musicPlayer = null
+        super.onDestroy()
     }
 }
 
