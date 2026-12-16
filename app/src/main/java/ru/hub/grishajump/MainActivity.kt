@@ -62,6 +62,7 @@ class MainActivity : Activity() {
 
 private data class Obstacle(var x: Float, val width: Float, val height: Float, val kind: Int)
 private data class Coin(var x: Float, val y: Float, var taken: Boolean = false)
+private data class RocketPack(var x: Float, val y: Float, var taken: Boolean = false)
 private data class Dust(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float)
 
 private class GrishaRunner(context: Context) : View(context) {
@@ -135,7 +136,7 @@ private class GrishaRunner(context: Context) : View(context) {
         var x = 490f
         repeat(3) {
             spawnObstacle(x)
-            x += Random.nextInt(285, 345).toFloat()
+            x += Random.nextInt(430, 520).toFloat()
         }
     }
 
@@ -181,9 +182,9 @@ private class GrishaRunner(context: Context) : View(context) {
         dust.forEach { it.x += it.vx * dt; it.y += it.vy * dt; it.vy += 190f * dt; it.life -= dt }
         dust.removeAll { it.life <= 0f }
         obstacles.forEach { it.x -= speed * dt }
-        pickups.forEach { it.x -= speed * dt }
+        pickups.forEach { it.x -= speed * dt }\n        rocketPacks.forEach { it.x -= speed * dt }
         obstacles.removeAll { it.x + it.width < -20f }
-        pickups.removeAll { it.x < -20f || it.taken }
+        pickups.removeAll { it.x < -20f || it.taken }\n        rocketPacks.removeAll { it.x < -30f || it.taken }
 
         val lastObstacleX = obstacles.lastOrNull()?.x ?: -1000f
         if (lastObstacleX < screenW + 130f) {
@@ -369,11 +370,12 @@ private class GrishaRunner(context: Context) : View(context) {
                 c.drawCircle(coin.x - 3f, coin.y - 4f, 3f, p)
             }
         }
+        rocketPacks.forEach { pack -> if (!pack.taken) drawRocketPack(c, pack) }
         obstacles.forEach { drawObstacle(c, it) }
         drawGrisha(c)
         if (screen == 1) {
             drawHud(c)
-            if (rocketFlash > 0f) drawRocketBoost(c)
+            if (worldTime < rocketUntil || rocketFlash > 0f) drawRocketBoost(c)
             if (dead) drawOverlay(c, "ГРИША СПОТКНУЛСЯ", "Очки: $score")
         } else if (screen == 0) drawMainMenu(c)
         else if (screen == 2) drawSettings(c)
@@ -432,7 +434,7 @@ private class GrishaRunner(context: Context) : View(context) {
     private fun drawGrisha(c: Canvas) {
         // Layered cartoon runner with articulated limbs, face details and cloth shading.
         val x = playerX
-        val bottom = groundY + jumpY
+        val flyingNow = worldTime < rocketUntil\n        val bottom = groundY + jumpY - if (flyingNow) 220f else 0f
         val top = bottom - playerH
         val phase = worldTime * 15f
         val stride = if (grounded) kotlin.math.sin(phase) else 0.18f
@@ -592,6 +594,29 @@ private class GrishaRunner(context: Context) : View(context) {
         drawMenuButton(c, "НАЗАД", screenH * .62f)
     }
 
+    private fun drawRocketPack(c: Canvas, pack: RocketPack) {
+        val x = pack.x
+        val y = pack.y
+        val pulse = 1f + kotlin.math.sin(worldTime * 6f) * .08f
+        p.shader = android.graphics.RadialGradient(x, y, 34f,
+            intArrayOf(Color.argb(135, 255, 174, 48), Color.TRANSPARENT), null,
+            android.graphics.Shader.TileMode.CLAMP)
+        c.drawCircle(x, y, 34f, p)
+        p.shader = null
+        c.save()
+        c.scale(pulse, pulse, x, y)
+        p.color = Color.rgb(47, 63, 83)
+        c.drawRoundRect(RectF(x - 18f, y - 22f, x + 18f, y + 23f), 9f, 9f, p)
+        p.color = Color.rgb(229, 139, 43)
+        c.drawRoundRect(RectF(x - 14f, y - 17f, x + 14f, y + 12f), 6f, 6f, p)
+        p.color = Color.rgb(255, 215, 91)
+        c.drawRoundRect(RectF(x - 10f, y - 12f, x + 10f, y - 5f), 3f, 3f, p)
+        p.color = Color.rgb(34, 48, 65)
+        c.drawRoundRect(RectF(x - 23f, y - 13f, x - 16f, y + 14f), 3f, 3f, p)
+        c.drawRoundRect(RectF(x + 16f, y - 13f, x + 23f, y + 14f), 3f, 3f, p)
+        c.restore()
+    }
+
     private fun drawRocketBoost(c: Canvas) {
         p.color = Color.argb((rocketFlash * 210f).toInt(), 255, 112, 37)
         c.drawRoundRect(RectF(95f, 95f, 305f, 145f), 22f, 22f, p)
@@ -599,7 +624,7 @@ private class GrishaRunner(context: Context) : View(context) {
         p.textAlign = Paint.Align.CENTER
         p.textSize = 18f
         p.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
-        c.drawText("🚀 РАКЕТА! УСКОРЕНИЕ!", 200f, 126f, p)
+        c.drawText("РАКЕТНЫЙ РЮКЗАК! ПОЛЁТ!", 200f, 126f, p)
         p.textAlign = Paint.Align.LEFT
     }
 
