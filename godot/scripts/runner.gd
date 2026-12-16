@@ -13,6 +13,7 @@ var vertical := 0.0
 var slide_time := 0.0
 var jet_time := 0.0
 var magnet_time := 0.0
+var ladder_time := 0.0
 var score := 0
 var score_fraction := 0.0
 var best_score := 0
@@ -372,6 +373,7 @@ func _reset_run_state() -> void:
 	slide_time = 0.0
 	jet_time = 0.0
 	magnet_time = 0.0
+	ladder_time = 0.0
 	lane = 1
 	target_x = LANES[1]
 	player.position = Vector3(0, 0, PLAYER_Z)
@@ -427,6 +429,11 @@ func _spawn_pattern(z: float) -> void:
 		pickup.position = Vector3(LANES[rng.randi_range(0, 2)], 1.3, z - 7.0)
 		add_child(pickup)
 		world_items.append(pickup)
+	elif rng.randf() < 0.12:
+		var ladder := _make_ladder_rig()
+		ladder.position = Vector3(LANES[rng.randi_range(0, 2)], 0, z - 8.0)
+		add_child(ladder)
+		world_items.append(ladder)
 
 func _make_obstacle(kind: int) -> Node3D:
 	var root := Node3D.new()
@@ -449,6 +456,20 @@ func _make_obstacle(kind: int) -> Node3D:
 		_part(root, Vector3(0, 1.65, 0), Vector3(2.1, 0.28, 0.42), Color(0.35, 0.38, 0.40))
 		for x in [-0.92, 0.92]:
 			_part(root, Vector3(x, 0.95, 0), Vector3(0.14, 1.9, 0.14), Color(0.65, 0.68, 0.7))
+	return root
+
+func _make_ladder_rig() -> Node3D:
+	var root := Node3D.new()
+	root.set_meta("ladder_entry", true)
+	# Compact maintenance platform with a visible access ladder.
+	for x in [-0.62, 0.62]:
+		_part(root, Vector3(x, 1.0, 0.0), Vector3(0.10, 2.0, 0.12), Color(0.72, 0.76, 0.79), false)
+	for y in range(0, 9):
+		_part(root, Vector3(0, 0.18 + float(y) * 0.22, 0.0), Vector3(1.25, 0.07, 0.13), Color(0.88, 0.62, 0.12), false)
+	_part(root, Vector3(0, 2.18, -0.75), Vector3(2.5, 0.18, 2.0), Color(0.22, 0.28, 0.32), false)
+	for x in [-1.12, 1.12]:
+		_part(root, Vector3(x, 2.55, -0.75), Vector3(0.10, 0.72, 0.10), Color(0.92, 0.58, 0.08), false)
+	_part(root, Vector3(0, 2.90, -0.75), Vector3(2.35, 0.10, 0.10), Color(0.92, 0.58, 0.08), false)
 	return root
 
 func _make_coin() -> Node3D:
@@ -497,7 +518,13 @@ func _process(delta: float) -> void:
 			item.queue_free()
 			continue
 		if item.position.z > PLAYER_Z - 1.0 and item.position.z < PLAYER_Z + 1.0 and abs(item.position.x - player.position.x) < 1.0:
-			if item.has_meta("pickup"):
+			if item.has_meta("ladder_entry"):
+				ladder_time = 3.2
+				vertical = 0.0
+				jump_velocity = 0.0
+				world_items.erase(item)
+				item.queue_free()
+			elif item.has_meta("pickup"):
 				var type: String = item.get_meta("pickup")
 				if type == "jet":
 					jet_time = 6.0
@@ -509,7 +536,7 @@ func _process(delta: float) -> void:
 				coins += 1
 				world_items.erase(item)
 				item.queue_free()
-			elif jet_time <= 0.0:
+			elif jet_time <= 0.0 and ladder_time <= 0.0:
 				var required_action: String = str(item.get_meta("required_action", "jump"))
 				var failed_jump := required_action == "jump" and vertical < 0.95
 				var failed_slide := required_action == "slide" and slide_time <= 0.0
@@ -590,7 +617,11 @@ var _touch_start := Vector2.ZERO
 func _physics_process(delta: float) -> void:
 	if not game_started or game_over or paused:
 		return
-	if jet_time > 0.0:
+	if ladder_time > 0.0:
+		ladder_time = maxf(0.0, ladder_time - delta)
+		vertical = lerpf(vertical, 2.25 if ladder_time > 0.35 else 0.0, delta * 3.8)
+		jump_velocity = 0.0
+	elif jet_time > 0.0:
 		vertical = lerpf(vertical, 1.4, delta * 8.0)
 		jump_velocity = 0.0
 	elif vertical > 0.0 or jump_velocity > 0.0:
