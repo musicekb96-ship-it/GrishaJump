@@ -241,6 +241,8 @@ func _build_hud() -> void:
 
 	game_hud = Control.new()
 	game_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# A full-screen HUD Control must not swallow touch/swipe events before _unhandled_input.
+	game_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_layer.add_child(game_hud)
 
 	hud = Label.new()
@@ -259,6 +261,12 @@ func _build_hud() -> void:
 	pause_button.add_theme_font_size_override("font_size", 28)
 	pause_button.pressed.connect(_pause_game)
 	game_hud.add_child(pause_button)
+
+	# Large thumb controls make the game playable even when Android gesture delivery is unreliable.
+	_add_touch_button("◀", Control.PRESET_BOTTOM_LEFT, Vector2(24, -132), Vector2(88, 88), func(): _change_lane(-1))
+	_add_touch_button("▶", Control.PRESET_BOTTOM_LEFT, Vector2(120, -132), Vector2(88, 88), func(): _change_lane(1))
+	_add_touch_button("ПРЫЖОК", Control.PRESET_BOTTOM_RIGHT, Vector2(-204, -132), Vector2(112, 88), func(): _try_jump())
+	_add_touch_button("СКОЛЬЖЕНИЕ", Control.PRESET_BOTTOM_RIGHT, Vector2(-84, -132), Vector2(112, 88), func(): _try_slide())
 
 	menu_screen = _make_screen()
 	ui_layer.add_child(menu_screen)
@@ -374,6 +382,28 @@ func _menu_button_style(color: Color) -> StyleBoxFlat:
 	style.content_margin_left = 18
 	style.content_margin_right = 18
 	return style
+
+
+func _add_touch_button(caption: String, anchor_preset: int, offset: Vector2, button_size: Vector2, action: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.set_anchors_and_offsets_preset(anchor_preset)
+	button.position = offset
+	button.size = button_size
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 19 if caption.length() < 4 else 14)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	button.add_theme_stylebox_override("normal", _menu_button_style(Color(0.06, 0.14, 0.22, 0.78)))
+	button.add_theme_stylebox_override("pressed", _menu_button_style(Color(0.95, 0.55, 0.08, 0.96)))
+	button.pressed.connect(action)
+	game_hud.add_child(button)
+
+func _try_jump() -> void:
+	if vertical <= 0.05 and ladder_time <= 0.0 and jet_time <= 0.0:
+		jump_velocity = 7.0
+
+func _try_slide() -> void:
+	slide_time = 0.8
 
 func _show_main_menu() -> void:
 	get_tree().paused = false
@@ -678,11 +708,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_change_lane(1 if drag_delta.x > 0 else -1)
 			_touch_start = event.position
 		elif drag_delta.y < -70.0:
-			if vertical <= 0.05 and ladder_time <= 0.0 and jet_time <= 0.0:
-				jump_velocity = 7.0
+			_try_jump()
 			_touch_start = event.position
 		elif drag_delta.y > 70.0:
-			slide_time = 0.8
+			_try_slide()
 			_touch_start = event.position
 	elif event is InputEventKey and event.pressed:
 		match event.keycode:
