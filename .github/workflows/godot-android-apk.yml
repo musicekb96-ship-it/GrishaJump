@@ -55,8 +55,8 @@ jobs:
 
       - name: Export Android debug APK
         env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
-          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
           mkdir -p build
           ./Godot_v4.3-stable_linux.x86_64 --headless --path godot --export-debug "Android" ../build/GRISHA_JUMP-debug.apk
