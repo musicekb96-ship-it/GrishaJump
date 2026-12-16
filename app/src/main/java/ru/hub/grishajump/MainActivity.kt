@@ -23,11 +23,24 @@ class MainActivity : Activity() {
                 or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
         setContentView(GrishaRunner(this))
-        musicPlayer = MediaPlayer.create(this, resources.getIdentifier("grisha_theme", "raw", packageName))?.apply {
-            isLooping = true
-            setVolume(0.55f, 0.55f)
-            start()
+        setGameMusicEnabled(getSharedPreferences("grisha_jump", MODE_PRIVATE).getBoolean("music_enabled", true))
+    }
+
+    fun setGameMusicEnabled(enabled: Boolean) {
+        if (!enabled) {
+            musicPlayer?.pause()
+            return
         }
+        if (musicPlayer == null) {
+            val trackId = resources.getIdentifier("grisha_theme", "raw", packageName)
+            if (trackId != 0) {
+                musicPlayer = MediaPlayer.create(this, trackId)?.apply {
+                    isLooping = true
+                    setVolume(0.55f, 0.55f)
+                }
+            }
+        }
+        musicPlayer?.let { if (!it.isPlaying) it.start() }
     }
 
     override fun onPause() {
