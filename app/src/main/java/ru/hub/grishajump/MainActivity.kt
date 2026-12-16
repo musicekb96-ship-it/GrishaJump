@@ -190,9 +190,11 @@ private class GrishaRunner(context: Context) : View(context) {
         dust.forEach { it.x += it.vx * dt; it.y += it.vy * dt; it.vy += 190f * dt; it.life -= dt }
         dust.removeAll { it.life <= 0f }
         obstacles.forEach { it.x -= speed * dt }
-        pickups.forEach { it.x -= speed * dt }\n        rocketPacks.forEach { it.x -= speed * dt }
+        pickups.forEach { it.x -= speed * dt }
+        rocketPacks.forEach { it.x -= speed * dt }
         obstacles.removeAll { it.x + it.width < -20f }
-        pickups.removeAll { it.x < -20f || it.taken }\n        rocketPacks.removeAll { it.x < -30f || it.taken }
+        pickups.removeAll { it.x < -20f || it.taken }
+        rocketPacks.removeAll { it.x < -30f || it.taken }
 
         val lastObstacleX = obstacles.lastOrNull()?.x ?: -1000f
         if (lastObstacleX < screenW + 220f) {
@@ -389,7 +391,6 @@ private class GrishaRunner(context: Context) : View(context) {
             }
         }
         rocketPacks.forEach { pack -> if (!pack.taken) drawRocketPack(c, pack) }
-        rocketPacks.forEach { pack -> if (!pack.taken) drawRocketPack(c, pack) }
         obstacles.forEach { drawObstacle(c, it) }
         drawGrisha(c)
         if (screen == 1) {
@@ -453,7 +454,8 @@ private class GrishaRunner(context: Context) : View(context) {
     private fun drawGrisha(c: Canvas) {
         // Layered cartoon runner with articulated limbs, face details and cloth shading.
         val x = playerX
-        val flyingNow = worldTime < rocketUntil\n        val bottom = groundY + jumpY - if (flyingNow) 220f else 0f
+        val flyingNow = worldTime < rocketUntil
+        val bottom = groundY + jumpY - if (flyingNow) 220f else 0f
         val top = bottom - playerH
         val phase = worldTime * 15f
         val stride = if (grounded) kotlin.math.sin(phase) else 0.18f
