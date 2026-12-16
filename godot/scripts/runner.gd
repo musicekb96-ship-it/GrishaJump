@@ -18,6 +18,12 @@ var game_over := false
 var world_items: Array[Node3D] = []
 var spawn_clock := 0.0
 var hud: Label
+var ui_layer: CanvasLayer
+var menu_screen: Control
+var character_screen: Control
+var game_hud: Control
+var selected_character_id := "grisha"
+var game_started := false
 var player: Node3D
 var chaser: Node3D
 var camera: Camera3D
@@ -31,6 +37,7 @@ func _ready() -> void:
 	_build_camera()
 	_build_hud()
 	_spawn_initial_items()
+	_show_main_menu()
 
 func _build_world() -> void:
 	var env := WorldEnvironment.new()
@@ -137,21 +144,144 @@ func _build_camera() -> void:
 	camera.current = true
 
 func _build_hud() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
+	ui_layer = CanvasLayer.new()
+	add_child(ui_layer)
+
+	game_hud = Control.new()
+	game_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui_layer.add_child(game_hud)
+
 	hud = Label.new()
 	hud.position = Vector2(22, 24)
-	hud.add_theme_font_size_override("font_size", 30)
+	hud.add_theme_font_size_override("font_size", 26)
 	hud.add_theme_color_override("font_color", Color.WHITE)
 	hud.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
 	hud.add_theme_constant_override("shadow_offset_x", 2)
 	hud.add_theme_constant_override("shadow_offset_y", 2)
-	layer.add_child(hud)
+	game_hud.add_child(hud)
 	_update_hud()
 
-func _update_hud() -> void:
-	if hud:
-		hud.text = "GRISHA JUMP   |   СЧЁТ %06d   |   МОНЕТЫ %d\nМАГНИТ %.1f   РАНЕЦ %.1f" % [score, coins, magnet_time, jet_time]
+	menu_screen = _make_screen()
+	ui_layer.add_child(menu_screen)
+	var menu_box := _make_menu_box(menu_screen)
+	_add_menu_title(menu_box, "GRISHA JUMP", "ЖЕЛЕЗНОДОРОЖНЫЙ РАННЕР")
+	_add_menu_button(menu_box, "ИГРАТЬ", _start_game)
+	_add_menu_button(menu_box, "ВЫБРАТЬ ПЕРСОНАЖА", _show_character_select)
+	_add_menu_button(menu_box, "ВЫХОД", _quit_game)
+
+	character_screen = _make_screen()
+	ui_layer.add_child(character_screen)
+	var select_box := _make_menu_box(character_screen)
+	_add_menu_title(select_box, "ВЫБОР ПЕРСОНАЖА", "Выбери героя для забега")
+	_add_character_card(select_box, "grisha", "ГРИША", "Доступен", true)
+	_add_character_card(select_box, "slot_02", "ПЕРСОНАЖ 02", "Скоро появится", false)
+	_add_character_card(select_box, "slot_03", "ПЕРСОНАЖ 03", "Скоро появится", false)
+	_add_character_card(select_box, "slot_04", "ПЕРСОНАЖ 04", "Скоро появится", false)
+	_add_character_card(select_box, "slot_05", "ПЕРСОНАЖ 05", "Скоро появится", false)
+	_add_menu_button(select_box, "НАЗАД", _show_main_menu)
+
+func _make_screen() -> Control:
+	var screen := Control.new()
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen.mouse_filter = Control.MOUSE_FILTER_STOP
+	var backdrop := ColorRect.new()
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.color = Color(0.025, 0.045, 0.075, 0.96)
+	screen.add_child(backdrop)
+	return screen
+
+func _make_menu_box(parent: Control) -> VBoxContainer:
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	parent.add_child(center)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(540, 0)
+	box.add_theme_constant_override("separation", 14)
+	center.add_child(box)
+	return box
+
+func _add_menu_title(parent: VBoxContainer, heading: String, subtitle: String) -> void:
+	var title := Label.new()
+	title.text = heading
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 42)
+	title.add_theme_color_override("font_color", Color(1.0, 0.78, 0.18))
+	parent.add_child(title)
+	var sub := Label.new()
+	sub.text = subtitle
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_font_size_override("font_size", 18)
+	sub.add_theme_color_override("font_color", Color(0.78, 0.85, 0.92))
+	parent.add_child(sub)
+	var spacer := Control.new()
+	spacer.custom_minimum_size.y = 12
+	parent.add_child(spacer)
+
+func _add_menu_button(parent: VBoxContainer, caption: String, callback: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0, 62)
+	button.add_theme_font_size_override("font_size", 22)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	button.add_theme_stylebox_override("normal", _menu_button_style(Color(0.10, 0.30, 0.48, 0.96)))
+	button.add_theme_stylebox_override("hover", _menu_button_style(Color(0.16, 0.45, 0.66, 1.0)))
+	button.add_theme_stylebox_override("pressed", _menu_button_style(Color(0.08, 0.22, 0.36, 1.0)))
+	button.pressed.connect(callback)
+	parent.add_child(button)
+
+func _add_character_card(parent: VBoxContainer, character_id: String, title: String, status: String, available: bool) -> void:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(0, 74)
+	button.text = title + "     |     " + status
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_font_size_override("font_size", 20)
+	button.add_theme_color_override("font_color", Color.WHITE if available else Color(0.62, 0.66, 0.70))
+	button.add_theme_stylebox_override("normal", _menu_button_style(Color(0.12, 0.22, 0.31, 0.98) if available else Color(0.10, 0.13, 0.17, 0.95)))
+	if available:
+		button.pressed.connect(func(): _select_character(character_id))
+	else:
+		button.disabled = true
+	parent.add_child(button)
+
+func _menu_button_style(color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.corner_radius_top_left = 12
+	style.corner_radius_top_right = 12
+	style.corner_radius_bottom_left = 12
+	style.corner_radius_bottom_right = 12
+	style.border_width_left = 2
+	style.border_width_right = 2
+	style.border_width_top = 2
+	style.border_width_bottom = 2
+	style.border_color = Color(0.36, 0.64, 0.82, 0.8)
+	style.content_margin_left = 18
+	style.content_margin_right = 18
+	return style
+
+func _show_main_menu() -> void:
+	game_started = false
+	menu_screen.visible = true
+	character_screen.visible = false
+	game_hud.visible = false
+
+func _show_character_select() -> void:
+	menu_screen.visible = false
+	character_screen.visible = true
+	game_hud.visible = false
+
+func _select_character(character_id: String) -> void:
+	selected_character_id = character_id
+	_show_main_menu()
+
+func _start_game() -> void:
+	menu_screen.visible = false
+	character_screen.visible = false
+	game_hud.visible = true
+	game_started = true
+
+func _quit_game() -> void:
+	get_tree().quit()
 
 func _spawn_initial_items() -> void:
 	for i in range(8):
@@ -214,6 +344,8 @@ func _make_pickup(kind: String) -> Node3D:
 	return root
 
 func _process(delta: float) -> void:
+	if not game_started:
+		return
 	if game_over:
 		return
 	score += int(delta * 12.0)
@@ -261,6 +393,8 @@ func _process(delta: float) -> void:
 	_update_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not game_started:
+		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game_over:
 			get_tree().reload_current_scene()
@@ -284,6 +418,8 @@ func _unhandled_input(event: InputEvent) -> void:
 var _touch_start := Vector2.ZERO
 
 func _physics_process(delta: float) -> void:
+	if not game_started or game_over:
+		return
 	if vertical > 0.0 or jump_velocity > 0.0:
 		vertical += jump_velocity * delta
 		jump_velocity -= 18.0 * delta
