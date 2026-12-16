@@ -72,12 +72,15 @@ private class GrishaRunner(context:Context):View(context){
  val now=System.nanoTime();val dt=((now-last)/1e9f).coerceIn(0f,.033f);last=now;if(started&&!dead)update(dt)
  c.save();c.scale(scale,scale);drawScene(c);c.restore();postInvalidateOnAnimation()}
  private fun startGame(){started=true;dead=false;lane=1;jump=0f;jumpV=0f;slide=0f;magnet=0f;jet=0f;world=0f;speed=.34f;score=0;coins=0;objects.clear();for(i in 0..15)spawn(.05f+i*.065f)}
- private fun spawn(z:Float=1.1f){val l=Random.nextInt(3);objects.add(TrackObject(l,z,Random.nextInt(5)));if(Random.nextFloat()<.9f)objects.add(TrackObject(l,z+.035f,5))}
+ private fun spawn(z:Float=1.1f){val l=Random.nextInt(3);objects.add(TrackObject(l,z,Random.nextInt(7)));if(Random.nextFloat()<.9f)objects.add(TrackObject(l,z+.035f,5))}
  private fun update(dt:Float){world+=dt;speed=min(.62f,.34f+score*.00001f);if(magnet>0)magnet-=dt;if(jet>0)jet-=dt
  if(jumpV!=0f){jumpV-=2.2f*dt;jump+=jumpV*dt;if(jump<=0){jump=0f;jumpV=0f}};if(slide>0)slide-=dt
  objects.forEach{it.z-=speed*dt};objects.removeAll{it.z<-.06f||it.taken};if(objects.none{it.z>.88f})spawn(1.12f)
  score+=(speed*dt*100).toInt()
- for(o in objects)if(o.z<.12f&&o.z>-.015f&&o.lane==lane){if(o.kind==5){if(magnet>0||o.lane==lane){o.taken=true;coins++;score+=25}}else if(jet>0){o.taken=true}else{val safe=when(o.kind){0->jump>.12f;1->slide>0;2->jump>.15f;3->jump>.1f;else->false};if(!safe){dead=true;if(score>best){best=score;prefs.edit().putInt("best_score",best).apply()}}}}
+ for(o in objects)if(o.z<.12f&&o.z>-.015f&&o.lane==lane){if(o.kind==5){o.taken=true;coins++;score+=25}
+ else if(o.kind==4){o.taken=true;jet=5.5f}
+ else if(o.kind==6){o.taken=true;magnet=7f}
+ else if(jet<=0f){val safe=when(o.kind){0->jump>.12f;1->slide>0;2->jump>.15f;3->jump>.1f;else->false};if(!safe){dead=true;if(score>best){best=score;prefs.edit().putInt("best_score",best).apply()}}}}
  }
  override fun onTouchEvent(e:MotionEvent):Boolean{if(e.action==0){downX=e.x/scale;downY=e.y/scale;return true};if(e.action==1){val dx=e.x/scale-downX;val dy=e.y/scale-downY
  if(!started||dead){startGame();return true};if(abs(dx)>32)lane=(lane+if(dx>0)1 else -1).coerceIn(0,2) else if(abs(dy)>32){if(dy<0&&jump==0f)jumpV=1.55f else if(dy>0&&jump==0f)slide=.7f}else if(jump==0f)jumpV=1.55f;invalidate();return true};return true}
@@ -98,8 +101,9 @@ private class GrishaRunner(context:Context):View(context){
  1->{p.color=Color.DKGRAY;oCanvas.drawRoundRect(RectF(-37f,-42f,37f,9f),8f,8f,p);p.color=Color.YELLOW;oCanvas.drawRect(-38f,-45f,38f,-34f,p)}
  2->{p.color=Color.rgb(119,132,142);oCanvas.drawRect(-35f,-52f,35f,8f,p);p.color=Color.RED;oCanvas.drawRect(-39f,-52f,39f,-44f,p)}
  3->{p.color=Color.rgb(170,115,46);oCanvas.drawRect(-35f,-23f,35f,8f,p);p.color=Color.rgb(235,185,90);for(i in -2..2)oCanvas.drawRect(i*13f-3,-26f,i*13f+3,8f,p)}
- 4->{p.color=Color.rgb(255,202,45);oCanvas.drawCircle(0f,-25f,11f,p);p.color=Color.WHITE;oCanvas.drawCircle(-3f,-28f,3f,p)}
- 5->{p.color=Color.rgb(255,205,45);oCanvas.drawCircle(0f,-24f,10f,p);p.color=Color.WHITE;oCanvas.drawCircle(-3f,-28f,3f,p)}};oCanvas.restore()}
+ 4->{p.color=Color.rgb(35,55,72);oCanvas.drawRoundRect(RectF(-17f,-38f,17f,5f),7f,7f,p);p.color=Color.rgb(255,135,35);oCanvas.drawRect(-10f,4f,-4f,22f,p);oCanvas.drawRect(4f,4f,10f,22f,p)}
+ 5->{p.color=Color.rgb(255,205,45);oCanvas.drawCircle(0f,-24f,10f,p);p.color=Color.WHITE;oCanvas.drawCircle(-3f,-28f,3f,p)}
+ 6->{p.color=Color.CYAN;oCanvas.drawCircle(0f,-24f,13f,p);p.color=Color.WHITE;oCanvas.drawCircle(0f,-24f,5f,p)}};oCanvas.restore()}
  private fun drawRunner(c:Canvas){val x=xLane(lane,1f);val y=ground-6f-(if(jet>0)110f else jump*115f);val crouch=if(slide>0)18f else 0f;val stride=sin(world*17)*12
  p.color=Color.argb(70,0,0,0);c.drawOval(RectF(x-31,ground-5,x+31,ground+7),p);p.strokeWidth=13f;p.strokeCap=Paint.Cap.ROUND;p.color=Color.rgb(37,44,55);c.drawLine(x-10,y-35+crouch,x-17+stride,y-13+crouch,p);c.drawLine(x+10,y-35+crouch,x+17-stride,y-13+crouch,p)
  p.color=Color.rgb(145,32,39);c.drawRoundRect(RectF(x-24,y-94+crouch,x+24,y-31+crouch),13f,13f,p);p.color=Color.rgb(57,48,43);c.drawOval(RectF(x-17,y-132+crouch,x+17,y-91+crouch),p);p.color=Color.rgb(43,54,67);c.drawRoundRect(RectF(x+12,y-89+crouch,x+29,y-51+crouch),6f,6f,p)
