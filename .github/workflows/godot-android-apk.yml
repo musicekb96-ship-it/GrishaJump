@@ -67,18 +67,47 @@ jobs:
       - name: Import and validate project
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --quit
 
-      - name: Export Android debug APK
+      - name: Export Android APK
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
           mkdir -p build
-          ./Godot_v4.3-stable_linux.x86_64 --headless --verbose --path godot --export-debug "Android" ../build/GRISHA_JUMP-debug.apk 2>&1 | tee /tmp/godot-android-export.log
-          test -s build/GRISHA_JUMP-debug.apk
-          ls -lh build/GRISHA_JUMP-debug.apk
-          file build/GRISHA_JUMP-debug.apk
+          ./Godot_v4.3-stable_linux.x86_64 --headless --verbose --path godot --export-debug "Android" ../build/GRISHA_JUMP-unsigned.apk 2>&1 | tee /tmp/godot-android-export.log
+          test -s build/GRISHA_JUMP-unsigned.apk
+          ls -lh build/GRISHA_JUMP-unsigned.apk
+          file build/GRISHA_JUMP-unsigned.apk
 
-      - name: Upload APK artifact
+      - name: Sign APK and verify Android package
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+        run: |
+          set -euo pipefail
+          KEYSTORE="$RUNNER_TEMP/grisha-debug.keystore"
+          APK="build/GRISHA_JUMP-unsigned.apk"
+          SIGNED_APK="build/GRISHA_JUMP-debug.apk"
+          keytool -genkeypair -v \
+            -keystore "$KEYSTORE" \
+            -storepass android \
+            -keypass android \
+            -alias androiddebugkey \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign \
+            --ks "$KEYSTORE" \
+            --ks-key-alias androiddebugkey \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out "$SIGNED_APK" \
+            "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$SIGNED_APK"
+          test -s "$SIGNED_APK"
+          file "$SIGNED_APK"
+          ls -lh "$SIGNED_APK"
+
+      - name: Upload signed APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: GRISHA-JUMP-Android-debug
