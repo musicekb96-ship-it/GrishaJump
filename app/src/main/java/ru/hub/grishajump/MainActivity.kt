@@ -184,20 +184,65 @@ private class GrishaRunner(context: Context) : View(context) {
         val h = screenH
         val g = groundY
         val phase = (score / 900) % 4
-        val skies = intArrayOf(Color.rgb(112, 190, 235), Color.rgb(250, 166, 112),
-            Color.rgb(25, 38, 77), Color.rgb(108, 157, 145))
-        color(c, skies[phase])
-        // Sun / moon and distant scenery.
-        p.color = if (phase == 2) Color.rgb(235, 232, 205) else Color.rgb(255, 224, 120)
-        c.drawCircle(328f, 105f, 34f, p)
-        p.color = intArrayOf(Color.rgb(81, 157, 112), Color.rgb(150, 103, 95),
-            Color.rgb(35, 54, 91), Color.rgb(68, 123, 108))[phase]
-        val hill = android.graphics.Path().apply {
+        val skyTop = intArrayOf(Color.rgb(29, 91, 145), Color.rgb(119, 62, 83),
+            Color.rgb(7, 15, 37), Color.rgb(46, 105, 112))[phase]
+        val skyBottom = intArrayOf(Color.rgb(161, 218, 237), Color.rgb(255, 174, 116),
+            Color.rgb(51, 57, 91), Color.rgb(173, 194, 154))[phase]
+        p.shader = android.graphics.LinearGradient(0f, 0f, 0f, g + 30f, skyTop, skyBottom, android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, screenW, h, p)
+        p.shader = null
+
+        // Atmospheric sun halo and soft layered clouds.
+        val sunX = 326f
+        val sunY = 112f
+        p.shader = android.graphics.RadialGradient(sunX, sunY, 74f,
+            intArrayOf(Color.argb(115, 255, 226, 165), Color.TRANSPARENT), null, android.graphics.Shader.TileMode.CLAMP)
+        c.drawCircle(sunX, sunY, 74f, p)
+        p.shader = null
+        p.color = if (phase == 2) Color.rgb(228, 230, 239) else Color.rgb(255, 230, 170)
+        c.drawCircle(sunX, sunY, 27f, p)
+        val cloudOffset = (distance * .12f) % 500f
+        for (i in 0..3) {
+            val cx = (i * 145f - cloudOffset + 520f) % 520f - 45f
+            p.color = Color.argb(if (phase == 2) 32 else 72, 245, 248, 255)
+            c.drawOval(RectF(cx, 75f + (i % 2) * 42f, cx + 62f, 91f + (i % 2) * 42f), p)
+            c.drawOval(RectF(cx + 18f, 66f + (i % 2) * 42f, cx + 83f, 91f + (i % 2) * 42f), p)
+        }
+
+        // Distant industrial skyline and container cranes, drifting at a slower parallax speed.
+        val skylineOffset = (distance * .20f) % 460f
+        for (i in 0..5) {
+            val bx = i * 94f - skylineOffset
+            val bh = 38f + (i % 3) * 17f
+            p.color = intArrayOf(Color.rgb(58, 112, 133), Color.rgb(109, 77, 89),
+                Color.rgb(21, 33, 59), Color.rgb(73, 111, 102))[phase]
+            c.drawRect(bx, g - 150f - bh, bx + 66f, g - 150f, p)
+            p.color = Color.argb(75, 235, 221, 193)
+            for (window in 0..2) c.drawRect(bx + 9f + window * 18f, g - 140f - bh, bx + 16f + window * 18f, g - 132f - bh, p)
+            p.color = Color.rgb(48, 65, 75)
+            p.strokeWidth = 3f
+            c.drawLine(bx + 42f, g - 150f - bh, bx + 42f, g - 230f - bh, p)
+            c.drawLine(bx + 42f, g - 230f - bh, bx + 86f, g - 230f - bh, p)
+            c.drawLine(bx + 86f, g - 230f - bh, bx + 86f, g - 190f - bh, p)
+        }
+
+        // Two layers of rolling hills create atmospheric depth.
+        val farHill = android.graphics.Path().apply {
             moveTo(0f, g - 105f); cubicTo(90f, g - 205f, 145f, g - 45f, 245f, g - 135f)
             cubicTo(310f, g - 205f, 350f, g - 65f, 430f, g - 145f)
             lineTo(430f, g + 10f); lineTo(0f, g + 10f); close()
         }
-        c.drawPath(hill, p)
+        p.color = intArrayOf(Color.rgb(58, 125, 111), Color.rgb(131, 88, 91),
+            Color.rgb(22, 38, 67), Color.rgb(68, 119, 101))[phase]
+        c.drawPath(farHill, p)
+        val nearHill = android.graphics.Path().apply {
+            moveTo(0f, g - 48f); cubicTo(85f, g - 125f, 155f, g - 18f, 260f, g - 74f)
+            cubicTo(330f, g - 120f, 370f, g - 42f, 430f, g - 88f)
+            lineTo(430f, g + 5f); lineTo(0f, g + 5f); close()
+        }
+        p.color = intArrayOf(Color.rgb(42, 105, 81), Color.rgb(108, 70, 76),
+            Color.rgb(17, 29, 51), Color.rgb(51, 97, 78))[phase]
+        c.drawPath(nearHill, p)
         // Track bed.
         p.color = Color.rgb(66, 59, 54)
         c.drawRect(0f, g, screenW, h, p)
