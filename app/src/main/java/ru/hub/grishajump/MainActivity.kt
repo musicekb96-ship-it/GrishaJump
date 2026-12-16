@@ -2,368 +2,335 @@ package ru.hub.grishajump
 
 import android.app.Activity
 import android.content.Context
-import android.os.Bundle
-import android.view.View
-import android.view.MotionEvent
 import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Bundle
+import android.view.MotionEvent
+import android.view.View
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.random.Random
 
 class MainActivity : Activity() {
+    @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.decorView.systemUiVisibility =
-            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-        setContentView(GameView(this))
+        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN
+                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
+        setContentView(GrishaRunner(this))
     }
 }
 
-private data class Platform(var x: Float, var y: Float, var w: Float, var moving: Boolean = false)
-private data class Hazard(var x: Float, var y: Float, var r: Float)
+private data class Obstacle(var x: Float, val width: Float, val height: Float, val kind: Int)
+private data class Coin(var x: Float, val y: Float, var taken: Boolean = false)
 
-private class GameView(context: Context) : View(context) {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val platforms = mutableListOf<Platform>()
-    private val hazards = mutableListOf<Hazard>()
-    private var playerX = 0f
-    private var playerY = 0f
-    private var vx = 0f
-    private var vy = 0f
+private class GrishaRunner(context: Context) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val prefs = context.getSharedPreferences("grisha_jump", Context.MODE_PRIVATE)
+    private var best = prefs.getInt("best_score", 0)
     private var score = 0
-    private var best = context.getSharedPreferences("grisha_jump", Context.MODE_PRIVATE)
-        .getInt("best_score", 0)
-    private var gameOver = false
+    private var coins = 0
     private var started = false
-    private var initialized = false
-    private var animTime = 0f
-    private var touchX = -1f
-    private var world = 0
-    private val gravity = 1850f
-    private val jumpVelocity = -920f
-    private var lastTime = System.nanoTime()
+    private var dead = false
+    private var grounded = true
+    private var jumpY = 0f
+    private var jumpV = 0f
+    private var speed = 360f
+    private var distance = 0f
+    private var spawnX = 470f
+    private var worldTime = 0f
+    private var lastFrame = System.nanoTime()
+    private var screenW = 400f
+    private var screenH = 800f
+    private var scale = 1f
+    private val obstacles = mutableListOf<Obstacle>()
+    private val pickups = mutableListOf<Coin>()
+    private val gravity = 2100f
+    private val jumpImpulse = -930f
+    private val playerX = 82f
+    private val playerW = 42f
+    private val playerH = 62f
+    private val groundY get() = screenH * .78f
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (width == 0 || height == 0) return
-        if (!initialized) reset()
+        if (width <= 0 || height <= 0) return
+        scale = width / 400f
+        screenW = 400f
+        screenH = height / scale
         val now = System.nanoTime()
-        val dt = ((now - lastTime) / 1_000_000_000f).coerceIn(0f, 0.035f)
-        lastTime = now
-        animTime += dt
-        if (started && !gameOver) update(dt)
-        drawGame(canvas)
+        val dt = ((now - lastFrame) / 1_000_000_000f).coerceIn(0f, .033f)
+        lastFrame = now
+        if (started && !dead) update(dt)
+        canvas.save()
+        canvas.scale(scale, scale)
+        drawScene(canvas)
+        canvas.restore()
         postInvalidateOnAnimation()
     }
 
-    private fun reset(startGame: Boolean = false) {
-        initialized = true
-        gameOver = false
-        started = startGame
+    private fun start() {
+        started = true
+        dead = false
         score = 0
-        playerX = width / 2f
-        playerY = height * .68f
-        vx = 0f
-        vy = jumpVelocity
-        platforms.clear()
-        hazards.clear()
-        platforms.add(Platform(width * .25f, height * .78f, width * .5f))
-        var y = height * .66f
-        while (y > -height) {
-            platforms.add(Platform(Random.nextFloat() * width * .72f, y, width * .22f + 35f,
-                Random.nextFloat() < .18f))
-            y -= height * (.12f + Random.nextFloat() * .08f)
+        coins = 0
+        speed = 360f
+        distance = 0f
+        worldTime = 0f
+        jumpY = 0f
+        jumpV = 0f
+        grounded = true
+        obstacles.clear()
+        pickups.clear()
+        spawnX = 490f
+        repeat(3) { spawnObstacle() }
+    }
+
+    private fun spawnObstacle() {
+        // Every obstacle is deliberately inside the tested jump envelope.
+        val kind = Random.nextInt(3)
+        val w = when (kind) { 0 -> 42f; 1 -> 54f; else -> 66f }
+        val h = when (kind) { 0 -> 48f; 1 -> 66f; else -> 78f }
+        obstacles.add(Obstacle(spawnX, w, h, kind))
+        if (Random.nextFloat() < .72f) {
+            pickups.add(Coin(spawnX + w * .5f, groundY - h - Random.nextInt(55, 105)))
         }
+        // At the fastest speed the minimum gap still leaves ample reaction time.
+        spawnX += Random.nextInt(275, 355).toFloat()
     }
 
     private fun update(dt: Float) {
-        if (touchX >= 0f) vx += ((touchX - playerX) * 7f - vx) * (dt * 5f).coerceAtMost(1f)
-        else vx *= .985f
-        playerX += vx * dt
-        if (playerX < -24f) playerX = width + 24f
-        if (playerX > width + 24f) playerX = -24f
-        vy += gravity * dt
-        playerY += vy * dt
-
-        if (vy > 0f) {
-            platforms.forEach {
-                if (playerX + 22 > it.x && playerX - 22 < it.x + it.w &&
-                    playerY + 22 >= it.y && playerY + 22 <= it.y + vy * dt + 12f) {
-                    playerY = it.y - 22
-                    vy = jumpVelocity * (1f + (score / 2500f).coerceAtMost(.22f))
-                }
+        worldTime += dt
+        speed = min(650f, 360f + score * .055f)
+        distance += speed * dt
+        score = (distance / 12f).toInt() + coins * 50
+        if (jumpV != 0f || !grounded) {
+            jumpV += gravity * dt
+            jumpY += jumpV * dt
+            if (jumpY >= 0f) {
+                jumpY = 0f
+                jumpV = 0f
+                grounded = true
             }
         }
+        obstacles.forEach { it.x -= speed * dt }
+        pickups.forEach { it.x -= speed * dt }
+        obstacles.removeAll { it.x + it.width < -20f }
+        pickups.removeAll { it.x < -20f || it.taken }
 
-        val line = height * .42f
-        if (playerY < line) {
-            val shift = line - playerY
-            playerY = line
-            platforms.forEach { it.y += shift }
-            hazards.forEach { it.y += shift }
-            score += shift.toInt()
-        }
+        if (spawnX - distance < screenW + 180f) spawnObstacle()
 
-        platforms.forEach {
-            if (it.moving) it.x += kotlin.math.sin(System.nanoTime() / 450_000_000.0).toFloat() * 1.3f
+        val px1 = playerX + 8f
+        val px2 = playerX + playerW - 7f
+        val py1 = groundY - playerH + jumpY + 5f
+        val py2 = groundY + jumpY - 2f
+        for (o in obstacles) {
+            val ox1 = o.x + 5f
+            val ox2 = o.x + o.width - 5f
+            val oy1 = groundY - o.height
+            val oy2 = groundY
+            if (px2 > ox1 && px1 < ox2 && py2 > oy1 + 4f && py1 < oy2) {
+                finish()
+                break
+            }
         }
-        platforms.removeAll { it.y > height + 30 }
-        hazards.removeAll { it.y > height + 40 }
-
-        while (platforms.size < 13) {
-            val top = platforms.minOfOrNull { it.y } ?: 0f
-            val py = top - height * (.12f + Random.nextFloat() * .075f)
-            platforms.add(Platform(Random.nextFloat() * (width - 100f), py,
-                width * (.16f + Random.nextFloat() * .12f), Random.nextFloat() < .22f))
-            if (score > 700 && Random.nextFloat() < .12f)
-                hazards.add(Hazard(Random.nextFloat() * width, py - 35f, 17f))
-        }
-
-        world = (score / 1800) % 5
-        val hitHazard = hazards.any {
-            val dx = playerX - it.x
-            val dy = playerY - it.y
-            dx * dx + dy * dy < (it.r + 18f) * (it.r + 18f)
-        }
-        if (playerY > height + 60 || hitHazard) {
-            gameOver = true
-            if (score > best) {
-                best = score
-                context.getSharedPreferences("grisha_jump", Context.MODE_PRIVATE)
-                    .edit().putInt("best_score", best).apply()
+        for (coin in pickups) {
+            if (!coin.taken && kotlin.math.abs((playerX + playerW / 2f) - coin.x) < 34f &&
+                kotlin.math.abs((groundY - playerH / 2f + jumpY) - coin.y) < 42f) {
+                coin.taken = true
+                coins++
             }
         }
     }
 
-    private fun drawBackground(c: Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val bg = intArrayOf(
-            Color.rgb(10, 30, 58), Color.rgb(8, 35, 34), Color.rgb(9, 10, 38),
-            Color.rgb(11, 20, 43), Color.rgb(18, 15, 34)
-        )
-        c.drawColor(bg[world])
-        when (world) {
-            0 -> {
-                // Blizzard: aurora, distant icy ridges and snow-covered peaks.
-                paint.color = Color.argb(65, 75, 255, 210)
-                val aurora = android.graphics.Path().apply {
-                    moveTo(0f, h * .12f); cubicTo(w*.25f, h*.02f, w*.55f, h*.22f, w, h*.08f)
-                    lineTo(w, h*.18f); cubicTo(w*.55f, h*.31f, w*.25f, h*.10f, 0f, h*.24f); close()
-                }
-                c.drawPath(aurora, paint)
-                paint.color = Color.rgb(35, 78, 112)
-                val ridge = android.graphics.Path().apply {
-                    moveTo(0f,h*.55f); lineTo(w*.22f,h*.30f); lineTo(w*.38f,h*.52f)
-                    lineTo(w*.62f,h*.27f); lineTo(w*.82f,h*.49f); lineTo(w,h*.34f)
-                    lineTo(w,h); lineTo(0f,h); close()
-                }
-                c.drawPath(ridge,paint)
-                paint.color = Color.rgb(190, 224, 239)
-                val snow = android.graphics.Path().apply {
-                    moveTo(0f,h*.76f); lineTo(w*.19f,h*.49f); lineTo(w*.32f,h*.65f)
-                    lineTo(w*.60f,h*.43f); lineTo(w*.77f,h*.62f); lineTo(w,h*.48f)
-                    lineTo(w,h); lineTo(0f,h); close()
-                }
-                c.drawPath(snow,paint)
-                paint.color = Color.argb(170, 230, 248, 255)
-                for (i in 0..34) c.drawCircle(((i*97)%width).toFloat(), ((i*173+score/3)%height).toFloat(), 2.2f, paint)
-            }
-            1 -> {
-                // Enchanted forest: layered canopy, trunks and fireflies.
-                paint.color = Color.rgb(15, 65, 48)
-                c.drawOval(-w*.35f,-h*.05f,w*.45f,h*.58f,paint)
-                c.drawOval(w*.45f,-h*.08f,w*1.3f,h*.52f,paint)
-                paint.color = Color.rgb(7, 43, 39)
-                for (i in 0..7) {
-                    val x = i*w/7f
-                    c.drawRoundRect(RectF(x-13f,0f,x+13f,h*.82f),12f,12f,paint)
-                    c.drawCircle(x,h*.18f,52f,paint)
-                }
-                paint.color = Color.argb(210, 255, 220, 95)
-                for (i in 0..22) c.drawCircle(((i*131+29)%width).toFloat(), ((i*197+score/4)%height).toFloat(), 2.5f, paint)
-            }
-            2 -> {
-                // Space: stars, planets and a glowing nebula.
-                paint.color = Color.argb(75, 145, 70, 255)
-                c.drawCircle(w*.72f,h*.34f,w*.42f,paint)
-                paint.color = Color.rgb(93, 67, 160)
-                c.drawCircle(w*.78f,h*.82f,w*.19f,paint)
-                paint.color = Color.rgb(36, 91, 145)
-                c.drawCircle(w*.10f,h*.60f,w*.24f,paint)
-                paint.color = Color.argb(190, 255, 255, 255)
-                for (i in 0..65) {
-                    val x=((i*83+17)%width).toFloat()
-                    val y=((i*149+score/5)%height).toFloat()
-                    c.drawCircle(x,y,if(i%7==0) 3.2f else 1.5f,paint)
-                }
-            }
-            3 -> {
-                // Night city: moon and layered skyline.
-                paint.color = Color.rgb(170, 197, 235)
-                c.drawCircle(w*.78f,h*.18f,38f,paint)
-                paint.color = Color.rgb(23, 39, 70)
-                for (i in 0..8) {
-                    val bw=w*(.10f+(i%3)*.025f)
-                    val x=i*w/8f-bw/2
-                    val bh=h*(.24f+(i%4)*.09f)
-                    c.drawRect(x,h-bh,x+bw,h,paint)
-                    paint.color = Color.rgb(255, 205, 105)
-                    for (j in 0..4) c.drawRect(x+9f+j%2*13f,h-bh+18f+j*24f,x+15f+j%2*13f,h-bh+26f+j*24f,paint)
-                    paint.color = Color.rgb(23, 39, 70)
-                }
-            }
-            else -> {
-                // Haunted world: moonlit castle, fog and dead trees.
-                paint.color = Color.rgb(184, 185, 220)
-                c.drawCircle(w*.76f,h*.20f,48f,paint)
-                paint.color = Color.rgb(48, 43, 76)
-                c.drawRect(w*.55f,h*.37f,w*.91f,h*.74f,paint)
-                c.drawRect(w*.61f,h*.27f,w*.70f,h*.74f,paint)
-                c.drawRect(w*.78f,h*.25f,w*.87f,h*.74f,paint)
-                val tower = android.graphics.Path().apply {
-                    moveTo(w*.59f,h*.27f); lineTo(w*.655f,h*.12f); lineTo(w*.72f,h*.27f); close()
-                    moveTo(w*.76f,h*.25f); lineTo(w*.825f,h*.09f); lineTo(w*.89f,h*.25f); close()
-                }
-                c.drawPath(tower,paint)
-                paint.color = Color.rgb(20, 19, 35)
-                for (side in listOf(0f,w*.92f)) {
-                    val x=if(side==0f) w*.08f else w*.96f
-                    c.drawRect(x-7f,h*.36f,x+7f,h*.95f,paint)
-                    c.drawLine(x,h*.55f,x-35f,h*.40f,paint)
-                    c.drawLine(x,h*.62f,x+31f,h*.47f,paint)
-                    c.drawLine(x-22f,h*.47f,x-43f,h*.31f,paint)
-                    c.drawLine(x+20f,h*.51f,x+43f,h*.34f,paint)
-                }
-                paint.color = Color.argb(45, 190, 170, 220)
-                c.drawRect(0f,h*.70f,w,h,paint)
-            }
-        }
-        // Soft vignette at the bottom keeps platforms and the character readable.
-        paint.color = Color.argb(35, 0, 0, 0)
-        c.drawRect(0f,h*.78f,w,h,paint)
-    }
-
-    private fun drawGame(c: Canvas) {
-        drawBackground(c)
-        val names = arrayOf("МЕТЕЛЬ", "ЛЕС", "КОСМОС", "НОЧНОЙ ГОРОД", "ТЁМНЫЙ МИР")
-        paint.color = Color.WHITE
-        paint.textAlign = Paint.Align.LEFT
-        paint.textSize = 24f
-        c.drawText(names[world], 22f, 42f, paint)
-        paint.textSize = 20f
-        c.drawText("СЧЁТ  $score", 22f, 72f, paint)
-
-        platforms.forEach { platform ->
-            // Railway platforms: wooden sleepers beneath two steel rails.
-            val sleeperStep = 25f
-            var sx = platform.x - 2f
-            while (sx < platform.x + platform.w) {
-                paint.color = Color.rgb(91, 57, 37)
-                c.drawRoundRect(
-                    RectF(sx, platform.y + 3f, sx + 13f, platform.y + 19f),
-                    3f, 3f, paint
-                )
-                paint.color = Color.rgb(151, 105, 68)
-                c.drawRect(sx + 2f, platform.y + 5f, sx + 11f, platform.y + 7f, paint)
-                sx += sleeperStep
-            }
-
-            // Steel rails with a bright upper edge and dark side.
-            paint.color = Color.rgb(54, 66, 78)
-            c.drawRoundRect(
-                RectF(platform.x, platform.y, platform.x + platform.w, platform.y + 6f),
-                3f, 3f, paint
-            )
-            c.drawRoundRect(
-                RectF(platform.x, platform.y + 9f, platform.x + platform.w, platform.y + 15f),
-                3f, 3f, paint
-            )
-            paint.color = if (platform.moving) Color.rgb(255, 205, 115) else Color.rgb(190, 211, 222)
-            c.drawRect(platform.x + 3f, platform.y + 1f, platform.x + platform.w - 3f, platform.y + 2.5f, paint)
-            c.drawRect(platform.x + 3f, platform.y + 10f, platform.x + platform.w - 3f, platform.y + 11.5f, paint)
-
-            // Small rail clips over the sleepers.
-            paint.color = Color.rgb(226, 169, 83)
-            sx = platform.x + 7f
-            while (sx < platform.x + platform.w - 4f) {
-                c.drawRect(sx, platform.y - 1f, sx + 5f, platform.y + 3f, paint)
-                c.drawRect(sx, platform.y + 8f, sx + 5f, platform.y + 12f, paint)
-                sx += sleeperStep
-            }
-        }
-        hazards.forEach {
-            paint.color = Color.rgb(230, 75, 95)
-            c.drawCircle(it.x, it.y, it.r, paint)
-            paint.color = Color.WHITE
-            c.drawCircle(it.x - 6, it.y - 3, 3f, paint)
-            c.drawCircle(it.x + 6, it.y - 3, 3f, paint)
-        }
-
-        // Animated temporary cartoon Grisha. The artwork can be replaced later.
-        val bob = kotlin.math.sin(animTime * 10f) * 2.5f
-        val gx = playerX
-        val gy = playerY + bob
-        paint.color = Color.rgb(49, 65, 88)
-        c.drawRoundRect(RectF(gx - 15f, gy + 9f, gx - 3f, gy + 27f), 5f, 5f, paint)
-        c.drawRoundRect(RectF(gx + 3f, gy + 9f, gx + 15f, gy + 27f), 5f, 5f, paint)
-        paint.color = Color.rgb(255, 213, 150)
-        c.drawCircle(gx, gy, 22f, paint)
-        paint.color = Color.rgb(35, 42, 57)
-        c.drawCircle(gx - 7f, gy - 3f, 3f, paint)
-        c.drawCircle(gx + 7f, gy - 3f, 3f, paint)
-        paint.strokeWidth = 2.5f
-        c.drawArc(RectF(gx - 6f, gy + 2f, gx + 6f, gy + 11f), 10f, 160f, false, paint)
-        paint.color = Color.WHITE
-        paint.textAlign = Paint.Align.CENTER
-        paint.textSize = 13f
-        c.drawText("ГРИША", gx, gy + 42f, paint)
-
-        if (!started) {
-            paint.color = Color.argb(190, 5, 10, 20)
-            c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
-            paint.color = Color.WHITE
-            paint.textAlign = Paint.Align.CENTER
-            paint.textSize = 42f
-            c.drawText("ГРИША JUMP", width / 2f, height * .38f, paint)
-            paint.textSize = 19f
-            c.drawText("Бесконечное приключение", width / 2f, height * .44f, paint)
-            c.drawText("Рекорд: $best", width / 2f, height * .51f, paint)
-            c.drawText("Коснись экрана, чтобы играть", width / 2f, height * .60f, paint)
-        }
-
-        if (gameOver) {
-            paint.color = Color.argb(205, 5, 10, 20)
-            c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
-            paint.color = Color.WHITE
-            paint.textAlign = Paint.Align.CENTER
-            paint.textSize = 32f
-            c.drawText("ИГРА ОКОНЧЕНА", width / 2f, height * .43f, paint)
-            paint.textSize = 20f
-            c.drawText("Счёт: $score   Рекорд: $best", width / 2f, height * .49f, paint)
-            paint.textSize = 17f
-            c.drawText("Нажми, чтобы начать снова", width / 2f, height * .56f, paint)
+    private fun finish() {
+        dead = true
+        if (score > best) {
+            best = score
+            prefs.edit().putInt("best_score", best).apply()
         }
     }
 
-    private fun canvasColor(canvas: Canvas, color: Int) = canvas.drawColor(color)
+    private fun jump() {
+        if (!started || dead) {
+            start()
+            return
+        }
+        if (grounded) {
+            grounded = false
+            jumpV = jumpImpulse
+        }
+    }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        when (event.action) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
-                if (!started || gameOver) {
-                    reset(startGame = true)
-                }
-                touchX = event.x
-                return true
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                touchX = -1f
-                return true
-            }
+        if (event.action == MotionEvent.ACTION_DOWN) {
+            jump()
+            return true
         }
         return true
+    }
+
+    private fun color(c: Canvas, value: Int) { p.color = value; c.drawColor(value) }
+
+    private fun drawScene(c: Canvas) {
+        val h = screenH
+        val g = groundY
+        val phase = (score / 900) % 4
+        val skies = intArrayOf(Color.rgb(112, 190, 235), Color.rgb(250, 166, 112),
+            Color.rgb(25, 38, 77), Color.rgb(108, 157, 145))
+        color(c, skies[phase])
+        // Sun / moon and distant scenery.
+        p.color = if (phase == 2) Color.rgb(235, 232, 205) else Color.rgb(255, 224, 120)
+        c.drawCircle(328f, 105f, 34f, p)
+        p.color = intArrayOf(Color.rgb(81, 157, 112), Color.rgb(150, 103, 95),
+            Color.rgb(35, 54, 91), Color.rgb(68, 123, 108))[phase]
+        val hill = android.graphics.Path().apply {
+            moveTo(0f, g - 105f); cubicTo(90f, g - 205f, 145f, g - 45f, 245f, g - 135f)
+            cubicTo(310f, g - 205f, 350f, g - 65f, 430f, g - 145f)
+            lineTo(430f, g + 10f); lineTo(0f, g + 10f); close()
+        }
+        c.drawPath(hill, p)
+        // Track bed.
+        p.color = Color.rgb(66, 59, 54)
+        c.drawRect(0f, g, screenW, h, p)
+        p.color = Color.rgb(117, 91, 67)
+        c.drawRect(0f, g + 9f, screenW, g + 25f, p)
+        val offset = (distance % 46f)
+        var sx = -offset
+        while (sx < screenW + 46f) {
+            p.color = Color.rgb(112, 75, 48)
+            c.drawRoundRect(RectF(sx, g + 2f, sx + 25f, g + 29f), 4f, 4f, p)
+            p.color = Color.rgb(157, 113, 75)
+            c.drawRect(sx + 3f, g + 4f, sx + 21f, g + 8f, p)
+            sx += 46f
+        }
+        p.color = Color.rgb(195, 205, 211)
+        c.drawRect(0f, g + 3f, screenW, g + 8f, p)
+        c.drawRect(0f, g + 20f, screenW, g + 25f, p)
+
+        // Collectible golden bolts.
+        pickups.forEach { coin ->
+            if (!coin.taken) {
+                p.color = Color.rgb(255, 210, 54)
+                c.drawCircle(coin.x, coin.y, 12f, p)
+                p.color = Color.rgb(255, 246, 180)
+                c.drawCircle(coin.x - 3f, coin.y - 4f, 3f, p)
+            }
+        }
+        obstacles.forEach { drawObstacle(c, it) }
+        drawGrisha(c)
+        drawHud(c)
+        if (!started) drawOverlay(c, "ГРИША ДЖАМП", "Тапни, чтобы начать бег")
+        if (dead) drawOverlay(c, "УПС! ГРИША СПОТКНУЛСЯ", "Тапни, чтобы попробовать ещё раз")
+    }
+
+    private fun drawObstacle(c: Canvas, o: Obstacle) {
+        val top = groundY - o.height
+        when (o.kind) {
+            0 -> {
+                p.color = Color.rgb(168, 91, 43)
+                c.drawRoundRect(RectF(o.x, top, o.x + o.width, groundY), 7f, 7f, p)
+                p.color = Color.rgb(222, 154, 89)
+                c.drawRect(o.x + 5f, top + 8f, o.x + o.width - 5f, top + 14f, p)
+                p.color = Color.rgb(105, 54, 31)
+                c.drawCircle(o.x + 10f, top + 24f, 3f, p)
+                c.drawCircle(o.x + o.width - 10f, top + 24f, 3f, p)
+            }
+            1 -> {
+                p.color = Color.rgb(60, 67, 76)
+                c.drawRoundRect(RectF(o.x + 7f, top + 12f, o.x + o.width - 7f, groundY), 8f, 8f, p)
+                p.color = Color.rgb(232, 91, 67)
+                c.drawRoundRect(RectF(o.x, top, o.x + o.width, top + 19f), 8f, 8f, p)
+                p.color = Color.WHITE
+                c.drawCircle(o.x + 19f, top + 29f, 4f, p)
+                c.drawCircle(o.x + o.width - 19f, top + 29f, 4f, p)
+            }
+            else -> {
+                p.color = Color.rgb(105, 65, 40)
+                c.drawRoundRect(RectF(o.x, top + 18f, o.x + o.width, groundY), 5f, 5f, p)
+                p.color = Color.rgb(242, 190, 90)
+                c.drawRect(o.x - 4f, top + 15f, o.x + o.width + 4f, top + 23f, p)
+                p.color = Color.rgb(75, 47, 33)
+                c.drawRect(o.x + 9f, top + 32f, o.x + 16f, groundY - 8f, p)
+                c.drawRect(o.x + o.width - 16f, top + 32f, o.x + o.width - 9f, groundY - 8f, p)
+            }
+        }
+    }
+
+    private fun drawGrisha(c: Canvas) {
+        val x = playerX
+        val bottom = groundY + jumpY
+        val top = bottom - playerH
+        val run = if (grounded) kotlin.math.sin(worldTime * 18f) * 7f else -5f
+        // Shadow.
+        p.color = Color.argb(if (grounded) 90 else 35, 0, 0, 0)
+        c.drawOval(RectF(x - 1f, groundY - 4f, x + 47f, groundY + 5f), p)
+        // Legs and trainers.
+        p.strokeWidth = 8f
+        p.strokeCap = Paint.Cap.ROUND
+        p.color = Color.rgb(35, 48, 69)
+        c.drawLine(x + 14f, bottom - 19f, x + 12f + run, bottom - 2f, p)
+        c.drawLine(x + 31f, bottom - 19f, x + 32f - run, bottom - 2f, p)
+        p.color = Color.rgb(238, 238, 240)
+        c.drawLine(x + 7f + run, bottom - 2f, x + 17f + run, bottom - 2f, p)
+        c.drawLine(x + 27f - run, bottom - 2f, x + 38f - run, bottom - 2f, p)
+        // Body, arms and head.
+        p.color = Color.rgb(35, 102, 190)
+        c.drawRoundRect(RectF(x + 5f, top + 27f, x + 39f, bottom - 17f), 11f, 11f, p)
+        p.color = Color.rgb(255, 190, 139)
+        c.drawCircle(x + 22f, top + 17f, 17f, p)
+        p.color = Color.rgb(92, 48, 30)
+        c.drawArc(RectF(x + 5f, top - 1f, x + 39f, top + 22f), 180f, 180f, false, p)
+        p.color = Color.rgb(40, 35, 33)
+        c.drawCircle(x + 16f, top + 17f, 2f, p)
+        c.drawCircle(x + 28f, top + 17f, 2f, p)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 1.8f
+        c.drawArc(RectF(x + 17f, top + 21f, x + 27f, top + 28f), 10f, 160f, false, p)
+        p.style = Paint.Style.FILL
+        p.color = Color.rgb(255, 190, 139)
+        c.drawLine(x + 8f, top + 34f, x + 1f, top + 44f, p)
+        c.drawLine(x + 36f, top + 34f, x + 44f, top + 41f, p)
+    }
+
+    private fun drawHud(c: Canvas) {
+        p.color = Color.argb(150, 8, 20, 35)
+        c.drawRoundRect(RectF(14f, 15f, 190f, 78f), 16f, 16f, p)
+        p.color = Color.WHITE
+        p.textSize = 21f
+        p.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+        c.drawText("СЧЁТ  $score", 27f, 43f, p)
+        p.textSize = 14f
+        p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        c.drawText("РЕКОРД  $best     ★ $coins", 27f, 65f, p)
+        p.color = Color.argb(180, 8, 20, 35)
+        c.drawRoundRect(RectF(285f, 17f, 385f, 54f), 18f, 18f, p)
+        p.color = Color.WHITE
+        p.textSize = 13f
+        c.drawText("ТАП = ПРЫЖОК", 295f, 40f, p)
+    }
+
+    private fun drawOverlay(c: Canvas, title: String, subtitle: String) {
+        p.color = Color.argb(190, 5, 12, 24)
+        c.drawRect(0f, 0f, screenW, screenH, p)
+        p.color = Color.rgb(255, 211, 85)
+        c.drawRoundRect(RectF(26f, screenH * .31f, 374f, screenH * .61f), 26f, 26f, p)
+        p.color = Color.rgb(35, 39, 51)
+        p.textAlign = Paint.Align.CENTER
+        p.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+        p.textSize = if (title.length > 18) 22f else 30f
+        c.drawText(title, 200f, screenH * .405f, p)
+        p.textSize = 17f
+        p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        c.drawText(subtitle, 200f, screenH * .465f, p)
+        p.color = Color.rgb(35, 102, 190)
+        c.drawRoundRect(RectF(105f, screenH * .51f, 295f, screenH * .575f), 22f, 22f, p)
+        p.color = Color.WHITE
+        p.textSize = 18f
+        c.drawText(if (dead) "ЕЩЁ РАЗ" else "ПОЕХАЛИ!", 200f, screenH * .552f, p)
+        p.textAlign = Paint.Align.LEFT
     }
 }
