@@ -220,10 +220,28 @@ private class GrishaRunner(context: Context) : View(context) {
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.action == MotionEvent.ACTION_DOWN) {
-            jump()
-            return true
+        if (event.action != MotionEvent.ACTION_DOWN) return true
+        val y = event.y / scale
+        when (screen) {
+            0 -> {
+                if (y > screenH * .43f && y < screenH * .55f) start()
+                else if (y >= screenH * .55f && y < screenH * .66f) screen = 2
+                else if (y >= screenH * .66f && y < screenH * .78f) screen = 3
+            }
+            2 -> {
+                if (y > screenH * .35f && y < screenH * .49f) {
+                    val enabled = !prefs.getBoolean("music_enabled", true)
+                    prefs.edit().putBoolean("music_enabled", enabled).apply()
+                    (context as? MainActivity)?.setGameMusicEnabled(enabled)
+                } else if (y > screenH * .49f && y < screenH * .63f) {
+                    soundEnabled = !soundEnabled
+                    prefs.edit().putBoolean("sound_enabled", soundEnabled).apply()
+                } else screen = 0
+            }
+            3 -> screen = 0
+            else -> if (dead) { screen = 0; started = false } else jump()
         }
+        invalidate()
         return true
     }
 
@@ -340,9 +358,13 @@ private class GrishaRunner(context: Context) : View(context) {
         }
         obstacles.forEach { drawObstacle(c, it) }
         drawGrisha(c)
-        drawHud(c)
-        if (!started) drawOverlay(c, "ГРИША ДЖАМП", "Тапни, чтобы начать бег")
-        if (dead) drawOverlay(c, "УПС! ГРИША СПОТКНУЛСЯ", "Тапни, чтобы попробовать ещё раз")
+        if (screen == 1) {
+            drawHud(c)
+            if (rocketFlash > 0f) drawRocketBoost(c)
+            if (dead) drawOverlay(c, "ГРИША СПОТКНУЛСЯ", "Очки: $score")
+        } else if (screen == 0) drawMainMenu(c)
+        else if (screen == 2) drawSettings(c)
+        else if (screen == 3) drawCharacters(c)
     }
 
     private fun drawObstacle(c: Canvas, o: Obstacle) {
