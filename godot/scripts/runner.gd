@@ -1,0 +1,339 @@
+extends Node3D
+
+const LANES := [-2.4, 0.0, 2.4]
+const TRACK_LENGTH := 90.0
+const PLAYER_Z := 5.0
+const SPEED := 18.0
+
+var lane := 1
+var target_x := 0.0
+var jump_velocity := 0.0
+var vertical := 0.0
+var slide_time := 0.0
+var jet_time := 0.0
+var magnet_time := 0.0
+var score := 0
+var coins := 0
+var game_over := false
+var world_items: Array[Node3D] = []
+var spawn_clock := 0.0
+var hud: Label
+var player: Node3D
+var chaser: Node3D
+var camera: Camera3D
+var rng := RandomNumberGenerator.new()
+
+func _ready() -> void:
+	rng.randomize()
+	_build_world()
+	_build_player()
+	_build_chaser()
+	_build_camera()
+	_build_hud()
+	_spawn_initial_items()
+
+func _build_world() -> void:
+	var env := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = Sky.new()
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.62, 0.68, 0.78)
+	environment.ambient_light_energy = 0.8
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.environment = environment
+	add_child(env)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -28, 0)
+	sun.light_energy = 1.35
+	sun.shadow_enabled = true
+	add_child(sun)
+
+	var ground := _box(Vector3(0, -0.62, -35), Vector3(15, 0.8, 110), Color(0.20, 0.22, 0.23))
+	add_child(ground)
+
+	# Four polished steel rails define three running lanes.
+	for x in [-3.6, -1.2, 1.2, 3.6]:
+		var rail := _box(Vector3(x, -0.12, -35), Vector3(0.16, 0.24, 110), Color(0.52, 0.58, 0.63), 0.72)
+		add_child(rail)
+		var rail_top := _box(Vector3(x, 0.015, -35), Vector3(0.11, 0.035, 110), Color(0.83, 0.87, 0.90), 0.9)
+		add_child(rail_top)
+
+	for z in range(8, -91, -2):
+		var sleeper := _box(Vector3(0, -0.30, z), Vector3(8.8, 0.22, 0.42), Color(0.34, 0.25, 0.19))
+		add_child(sleeper)
+		for x in [-3.6, -1.2, 1.2, 3.6]:
+			var plate := _box(Vector3(x, -0.15, z), Vector3(0.42, 0.055, 0.5), Color(0.25, 0.28, 0.30), 0.45)
+			add_child(plate)
+
+	_add_crane(-7.0, -18.0, 1.0)
+	_add_lift(7.0, -28.0, 1.0)
+	_add_crane(7.5, -57.0, 0.75)
+	_add_lift(-7.5, -68.0, 0.8)
+	_add_yard_lights()
+
+func _add_crane(x: float, z: float, scale_factor: float) -> void:
+	var rig := Node3D.new()
+	rig.position = Vector3(x, 0, z)
+	rig.scale = Vector3.ONE * scale_factor
+	add_child(rig)
+	_part(rig, Vector3(0, 1.0, 0), Vector3(2.8, 1.8, 4.5), Color(0.95, 0.55, 0.06))
+	_part(rig, Vector3(0, 2.25, 0), Vector3(2.6, 0.08, 3.8), Color(0.13, 0.16, 0.18))
+	_part(rig, Vector3(0, 3.4, -0.6), Vector3(0.35, 3.2, 0.35), Color(0.95, 0.61, 0.08))
+	_part(rig, Vector3(1.7, 4.8, -0.6), Vector3(3.8, 0.22, 0.25), Color(1.0, 0.68, 0.12))
+	_part(rig, Vector3(3.2, 3.8, -0.6), Vector3(0.10, 2.0, 0.10), Color(0.22, 0.24, 0.25))
+	for wx in [-0.95, 0.95]:
+		_part(rig, Vector3(wx, 0.35, 1.25), Vector3(0.7, 0.7, 0.7), Color(0.08, 0.09, 0.10), true)
+
+func _add_lift(x: float, z: float, scale_factor: float) -> void:
+	var rig := Node3D.new()
+	rig.position = Vector3(x, 0, z)
+	rig.scale = Vector3.ONE * scale_factor
+	add_child(rig)
+	_part(rig, Vector3(0, 0.85, 0), Vector3(2.7, 1.5, 4.0), Color(0.95, 0.29, 0.06))
+	_part(rig, Vector3(0, 1.8, -0.2), Vector3(0.24, 2.1, 0.24), Color(0.96, 0.55, 0.08))
+	var boom := _part(rig, Vector3(0, 2.8, -0.8), Vector3(0.32, 3.0, 0.32), Color(0.98, 0.63, 0.08))
+	boom.rotation_degrees.x = -28
+	_part(rig, Vector3(0, 4.2, -1.5), Vector3(2.1, 0.18, 1.5), Color(0.18, 0.22, 0.24))
+	for wx in [-0.95, 0.95]:
+		_part(rig, Vector3(wx, 0.32, 1.1), Vector3(0.65, 0.65, 0.65), Color(0.08, 0.09, 0.10), true)
+
+func _add_yard_lights() -> void:
+	for z in [-12.0, -38.0, -64.0]:
+		var pole := _part(self, Vector3(-8.5, 4.5, z), Vector3(0.12, 9.0, 0.12), Color(0.22, 0.24, 0.26))
+		_part(self, Vector3(-8.5, 9.0, z), Vector3(1.1, 0.18, 0.35), Color(0.95, 0.88, 0.65))
+
+func _build_player() -> void:
+	player = Node3D.new()
+	player.position = Vector3(0, 0, PLAYER_Z)
+	add_child(player)
+	# Stylized original runner silhouette; replaceable with a rigged character model.
+	_part(player, Vector3(0, 1.55, 0), Vector3(0.92, 1.05, 0.48), Color(0.91, 0.92, 0.94))
+	_part(player, Vector3(0, 1.55, 0.29), Vector3(0.72, 0.68, 0.12), Color(0.12, 0.16, 0.21))
+	_part(player, Vector3(0, 2.38, 0), Vector3(0.62, 0.62, 0.62), Color(0.78, 0.52, 0.34), true)
+	_part(player, Vector3(0, 2.68, -0.03), Vector3(0.66, 0.18, 0.66), Color(0.30, 0.19, 0.13), true)
+	_text3d(player, "ПТТ", Vector3(0, 1.62, 0.37), 0.34, Color.WHITE)
+	for side in [-1.0, 1.0]:
+		_part(player, Vector3(side * 0.25, 0.75, 0), Vector3(0.28, 0.9, 0.32), Color(0.10, 0.13, 0.18))
+		_part(player, Vector3(side * 0.25, 0.18, 0.12), Vector3(0.34, 0.22, 0.56), Color(0.08, 0.09, 0.11))
+
+func _build_chaser() -> void:
+	chaser = Node3D.new()
+	chaser.position = Vector3(0, 0, 9.0)
+	add_child(chaser)
+	_part(chaser, Vector3(0, 1.55, 0), Vector3(1.05, 1.25, 0.55), Color(0.12, 0.16, 0.19))
+	_part(chaser, Vector3(0, 2.45, 0), Vector3(0.72, 0.72, 0.72), Color(0.78, 0.58, 0.44), true)
+	_text3d(chaser, "УТЗ Груздев", Vector3(0, 1.55, -0.32), 0.27, Color.WHITE)
+	for side in [-1.0, 1.0]:
+		_part(chaser, Vector3(side * 0.3, 0.7, 0), Vector3(0.32, 0.9, 0.35), Color(0.12, 0.15, 0.18))
+
+func _build_camera() -> void:
+	camera = Camera3D.new()
+	camera.position = Vector3(0, 5.0, 12.5)
+	camera.rotation_degrees = Vector3(-13, 0, 0)
+	camera.fov = 72
+	add_child(camera)
+	camera.current = true
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	hud = Label.new()
+	hud.position = Vector2(22, 24)
+	hud.add_theme_font_size_override("font_size", 30)
+	hud.add_theme_color_override("font_color", Color.WHITE)
+	hud.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	hud.add_theme_constant_override("shadow_offset_x", 2)
+	hud.add_theme_constant_override("shadow_offset_y", 2)
+	layer.add_child(hud)
+	_update_hud()
+
+func _update_hud() -> void:
+	if hud:
+		hud.text = "GRISHA JUMP   |   СЧЁТ %06d   |   МОНЕТЫ %d\nМАГНИТ %.1f   РАНЕЦ %.1f" % [score, coins, magnet_time, jet_time]
+
+func _spawn_initial_items() -> void:
+	for i in range(8):
+		_spawn_pattern(-12.0 - i * 10.0)
+
+func _spawn_pattern(z: float) -> void:
+	var obstacle_lane := rng.randi_range(0, 2)
+	var kind := rng.randi_range(0, 2)
+	var obstacle := _make_obstacle(kind)
+	obstacle.position = Vector3(LANES[obstacle_lane], 0, z)
+	add_child(obstacle)
+	world_items.append(obstacle)
+	for i in range(3):
+		var coin := _make_coin()
+		coin.position = Vector3(LANES[(obstacle_lane + i + 1) % 3], 1.2, z - 2.4 - i * 2.0)
+		add_child(coin)
+		world_items.append(coin)
+	if rng.randf() < 0.16:
+		var pickup := _make_pickup("jet" if rng.randf() < 0.5 else "magnet")
+		pickup.position = Vector3(LANES[rng.randi_range(0, 2)], 1.3, z - 7.0)
+		add_child(pickup)
+		world_items.append(pickup)
+
+func _make_obstacle(kind: int) -> Node3D:
+	var root := Node3D.new()
+	if kind == 0:
+		_part(root, Vector3(0, 0.55, 0), Vector3(2.0, 1.1, 0.65), Color(0.55, 0.36, 0.22))
+		for x in [-0.7, -0.35, 0, 0.35, 0.7]:
+			_part(root, Vector3(x, 0.58, 0.36), Vector3(0.09, 1.0, 0.08), Color(0.72, 0.54, 0.35))
+	elif kind == 1:
+		_part(root, Vector3(0, 0.55, 0), Vector3(2.1, 1.1, 0.35), Color(0.9, 0.23, 0.08))
+		for x in [-0.7, 0.0, 0.7]:
+			_part(root, Vector3(x, 0.55, 0.2), Vector3(0.45, 1.0, 0.08), Color(1.0, 0.85, 0.16))
+	else:
+		_part(root, Vector3(0, 0.35, 0), Vector3(1.7, 0.7, 1.0), Color(0.35, 0.38, 0.40))
+		for x in [-0.65, 0.65]:
+			_part(root, Vector3(x, 0.95, 0), Vector3(0.12, 1.2, 0.12), Color(0.65, 0.68, 0.7))
+	return root
+
+func _make_coin() -> Node3D:
+	var root := Node3D.new()
+	var mesh := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.42
+	cylinder.bottom_radius = 0.42
+	cylinder.height = 0.12
+	mesh.mesh = cylinder
+	mesh.material_override = _mat(Color(1.0, 0.72, 0.05), 0.78, 0.18)
+	mesh.rotation_degrees.x = 90
+	root.add_child(mesh)
+	return root
+
+func _make_pickup(kind: String) -> Node3D:
+	var root := Node3D.new()
+	var color := Color(0.1, 0.75, 1.0) if kind == "magnet" else Color(1.0, 0.42, 0.08)
+	_part(root, Vector3.ZERO, Vector3(0.7, 0.7, 0.7), color, true)
+	root.set_meta("pickup", kind)
+	return root
+
+func _process(delta: float) -> void:
+	if game_over:
+		return
+	score += int(delta * 12.0)
+	spawn_clock += delta
+	if spawn_clock > 1.35:
+		spawn_clock = 0.0
+		_spawn_pattern(-88.0)
+	for item in world_items.duplicate():
+		item.position.z += SPEED * delta
+		item.rotate_y(delta * 1.8)
+		if item.position.z > 9.0:
+			world_items.erase(item)
+			item.queue_free()
+			continue
+		if item.position.z > PLAYER_Z - 1.0 and item.position.z < PLAYER_Z + 1.0 and abs(item.position.x - player.position.x) < 1.0:
+			if item.has_meta("pickup"):
+				var type: String = item.get_meta("pickup")
+				if type == "jet":
+					jet_time = 6.0
+				else:
+					magnet_time = 8.0
+				world_items.erase(item)
+				item.queue_free()
+			elif item.has_meta("coin"):
+				coins += 1
+				world_items.erase(item)
+				item.queue_free()
+			elif jet_time <= 0.0:
+				game_over = true
+				hud.text += "\nПОЙМАЛИ!  Коснись экрана, чтобы начать заново"
+	if magnet_time > 0.0:
+		magnet_time = maxf(0.0, magnet_time - delta)
+		for item in world_items:
+			if item.has_meta("coin") and abs(item.position.z - PLAYER_Z) < 9.0:
+				item.position.x = lerpf(item.position.x, player.position.x, delta * 2.2)
+	if jet_time > 0.0:
+		jet_time = maxf(0.0, jet_time - delta)
+		player.position.y = 1.4
+	else:
+		player.position.y = 0.0
+	player.position.x = lerpf(player.position.x, target_x, delta * 12.0)
+	chaser.position.x = lerpf(chaser.position.x, player.position.x, delta * 2.0)
+	chaser.position.z = lerpf(chaser.position.z, 8.0 if game_over else 9.0, delta * 2.0)
+	camera.position.x = lerpf(camera.position.x, player.position.x * 0.18, delta * 3.0)
+	_update_hud()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.pressed:
+		if game_over:
+			get_tree().reload_current_scene()
+			return
+		_touch_start = event.position
+	if event is InputEventScreenDrag:
+		var delta := event.position - _touch_start
+		if absf(delta.x) > 55.0:
+			_change_lane(1 if delta.x > 0 else -1)
+			_touch_start = event.position
+		elif delta.y < -70.0:
+			jump_velocity = 7.0
+		elif delta.y > 70.0:
+			slide_time = 0.8
+	elif event is InputEventKey and event.pressed:
+		match event.keycode:
+			KEY_LEFT: _change_lane(-1)
+			KEY_RIGHT: _change_lane(1)
+			KEY_SPACE: jump_velocity = 7.0
+
+var _touch_start := Vector2.ZERO
+
+func _physics_process(delta: float) -> void:
+	if vertical > 0.0 or jump_velocity > 0.0:
+		vertical += jump_velocity * delta
+		jump_velocity -= 18.0 * delta
+		if vertical < 0.0:
+			vertical = 0.0
+			jump_velocity = 0.0
+	player.position.y = maxf(player.position.y, vertical)
+	if slide_time > 0.0:
+		slide_time -= delta
+
+func _change_lane(direction: int) -> void:
+	lane = clampi(lane + direction, 0, 2)
+	target_x = LANES[lane]
+
+func _box(pos: Vector3, size: Vector3, color: Color, metallic: float = 0.15) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mesh.mesh = box
+	mesh.position = pos
+	mesh.material_override = _mat(color, metallic)
+	return mesh
+
+func _part(parent: Node3D, pos: Vector3, size: Vector3, color: Color, sphere: bool = false) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	if sphere:
+		var ball := SphereMesh.new()
+		ball.radius = maxf(size.x, maxf(size.y, size.z)) * 0.5
+		ball.height = ball.radius * 2.0
+		mesh.mesh = ball
+	else:
+		var box := BoxMesh.new()
+		box.size = size
+		mesh.mesh = box
+	mesh.position = pos
+	mesh.material_override = _mat(color)
+	parent.add_child(mesh)
+	return mesh
+
+func _mat(color: Color, metallic: float = 0.05, roughness: float = 0.65) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = metallic
+	material.roughness = roughness
+	return material
+
+func _text3d(parent: Node3D, value: String, pos: Vector3, size: float, color: Color) -> void:
+	var label := Label3D.new()
+	label.text = value
+	label.position = pos
+	label.font_size = 64
+	label.pixel_size = size / 64.0
+	label.modulate = color
+	label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	parent.add_child(label)
