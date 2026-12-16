@@ -131,7 +131,7 @@ func _build_chaser() -> void:
 func _build_camera() -> void:
 	camera = Camera3D.new()
 	camera.position = Vector3(0, 5.0, 12.5)
-	camera.rotation_degrees = Vector3(-13, 0, 0)
+	camera.rotation_degrees = Vector3(20, 0, 0)
 	camera.fov = 72
 	add_child(camera)
 	camera.current = true
@@ -177,6 +177,7 @@ func _spawn_pattern(z: float) -> void:
 
 func _make_obstacle(kind: int) -> Node3D:
 	var root := Node3D.new()
+	root.set_meta("obstacle", true)
 	if kind == 0:
 		_part(root, Vector3(0, 0.55, 0), Vector3(2.0, 1.1, 0.65), Color(0.55, 0.36, 0.22))
 		for x in [-0.7, -0.35, 0, 0.35, 0.7]:
@@ -193,6 +194,7 @@ func _make_obstacle(kind: int) -> Node3D:
 
 func _make_coin() -> Node3D:
 	var root := Node3D.new()
+	root.set_meta("coin", true)
 	var mesh := MeshInstance3D.new()
 	var cylinder := CylinderMesh.new()
 	cylinder.top_radius = 0.42
@@ -239,7 +241,7 @@ func _process(delta: float) -> void:
 				coins += 1
 				world_items.erase(item)
 				item.queue_free()
-			elif jet_time <= 0.0:
+			elif jet_time <= 0.0 and vertical < 0.65 and slide_time <= 0.0:
 				game_over = true
 				hud.text += "\nПОЙМАЛИ!  Коснись экрана, чтобы начать заново"
 	if magnet_time > 0.0:
