@@ -47,11 +47,11 @@ private class GrishaRunner(context: Context) : View(context) {
     private var scale = 1f
     private val obstacles = mutableListOf<Obstacle>()
     private val pickups = mutableListOf<Coin>()
-    private val gravity = 2100f
-    private val jumpImpulse = -930f
-    private val playerX = 82f
-    private val playerW = 42f
-    private val playerH = 62f
+    private val gravity = 2350f
+    private val jumpImpulse = -690f
+    private val playerX = 76f
+    private val playerW = 58f
+    private val playerH = 84f
     private val groundY get() = screenH * .78f
 
     override fun onDraw(canvas: Canvas) {
@@ -128,10 +128,10 @@ private class GrishaRunner(context: Context) : View(context) {
             spawnObstacle(max(screenW + 130f, lastObstacleX + Random.nextInt(285, 355)))
         }
 
-        val px1 = playerX + 8f
-        val px2 = playerX + playerW - 7f
-        val py1 = groundY - playerH + jumpY + 5f
-        val py2 = groundY + jumpY - 2f
+        val px1 = playerX + 12f
+        val px2 = playerX + playerW - 9f
+        val py1 = groundY - playerH + jumpY + 8f
+        val py2 = groundY + jumpY - 4f
         for (o in obstacles) {
             val ox1 = o.x + 5f
             val ox2 = o.x + o.width - 5f
@@ -266,39 +266,99 @@ private class GrishaRunner(context: Context) : View(context) {
     }
 
     private fun drawGrisha(c: Canvas) {
+        // Layered cartoon runner with articulated limbs, face details and cloth shading.
         val x = playerX
         val bottom = groundY + jumpY
         val top = bottom - playerH
-        val run = if (grounded) kotlin.math.sin(worldTime * 18f) * 7f else -5f
-        // Shadow.
-        p.color = Color.argb(if (grounded) 90 else 35, 0, 0, 0)
-        c.drawOval(RectF(x - 1f, groundY - 4f, x + 47f, groundY + 5f), p)
-        // Legs and trainers.
-        p.strokeWidth = 8f
+        val phase = worldTime * 15f
+        val stride = if (grounded) kotlin.math.sin(phase) else 0.18f
+        val bounce = if (grounded) kotlin.math.abs(kotlin.math.sin(phase * 2f)) * 2.2f else 0f
+
+        val shadowScale = (1f - min(0.65f, -jumpY / 260f)).coerceAtLeast(.28f)
+        p.color = Color.argb((92 * shadowScale).toInt(), 0, 0, 0)
+        c.drawOval(RectF(x - 4f, groundY - 3f, x + 61f, groundY + 8f), p)
+
+        val hipX = x + 31f
+        val hipY = bottom - 30f + bounce
+        val backKneeX = hipX - 10f + stride * 13f
+        val backKneeY = bottom - 16f - kotlin.math.abs(stride) * 9f + bounce
+        val backFootX = backKneeX - 10f - stride * 9f
+        val backFootY = bottom - 4f + bounce
         p.strokeCap = Paint.Cap.ROUND
-        p.color = Color.rgb(35, 48, 69)
-        c.drawLine(x + 14f, bottom - 19f, x + 12f + run, bottom - 2f, p)
-        c.drawLine(x + 31f, bottom - 19f, x + 32f - run, bottom - 2f, p)
-        p.color = Color.rgb(238, 238, 240)
-        c.drawLine(x + 7f + run, bottom - 2f, x + 17f + run, bottom - 2f, p)
-        c.drawLine(x + 27f - run, bottom - 2f, x + 38f - run, bottom - 2f, p)
-        // Body, arms and head.
-        p.color = Color.rgb(35, 102, 190)
-        c.drawRoundRect(RectF(x + 5f, top + 27f, x + 39f, bottom - 17f), 11f, 11f, p)
-        p.color = Color.rgb(255, 190, 139)
-        c.drawCircle(x + 22f, top + 17f, 17f, p)
-        p.color = Color.rgb(92, 48, 30)
-        c.drawArc(RectF(x + 5f, top - 1f, x + 39f, top + 22f), 180f, 180f, false, p)
-        p.color = Color.rgb(40, 35, 33)
-        c.drawCircle(x + 16f, top + 17f, 2f, p)
-        c.drawCircle(x + 28f, top + 17f, 2f, p)
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = 1.8f
-        c.drawArc(RectF(x + 17f, top + 21f, x + 27f, top + 28f), 10f, 160f, false, p)
-        p.style = Paint.Style.FILL
-        p.color = Color.rgb(255, 190, 139)
-        c.drawLine(x + 8f, top + 34f, x + 1f, top + 44f, p)
-        c.drawLine(x + 36f, top + 34f, x + 44f, top + 41f, p)
+        p.strokeWidth = 12f
+        p.color = Color.rgb(38, 48, 62)
+        c.drawLine(hipX, hipY, backKneeX, backKneeY, p)
+        c.drawLine(backKneeX, backKneeY, backFootX, backFootY, p)
+        p.strokeWidth = 5f
+        p.color = Color.rgb(224, 225, 222)
+        c.drawLine(backFootX - 8f, backFootY + 1f, backFootX + 8f, backFootY + 1f, p)
+
+        val frontKneeX = hipX + 8f - stride * 14f
+        val frontKneeY = bottom - 14f + kotlin.math.abs(stride) * 8f + bounce
+        val frontFootX = frontKneeX + 12f + stride * 10f
+        val frontFootY = bottom - 3f + bounce
+        p.strokeWidth = 13f
+        p.color = Color.rgb(48, 57, 72)
+        c.drawLine(hipX + 5f, hipY, frontKneeX, frontKneeY, p)
+        c.drawLine(frontKneeX, frontKneeY, frontFootX, frontFootY, p)
+        p.strokeWidth = 5f
+        p.color = Color.rgb(238, 239, 234)
+        c.drawLine(frontFootX - 8f, frontFootY + 1f, frontFootX + 9f, frontFootY + 1f, p)
+
+        // Backpack.
+        p.color = Color.rgb(47, 54, 60)
+        c.drawRoundRect(RectF(x + 2f, top + 31f + bounce, x + 19f, top + 66f + bounce), 7f, 7f, p)
+        p.color = Color.rgb(112, 82, 57)
+        c.drawRoundRect(RectF(x + 5f, top + 37f + bounce, x + 16f, top + 43f + bounce), 3f, 3f, p)
+
+        // Red hoodie with layered highlights and seams.
+        p.color = Color.rgb(133, 34, 39)
+        c.drawRoundRect(RectF(x + 13f, top + 27f + bounce, x + 53f, bottom - 23f + bounce), 13f, 13f, p)
+        p.color = Color.rgb(183, 51, 48)
+        c.drawRoundRect(RectF(x + 17f, top + 29f + bounce, x + 28f, bottom - 27f + bounce), 7f, 7f, p)
+        p.color = Color.rgb(83, 27, 34)
+        p.strokeWidth = 2f
+        c.drawLine(x + 34f, top + 36f + bounce, x + 35f, bottom - 27f + bounce, p)
+        p.color = Color.rgb(229, 119, 89)
+        c.drawLine(x + 19f, top + 49f + bounce, x + 29f, top + 53f + bounce, p)
+        c.drawLine(x + 38f, top + 61f + bounce, x + 48f, top + 57f + bounce, p)
+
+        // Swinging arms.
+        p.strokeWidth = 10f
+        p.color = Color.rgb(116, 31, 37)
+        c.drawLine(x + 18f, top + 38f + bounce, x + 9f - stride * 7f, top + 53f + bounce, p)
+        c.drawLine(x + 47f, top + 38f + bounce, x + 56f + stride * 7f, top + 49f + bounce, p)
+        p.color = Color.rgb(235, 169, 126)
+        c.drawCircle(x + 9f - stride * 7f, top + 55f + bounce, 6f, p)
+        c.drawCircle(x + 56f + stride * 7f, top + 51f + bounce, 6f, p)
+
+        // Neck, face, beard, ears and winter beanie.
+        p.color = Color.rgb(224, 157, 119)
+        c.drawRoundRect(RectF(x + 27f, top + 18f + bounce, x + 42f, top + 36f + bounce), 5f, 5f, p)
+        p.color = Color.rgb(238, 181, 142)
+        c.drawOval(RectF(x + 17f, top + 1f + bounce, x + 53f, top + 43f + bounce), p)
+        p.color = Color.rgb(79, 48, 39)
+        c.drawOval(RectF(x + 18f, top + 19f + bounce, x + 52f, top + 45f + bounce), p)
+        p.color = Color.rgb(248, 202, 164)
+        c.drawOval(RectF(x + 20f, top + 4f + bounce, x + 49f, top + 30f + bounce), p)
+        p.color = Color.rgb(83, 53, 44)
+        c.drawCircle(x + 29f, top + 17f + bounce, 2.1f, p)
+        c.drawCircle(x + 43f, top + 17f + bounce, 2.1f, p)
+        p.color = Color.rgb(255, 232, 209)
+        c.drawCircle(x + 29.5f, top + 16f + bounce, .8f, p)
+        c.drawCircle(x + 43.5f, top + 16f + bounce, .8f, p)
+        p.color = Color.rgb(193, 119, 89)
+        c.drawOval(RectF(x + 34f, top + 19f + bounce, x + 39f, top + 25f + bounce), p)
+        p.color = Color.rgb(57, 37, 33)
+        c.drawRoundRect(RectF(x + 23f, top - 4f + bounce, x + 48f, top + 13f + bounce), 8f, 8f, p)
+        p.color = Color.rgb(91, 61, 48)
+        c.drawRect(x + 22f, top + 7f + bounce, x + 49f, top + 11f + bounce, p)
+        p.color = Color.rgb(142, 99, 75)
+        c.drawLine(x + 26f, top + 1f + bounce, x + 43f, top + 1f + bounce, p)
+
+        p.color = Color.argb(110, 255, 230, 190)
+        c.drawCircle(x - 8f - (worldTime * 29f % 18f), bottom - 8f, 2f, p)
+        c.drawCircle(x - 15f - (worldTime * 37f % 22f), bottom - 14f, 1.4f, p)
     }
 
     private fun drawHud(c: Canvas) {
