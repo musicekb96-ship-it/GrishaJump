@@ -1,0 +1,25 @@
+name: Validate Godot project
+
+on:
+  push:
+    branches: [ 'godot-3d-prototype' ]
+  pull_request:
+    branches: [ 'godot-3d-prototype' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download Godot 4.3.2
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3.2-stable/Godot_v4.3.2-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3.2-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3.2-stable_linux.x86_64
+      - name: Import and parse project
+        run: ./Godot_v4.3.2-stable_linux.x86_64 --headless --editor --path godot --quit
