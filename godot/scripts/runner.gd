@@ -24,6 +24,8 @@ var character_screen: Control
 var game_hud: Control
 var selected_character_id := "grisha"
 var game_started := false
+var paused := false
+var pause_screen: Control
 var player: Node3D
 var chaser: Node3D
 var camera: Camera3D
@@ -160,6 +162,13 @@ func _build_hud() -> void:
 	hud.add_theme_constant_override("shadow_offset_y", 2)
 	game_hud.add_child(hud)
 	_update_hud()
+	var pause_button := Button.new()
+	pause_button.text = "Ⅱ"
+	pause_button.position = Vector2(620, 22)
+	pause_button.size = Vector2(76, 64)
+	pause_button.add_theme_font_size_override("font_size", 28)
+	pause_button.pressed.connect(_pause_game)
+	game_hud.add_child(pause_button)
 
 	menu_screen = _make_screen()
 	ui_layer.add_child(menu_screen)
@@ -179,6 +188,15 @@ func _build_hud() -> void:
 	_add_character_card(select_box, "slot_04", "ПЕРСОНАЖ 04", "Скоро появится", false)
 	_add_character_card(select_box, "slot_05", "ПЕРСОНАЖ 05", "Скоро появится", false)
 	_add_menu_button(select_box, "НАЗАД", _show_main_menu)
+
+	pause_screen = _make_screen()
+	pause_screen.process_mode = Node.PROCESS_MODE_ALWAYS
+	ui_layer.add_child(pause_screen)
+	var pause_box := _make_menu_box(pause_screen)
+	_add_menu_title(pause_box, "ПАУЗА", "Забег приостановлен")
+	_add_menu_button(pause_box, "ПРОДОЛЖИТЬ", _resume_game)
+	_add_menu_button(pause_box, "В ГЛАВНОЕ МЕНЮ", _return_to_menu)
+	pause_screen.visible = false
 
 func _make_screen() -> Control:
 	var screen := Control.new()
@@ -260,10 +278,13 @@ func _menu_button_style(color: Color) -> StyleBoxFlat:
 	return style
 
 func _show_main_menu() -> void:
+	get_tree().paused = false
+	paused = false
 	game_started = false
 	menu_screen.visible = true
 	character_screen.visible = false
 	game_hud.visible = false
+	pause_screen.visible = false
 
 func _show_character_select() -> void:
 	menu_screen.visible = false
@@ -275,10 +296,29 @@ func _select_character(character_id: String) -> void:
 	_show_main_menu()
 
 func _start_game() -> void:
+	get_tree().paused = false
+	paused = false
+	game_over = false
 	menu_screen.visible = false
 	character_screen.visible = false
 	game_hud.visible = true
 	game_started = true
+
+func _pause_game() -> void:
+	if not game_started or game_over or paused:
+		return
+	paused = true
+	pause_screen.visible = true
+	get_tree().paused = true
+
+func _resume_game() -> void:
+	pause_screen.visible = false
+	paused = false
+	get_tree().paused = false
+
+func _return_to_menu() -> void:
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 func _quit_game() -> void:
 	get_tree().quit()
@@ -344,7 +384,7 @@ func _make_pickup(kind: String) -> Node3D:
 	return root
 
 func _process(delta: float) -> void:
-	if not game_started:
+	if not game_started or paused:
 		return
 	if game_over:
 		return
@@ -383,9 +423,6 @@ func _process(delta: float) -> void:
 				item.position.x = lerpf(item.position.x, player.position.x, delta * 2.2)
 	if jet_time > 0.0:
 		jet_time = maxf(0.0, jet_time - delta)
-		player.position.y = 1.4
-	else:
-		player.position.y = 0.0
 	player.position.x = lerpf(player.position.x, target_x, delta * 12.0)
 	chaser.position.x = lerpf(chaser.position.x, player.position.x, delta * 2.0)
 	chaser.position.z = lerpf(chaser.position.z, 8.0 if game_over else 9.0, delta * 2.0)
@@ -393,7 +430,7 @@ func _process(delta: float) -> void:
 	_update_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not game_started:
+	if not game_started or paused:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game_over:
@@ -418,17 +455,23 @@ func _unhandled_input(event: InputEvent) -> void:
 var _touch_start := Vector2.ZERO
 
 func _physics_process(delta: float) -> void:
-	if not game_started or game_over:
+	if not game_started or game_over or paused:
 		return
-	if vertical > 0.0 or jump_velocity > 0.0:
+	if jet_time > 0.0:
+		vertical = lerpf(vertical, 1.4, delta * 8.0)
+		jump_velocity = 0.0
+	elif vertical > 0.0 or jump_velocity > 0.0:
 		vertical += jump_velocity * delta
 		jump_velocity -= 18.0 * delta
-		if vertical < 0.0:
+		if vertical <= 0.0:
 			vertical = 0.0
 			jump_velocity = 0.0
-	player.position.y = maxf(player.position.y, vertical)
+	player.position.y = vertical
 	if slide_time > 0.0:
-		slide_time -= delta
+		slide_time = maxf(0.0, slide_time - delta)
+		player.scale.y = 0.55
+	else:
+		player.scale.y = 1.0
 
 func _change_lane(direction: int) -> void:
 	lane = clampi(lane + direction, 0, 2)
