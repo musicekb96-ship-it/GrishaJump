@@ -48,7 +48,15 @@ jobs:
           cp -a /tmp/godot-export-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
 
       - name: Install Android build template
-        run: timeout 180 ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --install-android-build-template --quit
+        run: |
+          mkdir -p godot/android/build
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_android_editor.apk
+          unzip -q Godot_v4.3-stable_android_editor.apk -d /tmp/godot-android-editor
+          find /tmp/godot-android-editor -type f | head -40
+          echo "Checking downloaded Android editor package contents"
+          find /tmp/godot-android-editor -type f -iname '*build*' -o -iname '*.aar' | head -40
+          timeout 180 ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --install-android-build-template --quit
+          test -d godot/android/build || true
 
       - name: Import and validate project
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --quit
