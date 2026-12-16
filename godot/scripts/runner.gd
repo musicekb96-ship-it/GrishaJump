@@ -658,15 +658,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		_touch_start = event.position
 	if event is InputEventScreenDrag:
-		var delta := event.position - _touch_start
-		if absf(delta.x) > 55.0:
-			_change_lane(1 if delta.x > 0 else -1)
+		var drag_delta: Vector2 = event.position - _touch_start
+		if absf(drag_delta.x) > 55.0:
+			_change_lane(1 if drag_delta.x > 0 else -1)
 			_touch_start = event.position
-		elif delta.y < -70.0:
+		elif drag_delta.y < -70.0:
 			if vertical <= 0.05 and ladder_time <= 0.0 and jet_time <= 0.0:
 				jump_velocity = 7.0
 			_touch_start = event.position
-		elif delta.y > 70.0:
+		elif drag_delta.y > 70.0:
 			slide_time = 0.8
 			_touch_start = event.position
 	elif event is InputEventKey and event.pressed:
