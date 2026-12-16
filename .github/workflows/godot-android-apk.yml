@@ -47,6 +47,9 @@ jobs:
           unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/godot-export-templates
           cp -a /tmp/godot-export-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
 
+      - name: Install Android build template
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --install-android-build-template
+
       - name: Import and validate project
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --quit
 
