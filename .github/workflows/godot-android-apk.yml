@@ -74,7 +74,9 @@ jobs:
         run: |
           mkdir -p build
           ./Godot_v4.3-stable_linux.x86_64 --headless --verbose --path godot --export-debug "Android" ../build/GRISHA_JUMP-debug.apk 2>&1 | tee /tmp/godot-android-export.log
-          test -f ../build/GRISHA_JUMP-debug.apk
+          test -s build/GRISHA_JUMP-debug.apk
+          ls -lh build/GRISHA_JUMP-debug.apk
+          file build/GRISHA_JUMP-debug.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
