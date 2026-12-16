@@ -388,7 +388,7 @@ private class GrishaRunner(context: Context) : View(context) {
                 c.drawCircle(o.x + 19f, top + 29f, 4f, p)
                 c.drawCircle(o.x + o.width - 19f, top + 29f, 4f, p)
             }
-            else -> {
+            2 -> {
                 p.color = Color.rgb(105, 65, 40)
                 c.drawRoundRect(RectF(o.x, top + 18f, o.x + o.width, groundY), 5f, 5f, p)
                 p.color = Color.rgb(242, 190, 90)
@@ -396,6 +396,22 @@ private class GrishaRunner(context: Context) : View(context) {
                 p.color = Color.rgb(75, 47, 33)
                 c.drawRect(o.x + 9f, top + 32f, o.x + 16f, groundY - 8f, p)
                 c.drawRect(o.x + o.width - 16f, top + 32f, o.x + o.width - 9f, groundY - 8f, p)
+            }
+            3 -> {
+                p.color = Color.rgb(232, 174, 42)
+                c.drawRoundRect(RectF(o.x, top, o.x + o.width, groundY), 8f, 8f, p)
+                p.color = Color.rgb(38, 48, 59)
+                c.drawRect(o.x + 7f, top + 9f, o.x + o.width - 7f, top + 16f, p)
+                p.color = Color.WHITE
+                c.drawCircle(o.x + o.width / 2f, top + 28f, 6f, p)
+            }
+            else -> {
+                p.color = Color.rgb(70, 116, 135)
+                c.drawRoundRect(RectF(o.x + 7f, top, o.x + o.width - 7f, groundY), 12f, 12f, p)
+                p.color = Color.rgb(240, 197, 73)
+                c.drawRect(o.x, top + 8f, o.x + o.width, top + 15f, p)
+                p.color = Color.rgb(27, 38, 48)
+                c.drawRect(o.x + 14f, top + 24f, o.x + o.width - 14f, top + 34f, p)
             }
         }
     }
