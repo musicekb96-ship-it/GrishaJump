@@ -159,8 +159,8 @@ func _add_lift(x: float, z: float, scale_factor: float) -> void:
 			_part(rig, Vector3(side * 1.02, 0.32, wz), Vector3(0.66, 0.66, 0.34), Color(0.08, 0.09, 0.10), true)
 			_part(rig, Vector3(side * 1.02, 0.32, wz + 0.18), Vector3(0.28, 0.28, 0.36), Color(0.52, 0.55, 0.58), true)
 	# Guardrails around the elevated work basket.
-	for x in [-0.92, 0.92]:
-		_part(rig, Vector3(x, 4.65, -1.5), Vector3(0.10, 0.82, 0.10), Color(0.96, 0.63, 0.08))
+	for rail_x in [-0.92, 0.92]:
+		_part(rig, Vector3(rail_x, 4.65, -1.5), Vector3(0.10, 0.82, 0.10), Color(0.96, 0.63, 0.08))
 	for z_offset in [-2.18, -0.82]:
 		_part(rig, Vector3(0, 5.02, z_offset), Vector3(1.9, 0.10, 0.10), Color(0.96, 0.63, 0.08))
 
