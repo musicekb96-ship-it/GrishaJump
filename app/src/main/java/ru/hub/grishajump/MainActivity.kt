@@ -25,7 +25,8 @@ class MainActivity : Activity() {
 }
 
 private data class Obstacle(var x: Float, val width: Float, val height: Float, val kind: Int)
-private data class Coin(var x: Float, val y: Float, var taken: Boolean = false)\nprivate data class Dust(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float)
+private data class Coin(var x: Float, val y: Float, var taken: Boolean = false)
+private data class Dust(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float)
 
 private class GrishaRunner(context: Context) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -46,7 +47,9 @@ private class GrishaRunner(context: Context) : View(context) {
     private var screenH = 800f
     private var scale = 1f
     private val obstacles = mutableListOf<Obstacle>()
-    private val pickups = mutableListOf<Coin>()\n    private val dust = mutableListOf<Dust>()\n    private var wasGrounded = true
+    private val pickups = mutableListOf<Coin>()
+    private val dust = mutableListOf<Dust>()
+    private var wasGrounded = true
     private val gravity = 2350f
     private val jumpImpulse = -690f
     private val playerX = 76f
@@ -288,8 +291,14 @@ private class GrishaRunner(context: Context) : View(context) {
         // Collectible golden bolts with a warm halo.
         pickups.forEach { coin ->
             if (!coin.taken) {
+                val pulse = 13f + kotlin.math.sin(worldTime * 5f + coin.x) * 1.8f
+                p.shader = android.graphics.RadialGradient(coin.x, coin.y, 25f,
+                    intArrayOf(Color.argb(105, 255, 198, 43), Color.TRANSPARENT), null,
+                    android.graphics.Shader.TileMode.CLAMP)
+                c.drawCircle(coin.x, coin.y, 25f, p)
+                p.shader = null
                 p.color = Color.rgb(255, 210, 54)
-                c.drawCircle(coin.x, coin.y, 12f, p)
+                c.drawCircle(coin.x, coin.y, pulse, p)
                 p.color = Color.rgb(255, 246, 180)
                 c.drawCircle(coin.x - 3f, coin.y - 4f, 3f, p)
             }
