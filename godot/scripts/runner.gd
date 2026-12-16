@@ -3,7 +3,8 @@ extends Node3D
 const LANES := [-2.4, 0.0, 2.4]
 const TRACK_LENGTH := 90.0
 const PLAYER_Z := 5.0
-const SPEED := 18.0
+const BASE_SPEED := 18.0
+const MAX_SPEED := 30.0
 
 var lane := 1
 var target_x := 0.0
@@ -13,7 +14,11 @@ var slide_time := 0.0
 var jet_time := 0.0
 var magnet_time := 0.0
 var score := 0
+var score_fraction := 0.0
+var best_score := 0
 var coins := 0
+var run_time := 0.0
+var current_speed := BASE_SPEED
 var game_over := false
 var world_items: Array[Node3D] = []
 var spawn_clock := 0.0
@@ -26,6 +31,7 @@ var selected_character_id := "grisha"
 var game_started := false
 var paused := false
 var pause_screen: Control
+var game_over_screen: Control
 var player: Node3D
 var chaser: Node3D
 var camera: Camera3D
@@ -33,6 +39,7 @@ var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	rng.randomize()
+	_load_progress()
 	_build_world()
 	_build_player()
 	_build_chaser()
@@ -198,6 +205,14 @@ func _build_hud() -> void:
 	_add_menu_button(pause_box, "В ГЛАВНОЕ МЕНЮ", _return_to_menu)
 	pause_screen.visible = false
 
+	game_over_screen = _make_screen()
+	ui_layer.add_child(game_over_screen)
+	var over_box := _make_menu_box(game_over_screen)
+	_add_menu_title(over_box, "ЗАБЕГ ОКОНЧЕН", "Результат сохранён")
+	_add_menu_button(over_box, "ЕЩЁ РАЗ", _restart_run)
+	_add_menu_button(over_box, "В ГЛАВНОЕ МЕНЮ", _return_to_menu)
+	game_over_screen.visible = false
+
 func _make_screen() -> Control:
 	var screen := Control.new()
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -285,6 +300,7 @@ func _show_main_menu() -> void:
 	character_screen.visible = false
 	game_hud.visible = false
 	pause_screen.visible = false
+	game_over_screen.visible = false
 
 func _show_character_select() -> void:
 	menu_screen.visible = false
@@ -298,11 +314,40 @@ func _select_character(character_id: String) -> void:
 func _start_game() -> void:
 	get_tree().paused = false
 	paused = false
+	_reset_run_state()
 	game_over = false
+	game_over_screen.visible = false
 	menu_screen.visible = false
 	character_screen.visible = false
 	game_hud.visible = true
 	game_started = true
+
+func _reset_run_state() -> void:
+	score = 0
+	score_fraction = 0.0
+	coins = 0
+	run_time = 0.0
+	current_speed = BASE_SPEED
+	spawn_clock = 0.0
+	vertical = 0.0
+	jump_velocity = 0.0
+	slide_time = 0.0
+	jet_time = 0.0
+	magnet_time = 0.0
+	lane = 1
+	target_x = LANES[1]
+	player.position = Vector3(0, 0, PLAYER_Z)
+	player.scale = Vector3.ONE
+	chaser.position = Vector3(0, 0, 9.0)
+	for item in world_items:
+		if is_instance_valid(item):
+			item.queue_free()
+	world_items.clear()
+	_spawn_initial_items()
+
+func _restart_run() -> void:
+	game_over_screen.visible = false
+	_start_game()
 
 func _pause_game() -> void:
 	if not game_started or game_over or paused:
@@ -388,13 +433,19 @@ func _process(delta: float) -> void:
 		return
 	if game_over:
 		return
-	score += int(delta * 12.0)
+	run_time += delta
+	score_fraction += delta * 12.0
+	if score_fraction >= 1.0:
+		var gained := int(score_fraction)
+		score += gained
+		score_fraction -= gained
+	current_speed = minf(MAX_SPEED, BASE_SPEED + run_time * 0.22)
 	spawn_clock += delta
 	if spawn_clock > 1.35:
 		spawn_clock = 0.0
 		_spawn_pattern(-88.0)
 	for item in world_items.duplicate():
-		item.position.z += SPEED * delta
+		item.position.z += current_speed * delta
 		item.rotate_y(delta * 1.8)
 		if item.position.z > 9.0:
 			world_items.erase(item)
@@ -429,12 +480,28 @@ func _process(delta: float) -> void:
 	camera.position.x = lerpf(camera.position.x, player.position.x * 0.18, delta * 3.0)
 	_update_hud()
 
+func _finish_run() -> void:
+	game_over = true
+	best_score = maxi(best_score, score)
+	_save_progress()
+	game_over_screen.visible = true
+
+func _load_progress() -> void:
+	var data := ConfigFile.new()
+	if data.load("user://grisha_progress.cfg") == OK:
+		best_score = int(data.get_value("stats", "best_score", 0))
+
+func _save_progress() -> void:
+	var data := ConfigFile.new()
+	data.set_value("stats", "best_score", best_score)
+	data.save("user://grisha_progress.cfg")
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not game_started or paused:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game_over:
-			get_tree().reload_current_scene()
+			_restart_run()
 			return
 		_touch_start = event.position
 	if event is InputEventScreenDrag:
