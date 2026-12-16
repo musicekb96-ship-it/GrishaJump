@@ -23,7 +23,7 @@ class MainActivity : Activity() {
                 or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
         setContentView(GrishaRunner(this))
-        musicPlayer = MediaPlayer.create(this, R.raw.grisha_theme)?.apply {
+        musicPlayer = MediaPlayer.create(this, resources.getIdentifier("grisha_theme", "raw", packageName))?.apply {
             isLooping = true
             setVolume(0.55f, 0.55f)
             start()
