@@ -40,6 +40,9 @@ var player_arms: Array[Node3D] = []
 var player_legs: Array[Node3D] = []
 var chaser_arms: Array[Node3D] = []
 var chaser_legs: Array[Node3D] = []
+var track_segments: Array[Node3D] = []
+const TRACK_SEGMENT_LENGTH := 40.0
+const TRACK_SEGMENT_COUNT := 4
 
 func _ready() -> void:
 	rng.randomize()
@@ -70,28 +73,40 @@ func _build_world() -> void:
 	sun.shadow_enabled = true
 	add_child(sun)
 
-	var ground := _box(Vector3(0, -0.62, -35), Vector3(15, 0.8, 110), Color(0.20, 0.22, 0.23))
-	add_child(ground)
-
-	# Four polished steel rails define three running lanes.
-	for x in [-3.6, -1.2, 1.2, 3.6]:
-		var rail := _box(Vector3(x, -0.12, -35), Vector3(0.16, 0.24, 110), Color(0.52, 0.58, 0.63), 0.72)
-		add_child(rail)
-		var rail_top := _box(Vector3(x, 0.015, -35), Vector3(0.11, 0.035, 110), Color(0.83, 0.87, 0.90), 0.9)
-		add_child(rail_top)
-
-	for z in range(8, -91, -2):
-		var sleeper := _box(Vector3(0, -0.30, z), Vector3(8.8, 0.22, 0.42), Color(0.34, 0.25, 0.19))
-		add_child(sleeper)
-		for x in [-3.6, -1.2, 1.2, 3.6]:
-			var plate := _box(Vector3(x, -0.15, z), Vector3(0.42, 0.055, 0.5), Color(0.25, 0.28, 0.30), 0.45)
-			add_child(plate)
+	_build_track_segments()
 
 	_add_crane(-7.0, -18.0, 1.0)
 	_add_lift(7.0, -28.0, 1.0)
 	_add_crane(7.5, -57.0, 0.75)
 	_add_lift(-7.5, -68.0, 0.8)
 	_add_yard_lights()
+
+func _build_track_segments() -> void:
+	track_segments.clear()
+	for i in range(TRACK_SEGMENT_COUNT):
+		var segment := Node3D.new()
+		segment.position.z = 5.0 - float(i) * TRACK_SEGMENT_LENGTH
+		add_child(segment)
+		track_segments.append(segment)
+		var ground := _box(Vector3(0, -0.62, 0), Vector3(15, 0.8, TRACK_SEGMENT_LENGTH), Color(0.20, 0.22, 0.23))
+		segment.add_child(ground)
+		for x in [-3.6, -1.2, 1.2, 3.6]:
+			segment.add_child(_box(Vector3(x, -0.12, 0), Vector3(0.16, 0.24, TRACK_SEGMENT_LENGTH), Color(0.52, 0.58, 0.63), 0.72))
+			segment.add_child(_box(Vector3(x, 0.015, 0), Vector3(0.11, 0.035, TRACK_SEGMENT_LENGTH), Color(0.83, 0.87, 0.90), 0.9))
+		for z in range(-18, 20, 2):
+			segment.add_child(_box(Vector3(0, -0.30, float(z)), Vector3(8.8, 0.22, 0.42), Color(0.34, 0.25, 0.19)))
+			for x in [-3.6, -1.2, 1.2, 3.6]:
+				segment.add_child(_box(Vector3(x, -0.15, float(z)), Vector3(0.42, 0.055, 0.5), Color(0.25, 0.28, 0.30), 0.45))
+
+func _advance_track(delta: float) -> void:
+	var recycle_z := -INF
+	for segment in track_segments:
+		segment.position.z += current_speed * delta
+		recycle_z = maxf(recycle_z, segment.position.z)
+	for segment in track_segments:
+		if segment.position.z > 25.0:
+			segment.position.z = recycle_z - TRACK_SEGMENT_LENGTH
+			recycle_z = segment.position.z
 
 func _add_crane(x: float, z: float, scale_factor: float) -> void:
 	var rig := Node3D.new()
@@ -463,6 +478,7 @@ func _process(delta: float) -> void:
 	if game_over:
 		return
 	run_time += delta
+	_advance_track(delta)
 	score_fraction += delta * 12.0
 	if score_fraction >= 1.0:
 		var gained := int(score_fraction)
