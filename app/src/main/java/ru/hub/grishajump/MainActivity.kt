@@ -118,6 +118,17 @@ private class GrishaRunner(context: Context) : View(context) {
                 grounded = true
             }
         }
+        if (grounded && !wasGrounded) repeat(9) {
+            dust.add(Dust(playerX + Random.nextInt(8, 52), groundY - 5f,
+                Random.nextFloat() * 110f - 85f, -Random.nextFloat() * 95f, .45f))
+        }
+        wasGrounded = grounded
+        if (grounded && Random.nextFloat() < .32f) {
+            dust.add(Dust(playerX + Random.nextInt(0, 50), groundY - 4f,
+                -Random.nextFloat() * 75f, -Random.nextFloat() * 48f, .28f))
+        }
+        dust.forEach { it.x += it.vx * dt; it.y += it.vy * dt; it.vy += 190f * dt; it.life -= dt }
+        dust.removeAll { it.life <= 0f }
         obstacles.forEach { it.x -= speed * dt }
         pickups.forEach { it.x -= speed * dt }
         obstacles.removeAll { it.x + it.width < -20f }
@@ -268,7 +279,13 @@ private class GrishaRunner(context: Context) : View(context) {
         val glint = (distance * 1.7f) % (screenW + 120f) - 60f
         c.drawRect(glint, g + 4f, glint + 46f, g + 5.5f, p)
 
-        // Collectible golden bolts.
+        // Soft dust particles trail behind Grisha and puff on landing.
+        dust.forEach { particle ->
+            p.color = Color.argb((particle.life.coerceIn(0f, .45f) / .45f * 95f).toInt(), 224, 213, 190)
+            c.drawCircle(particle.x, particle.y, 1.5f + particle.life * 5f, p)
+        }
+
+        // Collectible golden bolts with a warm halo.
         pickups.forEach { coin ->
             if (!coin.taken) {
                 p.color = Color.rgb(255, 210, 54)
