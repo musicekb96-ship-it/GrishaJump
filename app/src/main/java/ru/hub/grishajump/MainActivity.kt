@@ -59,6 +59,11 @@ private class GrishaRunner(context: Context) : View(context) {
     private var coins = 0
     private var started = false
     private var dead = false
+    private var screen = 0
+    private var soundEnabled = true
+    private var rocketUntil = 0f
+    private var nextRocketAt = 300
+    private var rocketFlash = 0f
     private var grounded = true
     private var jumpY = 0f
     private var jumpV = 0f
@@ -100,7 +105,11 @@ private class GrishaRunner(context: Context) : View(context) {
     private fun start() {
         started = true
         dead = false
+        screen = 1
         score = 0
+        rocketUntil = 0f
+        nextRocketAt = 300
+        rocketFlash = 0f
         coins = 0
         speed = 360f
         distance = 0f
@@ -119,9 +128,9 @@ private class GrishaRunner(context: Context) : View(context) {
 
     private fun spawnObstacle(x: Float) {
         // Every obstacle is deliberately inside the tested jump envelope.
-        val kind = Random.nextInt(3)
-        val w = when (kind) { 0 -> 42f; 1 -> 54f; else -> 66f }
-        val h = when (kind) { 0 -> 48f; 1 -> 66f; else -> 78f }
+        val kind = Random.nextInt(5)
+        val w = when (kind) { 0 -> 42f; 1 -> 54f; 2 -> 66f; 3 -> 48f; else -> 58f }
+        val h = when (kind) { 0 -> 48f; 1 -> 66f; 2 -> 70f; 3 -> 42f; else -> 56f }
         obstacles.add(Obstacle(x, w, h, kind))
         if (Random.nextFloat() < .72f) {
             pickups.add(Coin(x + w * .5f, groundY - h - Random.nextInt(55, 105)))
@@ -133,6 +142,9 @@ private class GrishaRunner(context: Context) : View(context) {
     private fun update(dt: Float) {
         worldTime += dt
         speed = min(650f, 360f + score * .055f)
+        if (score >= nextRocketAt) { rocketUntil = worldTime + 2.8f; rocketFlash = 1f; nextRocketAt += 300 }
+        if (worldTime < rocketUntil) speed = 980f
+        rocketFlash = max(0f, rocketFlash - dt)
         distance += speed * dt
         score = (distance / 12f).toInt() + coins * 50
         if (jumpV != 0f || !grounded) {
