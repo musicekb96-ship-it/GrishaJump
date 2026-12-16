@@ -114,26 +114,46 @@ func _add_crane(x: float, z: float, scale_factor: float) -> void:
 	rig.position = Vector3(x, 0, z)
 	rig.scale = Vector3.ONE * scale_factor
 	add_child(rig)
+	# Heavy truck chassis, cab glazing and four detailed road wheels.
 	_part(rig, Vector3(0, 1.0, 0), Vector3(2.8, 1.8, 4.5), Color(0.95, 0.55, 0.06))
+	_part(rig, Vector3(0, 1.92, 1.15), Vector3(1.75, 0.82, 1.35), Color(0.98, 0.64, 0.12))
+	_part(rig, Vector3(0, 2.05, 1.86), Vector3(1.35, 0.52, 0.08), Color(0.18, 0.42, 0.56), 0.65)
 	_part(rig, Vector3(0, 2.25, 0), Vector3(2.6, 0.08, 3.8), Color(0.13, 0.16, 0.18))
 	_part(rig, Vector3(0, 3.4, -0.6), Vector3(0.35, 3.2, 0.35), Color(0.95, 0.61, 0.08))
 	_part(rig, Vector3(1.7, 4.8, -0.6), Vector3(3.8, 0.22, 0.25), Color(1.0, 0.68, 0.12))
 	_part(rig, Vector3(3.2, 3.8, -0.6), Vector3(0.10, 2.0, 0.10), Color(0.22, 0.24, 0.25))
-	for wx in [-0.95, 0.95]:
-		_part(rig, Vector3(wx, 0.35, 1.25), Vector3(0.7, 0.7, 0.7), Color(0.08, 0.09, 0.10), true)
+	# Outriggers and stabilizer feet.
+	for side in [-1.0, 1.0]:
+		_part(rig, Vector3(side * 1.75, 0.72, -0.9), Vector3(1.15, 0.16, 0.18), Color(0.18, 0.20, 0.22), 0.7)
+		_part(rig, Vector3(side * 2.25, 0.18, -0.9), Vector3(0.48, 0.16, 0.48), Color(0.10, 0.12, 0.14), 0.55)
+		for wz in [-1.35, 1.35]:
+			_part(rig, Vector3(side * 1.05, 0.35, wz), Vector3(0.72, 0.72, 0.34), Color(0.07, 0.08, 0.09), true)
+			_part(rig, Vector3(side * 1.05, 0.35, wz + 0.18), Vector3(0.30, 0.30, 0.36), Color(0.52, 0.55, 0.58), true)
 
 func _add_lift(x: float, z: float, scale_factor: float) -> void:
 	var rig := Node3D.new()
 	rig.position = Vector3(x, 0, z)
 	rig.scale = Vector3.ONE * scale_factor
 	add_child(rig)
+	# Articulated access-platform truck with a glazed cab and stabilizers.
 	_part(rig, Vector3(0, 0.85, 0), Vector3(2.7, 1.5, 4.0), Color(0.95, 0.29, 0.06))
+	_part(rig, Vector3(0, 1.55, 1.05), Vector3(1.7, 0.9, 1.45), Color(0.98, 0.43, 0.08))
+	_part(rig, Vector3(0, 1.67, 1.80), Vector3(1.35, 0.55, 0.08), Color(0.16, 0.40, 0.54), 0.65)
 	_part(rig, Vector3(0, 1.8, -0.2), Vector3(0.24, 2.1, 0.24), Color(0.96, 0.55, 0.08))
 	var boom := _part(rig, Vector3(0, 2.8, -0.8), Vector3(0.32, 3.0, 0.32), Color(0.98, 0.63, 0.08))
 	boom.rotation_degrees.x = -28
 	_part(rig, Vector3(0, 4.2, -1.5), Vector3(2.1, 0.18, 1.5), Color(0.18, 0.22, 0.24))
-	for wx in [-0.95, 0.95]:
-		_part(rig, Vector3(wx, 0.32, 1.1), Vector3(0.65, 0.65, 0.65), Color(0.08, 0.09, 0.10), true)
+	for side in [-1.0, 1.0]:
+		_part(rig, Vector3(side * 1.72, 0.58, -0.75), Vector3(1.0, 0.14, 0.18), Color(0.18, 0.20, 0.22), 0.7)
+		_part(rig, Vector3(side * 2.12, 0.16, -0.75), Vector3(0.42, 0.14, 0.42), Color(0.10, 0.12, 0.14), 0.5)
+		for wz in [-1.15, 1.15]:
+			_part(rig, Vector3(side * 1.02, 0.32, wz), Vector3(0.66, 0.66, 0.34), Color(0.08, 0.09, 0.10), true)
+			_part(rig, Vector3(side * 1.02, 0.32, wz + 0.18), Vector3(0.28, 0.28, 0.36), Color(0.52, 0.55, 0.58), true)
+	# Guardrails around the elevated work basket.
+	for x in [-0.92, 0.92]:
+		_part(rig, Vector3(x, 4.65, -1.5), Vector3(0.10, 0.82, 0.10), Color(0.96, 0.63, 0.08))
+	for z_offset in [-2.18, -0.82]:
+		_part(rig, Vector3(0, 5.02, z_offset), Vector3(1.9, 0.10, 0.10), Color(0.96, 0.63, 0.08))
 
 func _add_yard_lights() -> void:
 	for z in [-12.0, -38.0, -64.0]:
