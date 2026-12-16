@@ -6,10 +6,14 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
 import android.media.MediaPlayer
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
+import kotlin.math.abs
+import kotlin.math.sin
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.random.Random
