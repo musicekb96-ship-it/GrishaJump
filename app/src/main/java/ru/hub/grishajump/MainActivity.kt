@@ -25,7 +25,7 @@ class MainActivity : Activity() {
 }
 
 private data class Obstacle(var x: Float, val width: Float, val height: Float, val kind: Int)
-private data class Coin(var x: Float, val y: Float, var taken: Boolean = false)
+private data class Coin(var x: Float, val y: Float, var taken: Boolean = false)\nprivate data class Dust(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float)
 
 private class GrishaRunner(context: Context) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -46,7 +46,7 @@ private class GrishaRunner(context: Context) : View(context) {
     private var screenH = 800f
     private var scale = 1f
     private val obstacles = mutableListOf<Obstacle>()
-    private val pickups = mutableListOf<Coin>()
+    private val pickups = mutableListOf<Coin>()\n    private val dust = mutableListOf<Dust>()\n    private var wasGrounded = true
     private val gravity = 2350f
     private val jumpImpulse = -690f
     private val playerX = 76f
