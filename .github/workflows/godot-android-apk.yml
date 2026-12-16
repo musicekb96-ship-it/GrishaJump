@@ -49,12 +49,8 @@ jobs:
 
       - name: Install Android build template
         run: |
-          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
-          test -f "$TEMPLATE_DIR/android_source.zip"
-          mkdir -p godot/android/build
-          unzip -q "$TEMPLATE_DIR/android_source.zip" -d godot/android/build
-          test -f godot/android/build/build.gradle
-          find godot/android/build -maxdepth 2 -type f | head -30
+          ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --install-android-build-template --quit
+          test -f "$HOME/.local/share/godot/export_templates/4.3.stable/android_source.zip"
 
       - name: Configure Godot Android SDK paths
         env:
