@@ -448,9 +448,10 @@ var _touch_y := 0.0
 var _touch_started_in_gameplay := false
 
 func _screen_to_game(pos: Vector2) -> Vector2:
-	var view := get_viewport_rect().size
-	var responsive_scale := _responsive_scale(view)
-	return pos / responsive_scale
+	return _screen_to_game_for_view(pos, get_viewport_rect().size)
+
+func _screen_to_game_for_view(pos: Vector2, view: Vector2) -> Vector2:
+	return pos / _responsive_scale(view)
 
 func _pause_button_rect() -> Rect2:
 	var view := get_viewport_rect().size
@@ -875,9 +876,14 @@ func _draw_obstacle(ob: Dictionary) -> void:
 	var x: float = ob.x
 	_set_local_uniform_transform(x)
 	if ob.kind == 0:
-		draw_rect(Rect2(x - 42, GROUND - 105, 84, 105), Color("#a96738"))
+		draw_rect(Rect2(x - 42, GROUND - 105, 84, 105), Color("#70472f"))
+		draw_rect(Rect2(x - 38, GROUND - 101, 76, 97), Color("#a96738"))
 		draw_rect(Rect2(x - 34, GROUND - 96, 68, 8), Color("#e6bc7c"))
 		draw_line(Vector2(x - 32, GROUND - 86), Vector2(x + 32, GROUND - 18), Color("#68452e"), 8)
+		draw_line(Vector2(x - 27, GROUND - 77), Vector2(x + 25, GROUND - 22), Color("#d49a62", 0.75), 2)
+		draw_line(Vector2(x - 35, GROUND - 49), Vector2(x + 35, GROUND - 49), Color("#7d4d31"), 2)
+		_draw_circle(Vector2(x - 30, GROUND - 91), 3.0, Color("#e6c18d"))
+		_draw_circle(Vector2(x + 30, GROUND - 91), 3.0, Color("#e6c18d"))
 	elif ob.kind == 1:
 		draw_rect(Rect2(x - 52, GROUND - 72, 104, 72), Color("#e5b332"))
 		for i in range(4):
@@ -898,11 +904,18 @@ func _draw_obstacle(ob: Dictionary) -> void:
 		draw_rect(Rect2(x - 27, GROUND - 31, 54, 10), Color("#f5e8ce"))
 		draw_rect(Rect2(x - 35, GROUND - 5, 70, 5), Color("#293b4b"))
 	elif ob.kind == 6:
-		draw_rect(Rect2(x - 55, GROUND - 112, 110, 112), Color("#24758b"))
+		draw_rect(Rect2(x - 55, GROUND - 112, 110, 112), Color("#173e52"))
+		draw_rect(Rect2(x - 51, GROUND - 108, 102, 104), Color("#24758b"))
+		for rib in range(1, 7):
+			var rib_x := x - 46.0 + rib * 13.0
+			draw_line(Vector2(rib_x - 2.0, GROUND - 105), Vector2(rib_x - 2.0, GROUND - 8), Color("#174e63"), 2.0)
+			draw_line(Vector2(rib_x + 1.0, GROUND - 105), Vector2(rib_x + 1.0, GROUND - 8), Color("#65b5c3", 0.72), 2.0)
 		for yy in range(3):
 			draw_line(Vector2(x - 50, GROUND - 82 + yy * 34), Vector2(x + 50, GROUND - 82 + yy * 34), Color("#8bd0d5"), 3)
 		draw_rect(Rect2(x - 48, GROUND - 104, 7, 96), Color("#173e52"))
 		draw_rect(Rect2(x + 41, GROUND - 104, 7, 96), Color("#173e52"))
+		for corner_x in [x - 45.0, x + 45.0]:
+			_draw_circle(Vector2(corner_x, GROUND - 99), 3.0, Color("#c2d7d9"))
 	elif ob.kind == 7:
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 46, GROUND), Vector2(x - 30, GROUND - 55), Vector2(x + 4, GROUND - 82), Vector2(x + 44, GROUND - 40), Vector2(x + 52, GROUND)]), Color("#7d8992"))
 		draw_line(Vector2(x - 8, GROUND - 65), Vector2(x + 18, GROUND - 45), Color("#dce8ee"), 6)
