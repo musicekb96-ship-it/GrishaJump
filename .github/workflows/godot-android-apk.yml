@@ -67,7 +67,7 @@ jobs:
 
       - name: Generate rigged 3D characters with Blender
         run: |
-          curl --fail --location --retry 8 --retry-all-errors --retry-delay 5 --connect-timeout 30 --max-time 900 https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz --output blender-4.2.3-linux-x64.tar.xz
+          curl --fail --location --retry 8 --retry-all-errors --retry-delay 5 --connect-timeout 30 --max-time 900 --user-agent "Mozilla/5.0 (compatible; GRISHA-JUMP-CI/1.0)" https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz --output blender-4.2.3-linux-x64.tar.xz
           tar -xf blender-4.2.3-linux-x64.tar.xz
           ./blender-4.2.3-linux-x64/blender -b --python tools/blender/build_characters.py
           test -s godot/assets/characters/grisha.glb
