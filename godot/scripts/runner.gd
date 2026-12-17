@@ -226,6 +226,11 @@ func _add_crane(x: float, z: float, scale_factor: float) -> void:
 	_part(rig, Vector3(0, 3.4, -0.6), Vector3(0.35, 3.2, 0.35), Color(0.95, 0.61, 0.08))
 	_part(rig, Vector3(1.7, 4.8, -0.6), Vector3(3.8, 0.22, 0.25), Color(1.0, 0.68, 0.12))
 	_part(rig, Vector3(3.2, 3.8, -0.6), Vector3(0.10, 2.0, 0.10), Color(0.22, 0.24, 0.25))
+	# Service ladder on the telescopic mast, with separate rails and anti-slip rungs.
+	for rail_x in [-0.20, 0.20]:
+		_part(rig, Vector3(rail_x, 3.35, -0.83), Vector3(0.055, 2.65, 0.07), Color(0.18, 0.21, 0.23), false)
+	for rung in range(10):
+		_part(rig, Vector3(0.0, 2.12 + float(rung) * 0.27, -0.87), Vector3(0.43, 0.055, 0.08), Color(0.78, 0.62, 0.24), false)
 	# Outriggers and stabilizer feet.
 	for side in [-1.0, 1.0]:
 		_part(rig, Vector3(side * 1.75, 0.72, -0.9), Vector3(1.15, 0.16, 0.18), Color(0.18, 0.20, 0.22), 0.7)
@@ -258,6 +263,15 @@ func _add_lift(x: float, z: float, scale_factor: float) -> void:
 		_part(rig, Vector3(rail_x, 4.65, -1.5), Vector3(0.10, 0.82, 0.10), Color(0.96, 0.63, 0.08))
 	for z_offset in [-2.18, -0.82]:
 		_part(rig, Vector3(0, 5.02, z_offset), Vector3(1.9, 0.10, 0.10), Color(0.96, 0.63, 0.08))
+	# Fixed access ladder from the chassis up to the elevated work basket.
+	for rail_x in [-0.36, 0.36]:
+		_part(rig, Vector3(rail_x, 2.75, -2.25), Vector3(0.065, 2.65, 0.07), Color(0.20, 0.23, 0.25), false)
+	for rung in range(11):
+		_part(rig, Vector3(0.0, 1.55 + float(rung) * 0.24, -2.29), Vector3(0.78, 0.065, 0.09), Color(0.88, 0.59, 0.12), false)
+	# Side safety decals make the ladder and platform readable at runner distance.
+	for side in [-1.0, 1.0]:
+		for stripe in range(4):
+			_part(rig, Vector3(side * 1.37, 0.88, -1.35 + float(stripe) * 0.34), Vector3(0.035, 0.18, 0.16), Color(0.98, 0.78, 0.16), false)
 
 func _add_gantry_crane(center_x: float, z: float, scale_factor: float) -> void:
 	# Portal-style container gantry crane: twin legs, braced crossbeam, trolley and suspended spreader.
@@ -638,6 +652,10 @@ func _reset_run_state() -> void:
 			item.queue_free()
 	world_items.clear()
 	_spawn_initial_items()
+	# Every new run must begin in the running state, not inherit the previous
+	# run's fall, stumble, jetpack or game-over animation.
+	_play_character_clip(player_animator, "Run")
+	_play_character_clip(chaser_animator, "Run")
 
 func _restart_run() -> void:
 	game_over_screen.visible = false
@@ -1095,7 +1113,7 @@ func _input(event: InputEvent) -> void:
 			_swipe_consumed = false
 	elif event is InputEventScreenDrag and _touch_tracking:
 		var drag_delta: Vector2 = event.position - _touch_start
-		if drag_delta.length() >= 48.0 and not _swipe_consumed:
+		if not _swipe_consumed and _is_swipe_action_ready(drag_delta):
 			_process_swipe(drag_delta)
 			_swipe_consumed = true
 	elif event is InputEventKey and event.pressed:
@@ -1107,6 +1125,13 @@ func _input(event: InputEvent) -> void:
 var _touch_start := Vector2.ZERO
 var _touch_tracking := false
 var _swipe_consumed := false
+
+func _is_swipe_action_ready(delta: Vector2) -> bool:
+	# Use the threshold for the dominant axis. A short vertical drag must not
+	# be consumed as a swipe before it reaches the jump/slide threshold.
+	if absf(delta.x) > absf(delta.y):
+		return absf(delta.x) >= 48.0
+	return absf(delta.y) >= 65.0
 
 func _process_swipe(delta: Vector2) -> void:
 	if absf(delta.x) > absf(delta.y) and absf(delta.x) >= 48.0:

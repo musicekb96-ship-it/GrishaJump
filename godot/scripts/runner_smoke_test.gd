@@ -32,8 +32,44 @@ func _run_scene_smoke_test() -> void:
 		return
 	for frame_index in range(90):
 		await process_frame
-	if game.get("player_animator") == null or game.get("chaser_animator") == null:
+	var player_animator := game.get("player_animator") as AnimationPlayer
+	var chaser_animator := game.get("chaser_animator") as AnimationPlayer
+	if player_animator == null or chaser_animator == null:
 		push_error("RUNNER_SMOKE_TEST: character animation players are missing")
+		game.queue_free()
+		quit(1)
+		return
+	if player_animator.current_animation != "Grisha_Run" or chaser_animator.current_animation != "Pursuer_Run":
+		push_error("RUNNER_SMOKE_TEST: initial run animations are not active")
+		game.queue_free()
+		quit(1)
+		return
+	if game.call("_is_swipe_action_ready", Vector2(0.0, -50.0)):
+		push_error("RUNNER_SMOKE_TEST: short vertical swipe was accepted prematurely")
+		game.queue_free()
+		quit(1)
+		return
+	if not game.call("_is_swipe_action_ready", Vector2(0.0, -65.0)):
+		push_error("RUNNER_SMOKE_TEST: jump swipe threshold was rejected")
+		game.queue_free()
+		quit(1)
+		return
+	if not game.call("_is_swipe_action_ready", Vector2(48.0, 0.0)):
+		push_error("RUNNER_SMOKE_TEST: lane-change swipe threshold was rejected")
+		game.queue_free()
+		quit(1)
+		return
+	if game.call("_is_swipe_action_ready", Vector2(49.0, 64.0)):
+		push_error("RUNNER_SMOKE_TEST: diagonal swipe was classified by its shorter axis")
+		game.queue_free()
+		quit(1)
+		return
+	player_animator.play("Grisha_GameOverFall")
+	chaser_animator.play("Pursuer_GameOverFall")
+	game.call("_restart_run")
+	await process_frame
+	if player_animator.current_animation != "Grisha_Run" or chaser_animator.current_animation != "Pursuer_Run":
+		push_error("RUNNER_SMOKE_TEST: restart did not restore running animations")
 		game.queue_free()
 		quit(1)
 		return
