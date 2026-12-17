@@ -186,9 +186,9 @@ def make_rig(name, chaser=False):
     bones={}
     # Keep both arms outside the torso silhouette so they read clearly from
     # the rear chase camera and have room for a full running swing.
-    arm_inner=0.43 if not chaser else 0.50
-    arm_outer=0.61 if not chaser else 0.69
-    arm_wrist=0.63 if not chaser else 0.71
+    arm_inner=0.46 if not chaser else 0.54
+    arm_outer=0.66 if not chaser else 0.75
+    arm_wrist=0.70 if not chaser else 0.79
     specs=[
       ("root",(0,0,0),(0,0,0.95),None),
       ("spine",(0,0,0.95),(0,0,1.55),"root"),
@@ -404,9 +404,9 @@ def make_rig(name, chaser=False):
         "spine":[(0,0,0),(0.012,0,0),(0,0,0),(-0.012,0,0),(0,0,0)],
         "chest":[(0,0,0),(0.018,0,0),(0,0,0),(-0.018,0,0),(0,0,0)],
         "head":[(0,0,0),(0,0.018,0),(0,0,0),(0,-0.018,0),(0,0,0)],
-        "upper_arm.L":[(0.10,0,-0.06),(0.12,0,-0.05),(0.10,0,-0.06),(0.08,0,-0.05),(0.10,0,-0.06)],
-        "upper_arm.R":[(0.10,0,0.06),(0.12,0,0.05),(0.10,0,0.06),(0.08,0,0.05),(0.10,0,0.06)],
-        "lower_arm.L":[(-0.12,0,0)]*5,"lower_arm.R":[(-0.12,0,0)]*5,
+        "upper_arm.L":[(0,0,0)]*5,
+        "upper_arm.R":[(0,0,0)]*5,
+        "lower_arm.L":[(0,0,0)]*5,"lower_arm.R":[(0,0,0)]*5,
         "thigh.L":[(0,0,0)]*5,"thigh.R":[(0,0,0)]*5,
         "shin.L":[(0,0,0)]*5,"shin.R":[(0,0,0)]*5},
       "Run": {
