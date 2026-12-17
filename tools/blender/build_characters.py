@@ -27,6 +27,11 @@ SHOE=mat("Sneakers | rubber and textile", (0.08,0.1,0.13),0.05,0.7)
 HAIR=mat("Hair | dark brown", (0.09,0.045,0.025),0,0.85)
 YELLOW=mat("Safety yellow", (0.95,0.68,0.04),0.15,0.4)
 DARK=mat("Workwear navy", (0.035,0.065,0.09),0,0.8)
+EYE_WHITE=mat("Eyes | ivory white", (0.94,0.91,0.84),0,0.28)
+IRIS=mat("Eyes | hazel iris", (0.24,0.12,0.055),0,0.32)
+PUPIL=mat("Eyes | deep pupil", (0.012,0.009,0.008),0,0.2)
+BROW=mat("Brows | dark", (0.075,0.038,0.022),0,0.8)
+MOUTH=mat("Mouth | natural shadow", (0.22,0.075,0.055),0,0.65)
 
 def uv(name, loc, scale, material, bone, groups, segments=24, rings=16):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=rings, location=loc)
@@ -96,6 +101,19 @@ def make_rig(name, chaser=False):
         mod=o.modifiers.new("Deform | "+name,"ARMATURE"); mod.object=arm
         return o
 
+    def face_features(label, center_z=2.15):
+        # Forward-facing facial landmarks, individually modeled and rigged to the head.
+        for side in (-1,1):
+            part(label+" ear", (side*0.235,-0.005,center_z+0.005), (0.052,0.075,0.085), SKIN, "head")
+            part(label+" eye socket", (side*0.091,-0.194,center_z+0.055), (0.060,0.026,0.048), BROW, "head")
+            part(label+" eye white", (side*0.091,-0.215,center_z+0.055), (0.046,0.018,0.031), EYE_WHITE, "head")
+            part(label+" iris", (side*0.087,-0.231,center_z+0.054), (0.022,0.010,0.024), IRIS, "head")
+            part(label+" pupil", (side*0.086,-0.239,center_z+0.054), (0.010,0.006,0.014), PUPIL, "head")
+            part(label+" eyebrow", (side*0.091,-0.211,center_z+0.112), (0.065,0.018,0.016), BROW, "head")
+        part(label+" nose bridge", (0,-0.211,center_z+0.005), (0.035,0.038,0.075), SKIN, "head")
+        part(label+" nose tip", (0,-0.245,center_z-0.022), (0.043,0.035,0.030), SKIN, "head")
+        part(label+" mouth", (0,-0.218,center_z-0.105), (0.062,0.016,0.014), MOUTH, "head")
+
     if not chaser:
         part("Hoodie torso",(0,0,1.48),(0.43,0.27,0.55),HOOD,"chest")
         part("Hood volume",(0,0.12,1.84),(0.32,0.28,0.28),HOOD,"chest")
@@ -114,6 +132,7 @@ def make_rig(name, chaser=False):
             limb("Hood drawstring",(x,-0.29,1.68),(x,-0.30,1.48),0.012,STRIPE,"chest",0.012)
         text_obj("ПТТ",(0,0.338,1.53),0.23,STRIPE)
         part("Head",(0,0,2.15),(0.235,0.22,0.29),SKIN,"head")
+        face_features("Grisha face",2.15)
         part("Hair cap",(0,0.025,2.34),(0.24,0.22,0.12),HAIR,"head")
         for i in range(7):
             x=-0.18+i*0.06
@@ -138,6 +157,7 @@ def make_rig(name, chaser=False):
             part("Work jacket pocket",(side*0.27,-0.292,1.42),(0.15,0.035,0.15),DARK,"chest")
         part("Jacket seam",(0,0.305,1.24),(0.36,0.018,0.022),YELLOW,"chest")
         part("Bald head",(0,0,2.16),(0.25,0.23,0.30),SKIN,"head")
+        face_features("Pursuer face",2.16)
         text_obj("УТЗ Груздев",(0,0.30,1.52),0.16,STRIPE)
         for side in (-1,1):
             limb("Work sleeve",(side*0.37,0,1.68),(side*0.51,0,1.32),0.17,DARK,"upper_arm.L" if side<0 else "upper_arm.R")
