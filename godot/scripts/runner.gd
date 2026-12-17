@@ -36,6 +36,11 @@ var hud_power_label: Label
 var fps_label: Label
 var hud_logo_label: Label
 var ui_layer: CanvasLayer
+var world_environment: Environment
+var sun_light: DirectionalLight3D
+var quality_profile := "medium"
+var quality_buttons: Array[Button] = []
+var pickup_particle_amount := 18
 var menu_screen: Control
 var character_screen: Control
 var game_hud: Control
@@ -75,7 +80,8 @@ func _ready() -> void:
 
 func _build_world() -> void:
 	var env := WorldEnvironment.new()
-	var environment := Environment.new()
+	world_environment = Environment.new()
+	var environment := world_environment
 	# Use an actual procedural sky material. An empty Sky resource renders black.
 	var sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
@@ -106,12 +112,13 @@ func _build_world() -> void:
 	env.environment = environment
 	add_child(env)
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -28, 0)
-	sun.light_color = Color(1.0, 0.76, 0.58)
-	sun.light_energy = 1.65
-	sun.shadow_enabled = true
-	add_child(sun)
+	sun_light = DirectionalLight3D.new()
+	sun_light.rotation_degrees = Vector3(-48, -28, 0)
+	sun_light.light_color = Color(1.0, 0.76, 0.58)
+	sun_light.light_energy = 1.65
+	sun_light.shadow_enabled = true
+	add_child(sun_light)
+	_apply_quality_profile(quality_profile)
 
 	_build_track_segments()
 	_build_scrolling_scenery()
@@ -602,6 +609,7 @@ func _build_hud() -> void:
 	_add_menu_title(menu_box, "GRISHA JUMP", "ЖЕЛЕЗНОДОРОЖНЫЙ РАННЕР")
 	_add_menu_button(menu_box, "ИГРАТЬ", _start_game)
 	_add_menu_button(menu_box, "ВЫБРАТЬ ПЕРСОНАЖА", _show_character_select)
+	_add_quality_button(menu_box)
 	_add_menu_button(menu_box, "ВЫХОД", _quit_game)
 
 	character_screen = _make_screen()
@@ -621,6 +629,7 @@ func _build_hud() -> void:
 	var pause_box := _make_menu_box(pause_screen)
 	_add_menu_title(pause_box, "ПАУЗА", "Забег приостановлен")
 	_add_menu_button(pause_box, "ПРОДОЛЖИТЬ", _resume_game)
+	_add_quality_button(pause_box)
 	_add_menu_button(pause_box, "В ГЛАВНОЕ МЕНЮ", _return_to_menu)
 	pause_screen.visible = false
 
@@ -680,6 +689,63 @@ func _add_menu_button(parent: VBoxContainer, caption: String, callback: Callable
 	button.add_theme_stylebox_override("pressed", _menu_button_style(Color(0.08, 0.22, 0.36, 1.0)))
 	button.pressed.connect(callback)
 	parent.add_child(button)
+
+func _add_quality_button(parent: VBoxContainer) -> void:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(0, 62)
+	button.add_theme_font_size_override("font_size", 20)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	button.add_theme_stylebox_override("normal", _menu_button_style(Color(0.12, 0.26, 0.34, 0.98)))
+	button.add_theme_stylebox_override("hover", _menu_button_style(Color(0.16, 0.39, 0.48, 1.0)))
+	button.add_theme_stylebox_override("pressed", _menu_button_style(Color(0.08, 0.20, 0.28, 1.0)))
+	button.pressed.connect(_cycle_quality_profile)
+	parent.add_child(button)
+	quality_buttons.append(button)
+	_update_quality_button_labels()
+
+func _cycle_quality_profile() -> void:
+	var levels := ["low", "medium", "high"]
+	var current_index := levels.find(quality_profile)
+	quality_profile = levels[(current_index + 1) % levels.size()]
+	_apply_quality_profile(quality_profile)
+	_save_progress()
+
+func _apply_quality_profile(profile: String) -> void:
+	quality_profile = profile if profile in ["low", "medium", "high"] else "medium"
+	var viewport := get_viewport()
+	match quality_profile:
+		"low":
+			viewport.msaa_3d = Viewport.MSAA_DISABLED
+			world_environment.glow_enabled = false
+			world_environment.fog_density = 0.012
+			sun_light.shadow_enabled = false
+			pickup_particle_amount = 10
+			if jet_trail != null:
+				jet_trail.amount = 18
+		"medium":
+			viewport.msaa_3d = Viewport.MSAA_2X
+			world_environment.glow_enabled = true
+			world_environment.glow_intensity = 0.38
+			world_environment.fog_density = 0.009
+			sun_light.shadow_enabled = true
+			pickup_particle_amount = 16
+			if jet_trail != null:
+				jet_trail.amount = 26
+		"high":
+			viewport.msaa_3d = Viewport.MSAA_4X
+			world_environment.glow_enabled = true
+			world_environment.glow_intensity = 0.62
+			world_environment.fog_density = 0.008
+			sun_light.shadow_enabled = true
+			pickup_particle_amount = 22
+			if jet_trail != null:
+				jet_trail.amount = 34
+	_update_quality_button_labels()
+
+func _update_quality_button_labels() -> void:
+	var labels := {"low": "НИЗКАЯ", "medium": "СРЕДНЯЯ", "high": "ВЫСОКАЯ"}
+	for button in quality_buttons:
+		button.text = "КАЧЕСТВО ГРАФИКИ: " + str(labels.get(quality_profile, "СРЕДНЯЯ"))
 
 func _add_character_card(parent: VBoxContainer, character_id: String, title: String, status: String, available: bool) -> void:
 	var button := Button.new()
@@ -1095,7 +1161,7 @@ func _spawn_pickup_burst(world_position: Vector3, tint: Color) -> void:
 	var burst := GPUParticles3D.new()
 	burst.name = "PickupBurst"
 	burst.position = world_position
-	burst.amount = 22
+	burst.amount = pickup_particle_amount
 	burst.lifetime = 0.48
 	burst.one_shot = true
 	burst.explosiveness = 0.92
@@ -1411,10 +1477,14 @@ func _load_progress() -> void:
 	var data := ConfigFile.new()
 	if data.load("user://grisha_progress.cfg") == OK:
 		best_score = int(data.get_value("stats", "best_score", 0))
+		quality_profile = str(data.get_value("settings", "quality_profile", "medium"))
+	if quality_profile not in ["low", "medium", "high"]:
+		quality_profile = "medium"
 
 func _save_progress() -> void:
 	var data := ConfigFile.new()
 	data.set_value("stats", "best_score", best_score)
+	data.set_value("settings", "quality_profile", quality_profile)
 	data.save("user://grisha_progress.cfg")
 
 func _input(event: InputEvent) -> void:
