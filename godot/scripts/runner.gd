@@ -663,6 +663,7 @@ func _menu_button_style(color: Color) -> StyleBoxFlat:
 func _try_jump() -> void:
 	if vertical <= 0.05 and ladder_time <= 0.0 and jet_time <= 0.0:
 		jump_velocity = 7.0
+		landing_time = 0.0
 		animation_lock_time = 0.18
 		_play_character_clip(player_animator, "JumpTakeoff")
 
@@ -710,6 +711,10 @@ func _reset_run_state() -> void:
 	spawn_clock = 0.0
 	vertical = 0.0
 	jump_velocity = 0.0
+	landing_time = 0.0
+	landing_strength = 0.0
+	camera_shake_time = 0.0
+	camera_shake_strength = 0.0
 	slide_time = 0.0
 	animation_lock_time = 0.0
 	jet_time = 0.0
@@ -1379,34 +1384,45 @@ func _physics_process(delta: float) -> void:
 		return
 	if ladder_time > 0.0:
 		ladder_time = maxf(0.0, ladder_time - delta)
-		vertical = lerpf(vertical, 2.25 if ladder_time > 0.35 else 0.0, delta * 3.8)
+		vertical = lerpf(vertical, 2.25 if ladder_time > 0.35 else 0.0, 1.0 - exp(-4.2 * delta))
 		jump_velocity = 0.0
 	elif jet_time > 0.0:
-		vertical = lerpf(vertical, 1.4, delta * 8.0)
+		vertical = lerpf(vertical, 1.4, 1.0 - exp(-8.5 * delta))
 		jump_velocity = 0.0
-	elif vertical > 0.0 or jump_velocity > 0.0:
-		if vertical > 0.25:
-			_play_character_clip(player_animator, "Airborne")
-		vertical += jump_velocity * delta
-		jump_velocity -= 18.0 * delta
-		if vertical <= 0.0:
-			var was_airborne := vertical < -0.01 or jump_velocity < -1.0
+	elif landing_time > 0.0:
+		landing_time = maxf(0.0, landing_time - delta)
+		vertical = lerpf(vertical, 0.0, 1.0 - exp(-15.0 * delta))
+		if vertical < 0.018:
 			vertical = 0.0
+			landing_time = 0.0
+	elif vertical > 0.0 or jump_velocity > 0.0:
+		var next_vertical := vertical + jump_velocity * delta
+		jump_velocity -= 18.0 * delta
+		if next_vertical <= 0.0 and jump_velocity < 0.0:
+			landing_strength = clampf(absf(jump_velocity) / 10.0, 0.25, 1.0)
+			vertical = maxf(0.0, next_vertical)
 			jump_velocity = 0.0
-			if was_airborne:
-				animation_lock_time = 0.28
-				_play_character_clip(player_animator, "Landing")
+			landing_time = 0.16 + landing_strength * 0.08
+			animation_lock_time = landing_time
+			_play_character_clip(player_animator, "Landing")
+		else:
+			vertical = next_vertical
+			if vertical > 0.25:
+				_play_character_clip(player_animator, "Airborne")
 	player.position.y = vertical
 	if slide_time > 0.0:
 		slide_time = maxf(0.0, slide_time - delta)
-		player.scale.y = 0.55
+		player.scale.y = lerpf(player.scale.y, 0.55, 1.0 - exp(-20.0 * delta))
+	elif landing_time > 0.0:
+		var squash := 1.0 - sin((landing_time / 0.24) * PI) * 0.10 * landing_strength
+		player.scale.y = lerpf(player.scale.y, squash, 1.0 - exp(-22.0 * delta))
 	else:
-		player.scale.y = 1.0
+		player.scale.y = lerpf(player.scale.y, 1.0, 1.0 - exp(-13.0 * delta))
 
-	# Return to the looping run cycle after transient actions finish.
+	# Return to the looping run cycle only after the landing recovery finishes.
 	if animation_lock_time > 0.0:
 		animation_lock_time = maxf(0.0, animation_lock_time - delta)
-	elif vertical <= 0.05 and slide_time <= 0.0 and jet_time <= 0.0 and ladder_time <= 0.0:
+	elif vertical <= 0.05 and landing_time <= 0.0 and slide_time <= 0.0 and jet_time <= 0.0 and ladder_time <= 0.0:
 		_play_character_clip(player_animator, "Run")
 
 func _change_lane(direction: int) -> void:
