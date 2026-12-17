@@ -229,6 +229,16 @@ func _play_imported_run_animation(animator: AnimationPlayer, preferred_name: Str
 	animator.play(selected_clip)
 	print(character_name + " animation started: " + selected_clip + " | available: " + str(clips))
 
+func _play_character_clip(animator: AnimationPlayer, clip_name: String, fallback: String = "Run") -> void:
+	if animator == null:
+		return
+	var prefix := "Grisha_" if animator == player_animator else "Pursuer_"
+	var full_name := prefix + clip_name
+	if animator.has_animation(full_name):
+		animator.play(full_name, 0.10)
+	elif animator.has_animation(prefix + fallback):
+		animator.play(prefix + fallback, 0.10)
+
 func _build_camera() -> void:
 	camera = Camera3D.new()
 	camera.position = Vector3(0, 5.2, 13.0)
@@ -418,9 +428,11 @@ func _menu_button_style(color: Color) -> StyleBoxFlat:
 func _try_jump() -> void:
 	if vertical <= 0.05 and ladder_time <= 0.0 and jet_time <= 0.0:
 		jump_velocity = 7.0
+		_play_character_clip(player_animator, "JumpTakeoff")
 
 func _try_slide() -> void:
 	slide_time = 0.8
+	_play_character_clip(player_animator, "Slide")
 
 func _show_main_menu() -> void:
 	get_tree().paused = false
@@ -658,12 +670,14 @@ func _process(delta: float) -> void:
 				var type: String = item.get_meta("pickup")
 				if type == "jet":
 					jet_time = 6.0
+					_play_character_clip(player_animator, "JetpackFlight")
 				else:
 					magnet_time = 8.0
 				world_items.erase(item)
 				item.queue_free()
 			elif item.has_meta("coin"):
 				coins += 1
+				_play_character_clip(player_animator, "CoinPickup")
 				world_items.erase(item)
 				item.queue_free()
 			elif jet_time <= 0.0 and ladder_time <= 0.0:
@@ -739,6 +753,8 @@ func _update_hud() -> void:
 func _finish_run() -> void:
 	if game_over:
 		return
+	_play_character_clip(player_animator, "GameOverFall")
+	_play_character_clip(chaser_animator, "Chase")
 	game_over = true
 	best_score = maxi(best_score, score)
 	_save_progress()
@@ -803,11 +819,16 @@ func _physics_process(delta: float) -> void:
 		vertical = lerpf(vertical, 1.4, delta * 8.0)
 		jump_velocity = 0.0
 	elif vertical > 0.0 or jump_velocity > 0.0:
+		if vertical > 0.25:
+			_play_character_clip(player_animator, "Airborne")
 		vertical += jump_velocity * delta
 		jump_velocity -= 18.0 * delta
 		if vertical <= 0.0:
+			var was_airborne := vertical < -0.01 or jump_velocity < -1.0
 			vertical = 0.0
 			jump_velocity = 0.0
+			if was_airborne:
+				_play_character_clip(player_animator, "Landing")
 	player.position.y = vertical
 	if slide_time > 0.0:
 		slide_time = maxf(0.0, slide_time - delta)
@@ -816,8 +837,11 @@ func _physics_process(delta: float) -> void:
 		player.scale.y = 1.0
 
 func _change_lane(direction: int) -> void:
+	var previous_lane := lane
 	lane = clampi(lane + direction, 0, 2)
-	target_x = LANES[lane]
+	if lane != previous_lane:
+		target_x = LANES[lane]
+		_play_character_clip(player_animator, "LaneChange")
 
 func _box(pos: Vector3, size: Vector3, color: Color, metallic: float = 0.15) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
