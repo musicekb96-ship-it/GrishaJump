@@ -115,6 +115,27 @@ func _run_scene_smoke_test() -> void:
 		game.queue_free()
 		quit(1)
 		return
+	# The three mobile quality presets must update real renderer/world settings.
+	game.call("_apply_quality_profile", "low")
+	if game.get_viewport().msaa_3d != Viewport.MSAA_DISABLED or bool(game.get("sun_light").shadow_enabled) or bool(game.get("world_environment").glow_enabled):
+		push_error("RUNNER_SMOKE_TEST: low quality profile did not disable expensive effects")
+		game.queue_free()
+		quit(1)
+		return
+	game.call("_apply_quality_profile", "medium")
+	if game.get_viewport().msaa_3d != Viewport.MSAA_2X or not bool(game.get("sun_light").shadow_enabled):
+		push_error("RUNNER_SMOKE_TEST: medium quality profile was not applied")
+		game.queue_free()
+		quit(1)
+		return
+	game.call("_apply_quality_profile", "high")
+	if game.get_viewport().msaa_3d != Viewport.MSAA_4X or not bool(game.get("world_environment").glow_enabled):
+		push_error("RUNNER_SMOKE_TEST: high quality profile was not applied")
+		game.queue_free()
+		quit(1)
+		return
+	game.call("_apply_quality_profile", "medium")
+
 	var player_animator := game.get("player_animator") as AnimationPlayer
 	var chaser_animator := game.get("chaser_animator") as AnimationPlayer
 	if player_animator == null or chaser_animator == null:
