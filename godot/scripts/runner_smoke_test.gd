@@ -25,6 +25,20 @@ func _run_scene_smoke_test() -> void:
 		return
 	game.call("_start_game")
 	await process_frame
+	var board_pickup: Node3D = game.call("_make_pickup", "board")
+	if board_pickup == null or str(board_pickup.get_meta("pickup", "")) != "board" or board_pickup.get_child_count() < 3:
+		push_error("RUNNER_SMOKE_TEST: hoverboard pickup model is incomplete")
+		game.queue_free()
+		quit(1)
+		return
+	var board_visual: Node3D = game.call("_make_hoverboard_visual")
+	if board_visual == null or board_visual.get_child_count() < 3:
+		push_error("RUNNER_SMOKE_TEST: player hoverboard visual is incomplete")
+		game.queue_free()
+		quit(1)
+		return
+	board_pickup.free()
+	board_visual.free()
 	if not bool(game.get("game_started")):
 		push_error("RUNNER_SMOKE_TEST: gameplay did not start")
 		game.queue_free()
