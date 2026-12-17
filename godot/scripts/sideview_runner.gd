@@ -29,6 +29,8 @@ var magnet_time := 0.0
 var shield_charges := 0
 var jetpack_time := 0.0
 var hoverboard_time := 0.0
+var double_coin_time := 0.0
+var extra_lives := 0
 var particles: Array[Dictionary] = []
 var obstacles: Array[Dictionary] = []
 var coins: Array[Vector2] = []
@@ -121,6 +123,7 @@ func _process(delta: float) -> void:
 		magnet_time = maxf(0.0, magnet_time - delta)
 		jetpack_time = maxf(0.0, jetpack_time - delta)
 		hoverboard_time = maxf(0.0, hoverboard_time - delta)
+		double_coin_time = maxf(0.0, double_coin_time - delta)
 		if bonus_clock <= 0.0:
 			_spawn_bonus()
 			bonus_clock = rng.randf_range(8.0, 12.0)
@@ -255,6 +258,8 @@ func _start() -> void:
 	magnet_time = 0.0
 	jetpack_time = 0.0
 	shield_charges = 0
+	double_coin_time = 0.0
+	extra_lives = 0
 	bonus_clock = 5.0
 	hoverboard_time = 0.0
 
@@ -272,7 +277,7 @@ func _spawn_obstacle() -> void:
 	obstacles.append({"x": 820.0, "kind": kind, "hp": 1, "shake": 0.0})
 
 func _spawn_bonus() -> void:
-	var kind := rng.randi_range(0, 3)
+	var kind := rng.randi_range(0, 5)
 	bonuses.append({"x": 820.0, "y": rng.randf_range(720.0, 850.0), "kind": kind, "phase": rng.randf_range(0.0, TAU)})
 
 func _spawn_coins() -> void:
@@ -292,8 +297,12 @@ func _check_hits() -> void:
 				shield_charges = 1
 			elif b.kind == 2:
 				jetpack_time = 5.0
-			else:
+			elif b.kind == 3:
 				hoverboard_time = 7.0
+			elif b.kind == 4:
+				double_coin_time = 10.0
+			else:
+				extra_lives = mini(extra_lives + 1, 2)
 			_play_sfx("coin")
 			_emit_burst(bp, Color("#5ee6ff") if b.kind == 0 else (Color("#8dff9b") if b.kind == 1 else Color("#ff9b45")))
 			bonuses.remove_at(i)
@@ -324,13 +333,19 @@ func _check_hits() -> void:
 				_emit_burst(Vector2(ob.x, GROUND - height * 0.5), Color("#8dffbd"))
 				obstacles.remove_at(i)
 				continue
+			if extra_lives > 0:
+				extra_lives -= 1
+				_emit_burst(Vector2(PLAYER_X, py - 70.0), Color("#ffcf68"))
+				obstacles.remove_at(i)
+				continue
 			_end_run()
 			return
 	for i in range(coins.size() - 1, -1, -1):
 		if p.grow(20.0).has_point(coins[i]):
 			coins.remove_at(i)
-			coins_total += 1
-			wallet_coins += 1
+			var gained := 2 if double_coin_time > 0.0 else 1
+			coins_total += gained
+			wallet_coins += gained
 			_save_progress()
 			_play_sfx("coin")
 
@@ -388,10 +403,10 @@ func _draw() -> void:
 
 func _draw_bonus(b: Dictionary) -> void:
 	var pos := Vector2(b.x, b.y + sin(world_time * 4.0 + b.phase) * 12.0)
-	var colors := [Color("#55dfff"), Color("#8dff9b"), Color("#ff9b45"), Color("#b78cff")]
+	var colors := [Color("#55dfff"), Color("#8dff9b"), Color("#ff9b45"), Color("#b78cff"), Color("#ffd15c"), Color("#ff7b9b")]
 	draw_circle(pos, 27.0, Color("#142b3c", 0.85))
 	draw_circle(pos, 22.0, colors[b.kind])
-	var glyphs := ["M", "S", "J", "H"]
+	var glyphs := ["M", "S", "J", "H", "2X", "+1"]
 	draw_string(ThemeDB.fallback_font, pos + Vector2(-9, 9), glyphs[b.kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#142b3c"))
 
 func _emit_crate_break(pos: Vector2) -> void:
@@ -495,7 +510,7 @@ func _draw_hud() -> void:
 		draw_rect(pause_rect, Color("#e87932"), true, 12.0)
 		draw_rect(Rect2(646, 49, 8, 28), Color.WHITE)
 		draw_rect(Rect2(664, 49, 8, 28), Color.WHITE)
-	var status := "МАГНИТ %.0fс" % magnet_time if magnet_time > 0.0 else ("РАНЕЦ %.0fс" % jetpack_time if jetpack_time > 0.0 else ("ХОВЕРБОРД %.0fс" % hoverboard_time if hoverboard_time > 0.0 else ("ЩИТ АКТИВЕН" if shield_charges > 0 else "")))
+	var status := "МАГНИТ %.0fс" % magnet_time if magnet_time > 0.0 else ("РАНЕЦ %.0fс" % jetpack_time if jetpack_time > 0.0 else ("ХОВЕРБОРД %.0fс" % hoverboard_time if hoverboard_time > 0.0 else ("ЩИТ АКТИВЕН" if shield_charges > 0 else ("МОНЕТЫ x2 %.0fс" % double_coin_time if double_coin_time > 0.0 else ("ЖИЗНИ +%d" % extra_lives if extra_lives > 0 else "")))))
 	if status != "":
 		draw_string(ThemeDB.fallback_font, Vector2(360, 98), status, HORIZONTAL_ALIGNMENT_CENTER, 230, 18, Color("#8df3ff"))
 
