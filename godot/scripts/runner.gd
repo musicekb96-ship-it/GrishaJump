@@ -123,8 +123,12 @@ func _build_track_segments() -> void:
 		segment.position.z = 5.0 - float(i) * TRACK_SEGMENT_LENGTH
 		add_child(segment)
 		track_segments.append(segment)
-		var ground := _box(Vector3(0, -0.62, 0), Vector3(15, 0.8, TRACK_SEGMENT_LENGTH), Color(0.20, 0.22, 0.23))
+		var ground := _box(Vector3(0, -0.62, 0), Vector3(24, 0.8, TRACK_SEGMENT_LENGTH), Color(0.20, 0.22, 0.23))
 		segment.add_child(ground)
+		# Wide service shoulders and reflective safety lines frame the rail corridor.
+		for side in [-1.0, 1.0]:
+			segment.add_child(_box(Vector3(side * 6.1, -0.17, 0), Vector3(3.2, 0.10, TRACK_SEGMENT_LENGTH), Color(0.13, 0.16, 0.18)))
+			segment.add_child(_box(Vector3(side * 4.85, -0.10, 0), Vector3(0.075, 0.035, TRACK_SEGMENT_LENGTH), Color(0.86, 0.54, 0.13), 0.3))
 		for x in [-3.6, -1.2, 1.2, 3.6]:
 			segment.add_child(_box(Vector3(x, -0.12, 0), Vector3(0.16, 0.24, TRACK_SEGMENT_LENGTH), Color(0.52, 0.58, 0.63), 0.72))
 			segment.add_child(_box(Vector3(x, 0.015, 0), Vector3(0.11, 0.035, TRACK_SEGMENT_LENGTH), Color(0.83, 0.87, 0.90), 0.9))
