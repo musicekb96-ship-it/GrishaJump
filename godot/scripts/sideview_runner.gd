@@ -12,6 +12,7 @@ var py := GROUND
 var vy := 0.0
 var jumps := 2
 var slide := 0.0
+var landing_time := 0.0
 var run_time := 0.0
 var world_time := 0.0
 var distance := 0.0
@@ -126,6 +127,7 @@ func _play_sfx(key: String) -> void:
 
 func _process(delta: float) -> void:
 	world_time += delta
+	landing_time = maxf(0.0, landing_time - delta)
 	if started and not paused and not dead:
 		run_time += delta
 		distance += SPEED * delta / 100.0
@@ -166,6 +168,7 @@ func _process(delta: float) -> void:
 			coins[i].x -= current_speed * delta
 			if coins[i].x < -50.0:
 				coins.remove_at(i)
+		var was_airborne := py < GROUND - 1.0
 		if jetpack_time > 0.0:
 			py = minf(py, GROUND - 250.0)
 			vy = -120.0
@@ -176,6 +179,9 @@ func _process(delta: float) -> void:
 				py = GROUND
 				vy = 0.0
 				jumps = 2
+		if was_airborne and py >= GROUND - 1.0:
+			landing_time = 0.18
+			_emit_landing_dust()
 		slide = maxf(0.0, slide - delta)
 		_check_hits()
 	queue_redraw()
@@ -365,12 +371,14 @@ func _jump() -> void:
 	if jumps > 0:
 		vy = JUMP if jumps == 2 else JUMP * 0.88
 		jumps -= 1
+		landing_time = 0.0
 		slide = 0.0
 		_play_sfx("jump")
 
 func _slide() -> void:
 	if started and not paused and not dead and py >= GROUND - 1.0:
 		slide = 0.72
+		_emit_landing_dust()
 
 func _start() -> void:
 	started = true
@@ -378,6 +386,7 @@ func _start() -> void:
 	dead = false
 	py = GROUND
 	vy = 0.0
+	landing_time = 0.0
 	jumps = 2
 	slide = 0.0
 	distance = 0.0
@@ -696,41 +705,67 @@ func _draw_obstacle(ob: Dictionary) -> void:
 
 func _draw_grisha() -> void:
 	var phase := run_time * (13.0 + minf(distance * 0.015, 5.0))
-	var bob := sin(phase * 2.0) * (3.0 if py >= GROUND - 1.0 else 1.0)
-	var leg_swing := sin(phase) * (23.0 if slide <= 0.0 else 5.0)
-	var jump_blend := clampf((GROUND - py) / 210.0, 0.0, 1.0)
-	var landing_blend := 1.0 if py >= GROUND - 1.0 and absf(vy) > 180.0 else 0.0
-	var arm_lift := jump_blend * 24.0
-	var head_y := py - (139.0 if slide <= 0.0 else 72.0) + bob
+	var airborne := clampf((GROUND - py) / 210.0, 0.0, 1.0)
+	var running := 1.0 - airborne
+	var sliding := 1.0 if slide > 0.0 else 0.0
+	var squash := sin((1.0 - landing_time / 0.18) * PI) * 0.16 if landing_time > 0.0 else 0.0
+	var bob := sin(phase * 2.0) * 3.0 * running
+	var leg_swing := sin(phase) * 25.0 * running
+	var knee_lift := maxf(0.0, sin(phase + PI * 0.5)) * 18.0 * running
+	var arm_lift := airborne * 34.0
+	var lean := -airborne * 7.0 - sliding * 18.0
+	var head_y := py - lerpf(139.0, 72.0, sliding) + bob + squash * 12.0
 	var outfit := [Color("#293b4b"), Color("#164b62"), Color("#27563b"), Color("#8a5a16")][selected_skin]
 	var cap := [Color("#263542"), Color("#123d59"), Color("#1e4a32"), Color("#5c3c12")][selected_skin]
 	var accent := [Color("#e97832"), Color("#49d9f5"), Color("#69d18c"), Color("#ffd15c")][selected_skin]
-	var torso_y := py - (108.0 if slide <= 0.0 else 53.0) + bob
-	# Backpack and hoodie silhouette
-	draw_rect(Rect2(PLAYER_X - 48, torso_y - 4, 25, 48), Color("#c95d2e"))
-	draw_rect(Rect2(PLAYER_X - 33, torso_y - 18, 68, 65), Color("#eeeae0"))
-	draw_rect(Rect2(PLAYER_X - 26, torso_y - 4, 54, 40), outfit)
-	# Animated arms
-	draw_line(Vector2(PLAYER_X - 25, torso_y), Vector2(PLAYER_X - 44 - leg_swing * .35, torso_y + 29 - arm_lift), Color("#e9b68e"), 12.0)
-	draw_line(Vector2(PLAYER_X + 25, torso_y), Vector2(PLAYER_X + 42 + leg_swing * .35, torso_y + 26 - arm_lift), Color("#e9b68e"), 12.0)
-	# Legs and bright trainers
-	draw_line(Vector2(PLAYER_X - 15, py - 52 + bob), Vector2(PLAYER_X - 24 + leg_swing * (1.0 - jump_blend), py - 9 - jump_blend * 20.0), Color("#263443"), 15.0)
-	draw_line(Vector2(PLAYER_X + 15, py - 52 + bob), Vector2(PLAYER_X + 24 - leg_swing * (1.0 - jump_blend), py - 9 - jump_blend * 12.0), Color("#263443"), 15.0)
-	draw_line(Vector2(PLAYER_X - 24 + leg_swing, py - 9), Vector2(PLAYER_X - 5 + leg_swing, py - 5), Color("#f17a35"), 12.0)
-	draw_line(Vector2(PLAYER_X + 24 - leg_swing, py - 9), Vector2(PLAYER_X + 43 - leg_swing, py - 5), Color("#f17a35"), 12.0)
-	# Face, cap and orange headphones
-	draw_circle(Vector2(PLAYER_X, head_y - landing_blend * 3.0), 34.0, Color("#edbd96"))
-	draw_rect(Rect2(PLAYER_X - 34, head_y - 33, 68, 17), cap)
-	draw_rect(Rect2(PLAYER_X - 39, head_y - 20, 78, 8), accent)
-	draw_circle(Vector2(PLAYER_X - 35, head_y + 2), 11.0, Color("#f28a36"))
-	draw_circle(Vector2(PLAYER_X + 35, head_y + 2), 11.0, Color("#f28a36"))
-	draw_circle(Vector2(PLAYER_X - 11, head_y + 2), 3.0, Color("#29313b"))
-	draw_circle(Vector2(PLAYER_X + 11, head_y + 2), 3.0, Color("#29313b"))
-	draw_arc(Vector2(PLAYER_X, head_y + 11), 10.0, 0.15, PI - 0.15, 16, Color("#9b4e38"), 2.0)
-	if jump_blend > 0.05:
+	var torso_y := py - lerpf(108.0, 53.0, sliding) + bob + squash * 16.0
+	var torso_h := 65.0 * (1.0 - squash)
+	var torso_x := PLAYER_X + lean
+	# Backpack, straps and hoodie with a small landing compression.
+	draw_rect(Rect2(torso_x - 48, torso_y - 4, 25, 48 * (1.0 - squash)), Color("#c95d2e"))
+	draw_rect(Rect2(torso_x - 33, torso_y - 18, 68, torso_h), Color("#eeeae0"))
+	draw_rect(Rect2(torso_x - 26, torso_y - 4, 54, torso_h - 25.0), outfit)
+	draw_line(Vector2(torso_x - 22, torso_y - 5), Vector2(torso_x - 8, torso_y + 28), Color("#d5d9d5"), 4.0)
+	draw_line(Vector2(torso_x + 22, torso_y - 5), Vector2(torso_x + 8, torso_y + 28), Color("#d5d9d5"), 4.0)
+	# Arms swing in opposite phase while running, open in the air and tuck in a slide.
+	var arm_swing := cos(phase) * 19.0 * running
+	var left_hand := Vector2(torso_x - 48.0 - arm_swing * 0.45, torso_y + 25.0 - arm_lift + sliding * 5.0)
+	var right_hand := Vector2(torso_x + 45.0 + arm_swing * 0.45, torso_y + 25.0 - arm_lift + sliding * 5.0)
+	draw_line(Vector2(torso_x - 25, torso_y + 3), left_hand, Color("#edbd96"), 12.0)
+	draw_line(Vector2(torso_x + 25, torso_y + 3), right_hand, Color("#edbd96"), 12.0)
+	draw_circle(left_hand, 7.0, Color("#edbd96"))
+	draw_circle(right_hand, 7.0, Color("#edbd96"))
+	# Knees and trainers have a distinct airborne tuck.
+	var left_knee := Vector2(PLAYER_X - 19.0 + leg_swing, py - 48.0 - knee_lift - airborne * 10.0)
+	var right_knee := Vector2(PLAYER_X + 19.0 - leg_swing, py - 48.0 - maxf(0.0, sin(phase + PI * 1.5)) * 18.0 - airborne * 22.0)
+	var left_foot := Vector2(left_knee.x + 12.0 + leg_swing * 0.22, py - 8.0 - airborne * 28.0)
+	var right_foot := Vector2(right_knee.x - 8.0 - leg_swing * 0.22, py - 8.0 - airborne * 13.0)
+	draw_line(Vector2(PLAYER_X - 15, py - 55 + bob), left_knee, Color("#263443"), 15.0)
+	draw_line(left_knee, left_foot, Color("#263443"), 13.0)
+	draw_line(Vector2(PLAYER_X + 15, py - 55 + bob), right_knee, Color("#263443"), 15.0)
+	draw_line(right_knee, right_foot, Color("#263443"), 13.0)
+	draw_line(left_foot, left_foot + Vector2(20, 2), Color("#f17a35"), 12.0)
+	draw_line(right_foot, right_foot + Vector2(20, 2), Color("#f17a35"), 12.0)
+	# Face, cap and headphones.
+	draw_circle(Vector2(PLAYER_X + lean * 0.4, head_y), 34.0, Color("#edbd96"))
+	draw_rect(Rect2(PLAYER_X - 34 + lean * 0.4, head_y - 33, 68, 17), cap)
+	draw_rect(Rect2(PLAYER_X - 39 + lean * 0.4, head_y - 20, 78, 8), accent)
+	draw_circle(Vector2(PLAYER_X - 35 + lean * 0.4, head_y + 2), 11.0, Color("#f28a36"))
+	draw_circle(Vector2(PLAYER_X + 35 + lean * 0.4, head_y + 2), 11.0, Color("#f28a36"))
+	draw_circle(Vector2(PLAYER_X - 11 + lean * 0.4, head_y + 2), 3.0, Color("#29313b"))
+	draw_circle(Vector2(PLAYER_X + 11 + lean * 0.4, head_y + 2), 3.0, Color("#29313b"))
+	draw_arc(Vector2(PLAYER_X + lean * 0.4, head_y + 11), 10.0, 0.15, PI - 0.15, 16, Color("#9b4e38"), 2.0)
+	if airborne > 0.05:
 		draw_arc(Vector2(PLAYER_X, head_y - 2.0), 47.0, PI + 0.15, TAU - 0.15, 24, Color("#d9f4ff", 0.75), 3.0)
 	if slide > 0.0:
-		draw_circle(Vector2(PLAYER_X - 28, GROUND - 10), 12.0, Color("#d6e0e5", 0.28))
+		draw_circle(Vector2(PLAYER_X - 45, GROUND - 8), 13.0, Color("#d6e0e5", 0.28))
+		draw_circle(Vector2(PLAYER_X - 65, GROUND - 4), 8.0, Color("#d6e0e5", 0.18))
+
+func _emit_landing_dust() -> void:
+	for i in range(10):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var pos := Vector2(PLAYER_X + side * rng.randf_range(12.0, 48.0), GROUND - rng.randf_range(2.0, 12.0))
+		particles.append({"pos": pos, "vel": Vector2(side * rng.randf_range(35.0, 150.0), -rng.randf_range(25.0, 100.0)), "life": rng.randf_range(0.16, 0.32), "color": Color("#d8e3e8", 0.5)})
 
 func _draw_hud() -> void:
 	draw_rect(Rect2(20, 22, 680, 100), Color("#142b3c", 0.88))
