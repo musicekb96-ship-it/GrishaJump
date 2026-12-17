@@ -217,6 +217,17 @@ def make_rig(name, chaser=False):
         o=capsule(n,a,b,r,material,bone,groups,w); o.parent=arm; o.matrix_parent_inverse=arm.matrix_world.inverted()
         mod=o.modifiers.new("Deform | "+name,"ARMATURE"); mod.object=arm
         return o
+    def part_rigid(n,loc,scale,material,bone):
+        # Rigid bone parenting is ideal for stylized sleeves, cuffs and hands:
+        # each volume follows its joint as one piece without armature skinning
+        # collapsing the small rounded meshes into the torso.
+        o=uv(n,loc,scale,material,bone,groups)
+        world_matrix=o.matrix_world.copy()
+        o.parent=arm
+        o.parent_type='BONE'
+        o.parent_bone=bone
+        o.matrix_world=world_matrix
+        return o
 
     def tailored_torso(n, rings, material, bone):
         # Continuous tapered garment mesh: waist, ribcage and shoulder silhouette.
@@ -319,10 +330,10 @@ def make_rig(name, chaser=False):
             thigh_bone = "thigh.L" if side<0 else "thigh.R"
             shin_bone = "shin.L" if side<0 else "shin.R"
             # Sleeves sit beyond the torso edge, leaving a clear human arm silhouette.
-            part("Rounded shoulder cap",(side*arm_inner,0.18,1.66),(0.16,0.19,0.19),HOOD,upper_bone)
-            part("Upper sleeve volume",(side*((arm_inner+arm_outer)*0.5),0.18,1.49),(0.19,0.18,0.31),HOOD,upper_bone)
-            part("Forearm sleeve volume",(side*((arm_outer+arm_wrist)*0.5),0.18,1.20),(0.17,0.16,0.27),HOOD,lower_bone)
-            part("Wrist cuff",(side*arm_wrist,0.16,1.075),(0.14,0.15,0.075),STRIPE,lower_bone)
+            part_rigid("Rounded shoulder cap",(side*arm_inner,0.18,1.66),(0.16,0.19,0.19),HOOD,upper_bone)
+            part_rigid("Upper sleeve volume",(side*((arm_inner+arm_outer)*0.5),0.18,1.49),(0.19,0.18,0.31),HOOD,upper_bone)
+            part_rigid("Forearm sleeve volume",(side*((arm_outer+arm_wrist)*0.5),0.18,1.20),(0.17,0.16,0.27),HOOD,lower_bone)
+            part_rigid("Wrist cuff",(side*arm_wrist,0.16,1.075),(0.14,0.15,0.075),STRIPE,lower_bone)
             # Continuous trouser volumes overlap at the knee and ankle for a solid readable run silhouette.
             part("Upper trouser leg",(side*0.17,0.005,0.73),(0.235,0.225,0.43),PANTS,thigh_bone)
             part("Lower trouser leg",(side*0.18,-0.005,0.34),(0.205,0.205,0.34),PANTS,shin_bone)
@@ -331,15 +342,15 @@ def make_rig(name, chaser=False):
             part("Cargo pocket flap",(side*0.30,-0.085,0.82),(0.08,0.025,0.045),STRIPE,thigh_bone)
             part("Ankle cuff",(side*0.18,-0.015,0.17),(0.20,0.22,0.075),STRIPE,shin_bone)
             hand_bone = "lower_arm.L" if side<0 else "lower_arm.R"
-            part("Hand",(side*arm_wrist,0.19,1.04),(0.105,0.09,0.12),SKIN,hand_bone)
+            part_rigid("Hand",(side*arm_wrist,0.19,1.04),(0.105,0.09,0.12),SKIN,hand_bone)
             # Individual fingers and thumb improve the silhouette at gameplay camera distance.
             for finger_index in range(4):
                 finger_x = side*(arm_wrist-0.07 + finger_index*0.045)
                 finger_length = 0.075 - abs(1.5-finger_index)*0.008
-                part("Finger",(finger_x,0.18,1.00-finger_length*0.45),(0.022,0.026,finger_length*0.58),SKIN,hand_bone)
-                part("Finger tip",(finger_x,0.18,0.995-finger_length),(0.020,0.024,0.022),SKIN,hand_bone)
-            part("Thumb",(side*(arm_wrist-0.14),0.17,1.045),(0.032,0.035,0.065),SKIN,hand_bone)
-            part("Thumb tip",(side*(arm_wrist-0.155),0.16,1.005),(0.026,0.028,0.028),SKIN,hand_bone)
+                part_rigid("Finger",(finger_x,0.18,1.00-finger_length*0.45),(0.022,0.026,finger_length*0.58),SKIN,hand_bone)
+                part_rigid("Finger tip",(finger_x,0.18,0.995-finger_length),(0.020,0.024,0.022),SKIN,hand_bone)
+            part_rigid("Thumb",(side*(arm_wrist-0.14),0.17,1.045),(0.032,0.035,0.065),SKIN,hand_bone)
+            part_rigid("Thumb tip",(side*(arm_wrist-0.155),0.16,1.005),(0.026,0.028,0.028),SKIN,hand_bone)
             part("Sneaker",(side*0.18,-0.10,0.10),(0.16,0.27,0.105),SHOE,"shin.L" if side<0 else "shin.R")
             part("Sneaker sole",(side*0.18,-0.12,0.035),(0.17,0.28,0.035),STRIPE,"shin.L" if side<0 else "shin.R")
             part("Sneaker toe cap",(side*0.18,-0.245,0.115),(0.145,0.055,0.060),HOOD,"shin.L" if side<0 else "shin.R")
@@ -363,10 +374,10 @@ def make_rig(name, chaser=False):
             lower_bone = "lower_arm.L" if side<0 else "lower_arm.R"
             thigh_bone = "thigh.L" if side<0 else "thigh.R"
             shin_bone = "shin.L" if side<0 else "shin.R"
-            part("Rounded jacket shoulder",(side*arm_inner,0.18,1.66),(0.17,0.20,0.20),DARK,upper_bone)
-            part("Upper work sleeve",(side*((arm_inner+arm_outer)*0.5),0.18,1.49),(0.21,0.19,0.32),DARK,upper_bone)
-            part("Lower work sleeve",(side*((arm_outer+arm_wrist)*0.5),0.18,1.20),(0.18,0.17,0.28),DARK,lower_bone)
-            part("Reflective sleeve cuff",(side*arm_wrist,0.16,1.075),(0.15,0.16,0.075),YELLOW,lower_bone)
+            part_rigid("Rounded jacket shoulder",(side*arm_inner,0.18,1.66),(0.17,0.20,0.20),DARK,upper_bone)
+            part_rigid("Upper work sleeve",(side*((arm_inner+arm_outer)*0.5),0.18,1.49),(0.21,0.19,0.32),DARK,upper_bone)
+            part_rigid("Lower work sleeve",(side*((arm_outer+arm_wrist)*0.5),0.18,1.20),(0.18,0.17,0.28),DARK,lower_bone)
+            part_rigid("Reflective sleeve cuff",(side*arm_wrist,0.16,1.075),(0.15,0.16,0.075),YELLOW,lower_bone)
             part("Upper work trouser",(side*0.19,0.005,0.72),(0.25,0.24,0.44),DARK,thigh_bone)
             part("Lower work trouser",(side*0.20,-0.005,0.34),(0.22,0.22,0.36),DARK,shin_bone)
             part("Work knee pad",(side*0.20,-0.22,0.58),(0.18,0.04,0.16),YELLOW,thigh_bone)
@@ -375,9 +386,9 @@ def make_rig(name, chaser=False):
             part("Hand",(side*arm_wrist,0.19,1.04),(0.11,0.10,0.12),SKIN,hand_bone)
             for finger_index in range(4):
                 finger_x = side*(arm_wrist-0.065 + finger_index*0.048)
-                part("Work glove finger",(finger_x,0.18,0.99),(0.024,0.032,0.075),DARK,hand_bone)
-                part("Glove fingertip",(finger_x,0.18,0.945),(0.022,0.030,0.024),DARK,hand_bone)
-            part("Work glove thumb",(side*(arm_wrist-0.14),0.17,1.035),(0.035,0.04,0.07),DARK,hand_bone)
+                part_rigid("Work glove finger",(finger_x,0.18,0.99),(0.024,0.032,0.075),DARK,hand_bone)
+                part_rigid("Glove fingertip",(finger_x,0.18,0.945),(0.022,0.030,0.024),DARK,hand_bone)
+            part_rigid("Work glove thumb",(side*(arm_wrist-0.14),0.17,1.035),(0.035,0.04,0.07),DARK,hand_bone)
             part("Work boot",(side*0.20,-0.1,0.10),(0.17,0.28,0.12),SHOE,"shin.L" if side<0 else "shin.R")
 
     # Parent lettering and non-deforming detail to the rig as a whole.
