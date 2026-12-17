@@ -1034,6 +1034,26 @@ func _make_coin() -> Node3D:
 	root.add_child(star)
 	return root
 
+func _play_coin_pickup_feedback(world_position: Vector3) -> void:
+	# Coin-pickup pose has a short protected window so Airborne/Run cannot
+	# overwrite the gesture in the same physics tick.
+	animation_lock_time = maxf(animation_lock_time, 0.36)
+	_play_character_clip(player_animator, "CoinPickup")
+	_spawn_pickup_burst(world_position, Color(1.0, 0.78, 0.12))
+	_play_pickup_sound("coin")
+
+func _trigger_hoverboard_hit(world_position: Vector3) -> void:
+	# A board absorbs one crash, but the character still reacts visibly.
+	board_time = 0.0
+	if board_visual != null:
+		board_visual.visible = false
+	animation_lock_time = maxf(animation_lock_time, 0.62)
+	_play_character_clip(player_animator, "Stumble")
+	_spawn_pickup_burst(world_position, Color(0.05, 0.78, 1.0))
+	_play_pickup_sound("board")
+	camera_shake_time = maxf(camera_shake_time, 0.22)
+	camera_shake_strength = maxf(camera_shake_strength, 0.09)
+
 func _play_pickup_sound(kind: String) -> void:
 	# Short synthesized UI/gameplay chime; no external copyrighted audio asset required.
 	var sample_rate := 22050
@@ -1260,9 +1280,7 @@ func _process(delta: float) -> void:
 				item.queue_free()
 			elif item.has_meta("coin"):
 				coins += 1
-				_play_character_clip(player_animator, "CoinPickup")
-				_spawn_pickup_burst(item.global_position, Color(1.0, 0.78, 0.12))
-				_play_pickup_sound("coin")
+				_play_coin_pickup_feedback(item.global_position)
 				world_items.erase(item)
 				item.queue_free()
 			elif jet_time <= 0.0 and ladder_time <= 0.0 and item.has_meta("obstacle"):
@@ -1276,10 +1294,7 @@ func _process(delta: float) -> void:
 					item.queue_free()
 				elif failed_jump or failed_slide:
 					if board_time > 0.0:
-						board_time = 0.0
-						board_visual.visible = false
-						_spawn_pickup_burst(player.global_position, Color(0.05, 0.78, 1.0))
-						_play_pickup_sound("board")
+						_trigger_hoverboard_hit(player.global_position)
 						world_items.erase(item)
 						item.queue_free()
 					else:
@@ -1476,7 +1491,7 @@ func _physics_process(delta: float) -> void:
 			_play_character_clip(player_animator, "Landing")
 		else:
 			vertical = next_vertical
-			if vertical > 0.25:
+			if vertical > 0.25 and animation_lock_time <= 0.0:
 				_play_character_clip(player_animator, "Airborne")
 	player.position.y = vertical
 	if slide_time > 0.0:
