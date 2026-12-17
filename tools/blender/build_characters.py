@@ -388,7 +388,7 @@ def make_rig(name, chaser=False):
                 vg=obj.vertex_groups.new(name="chest"); vg.add(list(range(len(obj.data.vertices))),1.0,'REPLACE')
                 md=obj.modifiers.new("Deform | "+name,"ARMATURE"); md.object=arm
 
-    # Export ten genuinely distinct, pose-authored actions. Each profile is a five-pose
+    # Export eleven genuinely distinct, pose-authored actions. Each profile is a five-pose
     # performance across the clip, with separate upper/lower limb, torso and head motion.
     scene=bpy.context.scene
     scene.frame_start=1
