@@ -29,6 +29,7 @@ var spawn_clock := 0.0
 var hud: Label
 var hud_coin_label: Label
 var hud_power_label: Label
+var fps_label: Label
 var hud_logo_label: Label
 var ui_layer: CanvasLayer
 var menu_screen: Control
@@ -507,6 +508,20 @@ func _build_hud() -> void:
 	hud_power_label.add_theme_constant_override("shadow_offset_x", 2)
 	hud_power_label.add_theme_constant_override("shadow_offset_y", 2)
 	game_hud.add_child(hud_power_label)
+
+	fps_label = Label.new()
+	fps_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	fps_label.offset_left = -132
+	fps_label.offset_top = -42
+	fps_label.offset_right = -14
+	fps_label.offset_bottom = -12
+	fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	fps_label.add_theme_font_size_override("font_size", 15)
+	fps_label.add_theme_color_override("font_color", Color(0.78, 0.90, 0.98, 0.82))
+	fps_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.04, 0.07, 0.9))
+	fps_label.add_theme_constant_override("shadow_offset_x", 1)
+	fps_label.add_theme_constant_override("shadow_offset_y", 1)
+	game_hud.add_child(fps_label)
 	_update_hud()
 
 
@@ -876,7 +891,20 @@ func _make_coin() -> Node3D:
 	mesh.mesh = cylinder
 	mesh.material_override = coin_material
 	mesh.rotation_degrees.x = 90
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mesh)
+	var rim := MeshInstance3D.new()
+	var rim_mesh := TorusMesh.new()
+	rim_mesh.inner_radius = 0.34
+	rim_mesh.outer_radius = 0.43
+	rim_mesh.rings = 32
+	rim_mesh.ring_segments = 12
+	rim.mesh = rim_mesh
+	rim.material_override = _mat(Color(1.0, 0.88, 0.30), 0.92, 0.12)
+	rim.rotation_degrees.x = 90
+	rim.position.z = -0.015
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(rim)
 	var star := Label3D.new()
 	star.text = "★"
 	star.font_size = 92
@@ -1058,6 +1086,10 @@ func _process(delta: float) -> void:
 		return
 	if game_over:
 		return
+	if fps_label != null:
+		var fps := Engine.get_frames_per_second()
+		fps_label.text = "FPS %d" % fps
+		fps_label.modulate = Color(0.55, 1.0, 0.62) if fps >= 55 else (Color(1.0, 0.78, 0.28) if fps >= 40 else Color(1.0, 0.38, 0.32))
 	run_time += delta
 	_advance_track(delta)
 	score_fraction += delta * 12.0
