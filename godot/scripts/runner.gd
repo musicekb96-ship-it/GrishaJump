@@ -197,10 +197,7 @@ func _build_player() -> void:
 	model.name = "GrishaRiggedModel"
 	player.add_child(model)
 	player_animator = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if player_animator and player_animator.has_animation("Grisha_Run"):
-		player_animator.play("Grisha_Run")
-	else:
-		push_warning("Grisha run animation was not found in imported GLB")
+	_play_imported_run_animation(player_animator, "Grisha_Run", "Grisha")
 
 func _build_chaser() -> void:
 	chaser = Node3D.new()
@@ -214,10 +211,20 @@ func _build_chaser() -> void:
 	model.name = "PursuerRiggedModel"
 	chaser.add_child(model)
 	chaser_animator = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if chaser_animator and chaser_animator.has_animation("Pursuer_Run"):
-		chaser_animator.play("Pursuer_Run")
-	else:
-		push_warning("Pursuer run animation was not found in imported GLB")
+	_play_imported_run_animation(chaser_animator, "Pursuer_Run", "Pursuer")
+
+
+func _play_imported_run_animation(animator: AnimationPlayer, preferred_name: String, character_name: String) -> void:
+	if animator == null:
+		push_warning(character_name + ": imported GLB has no AnimationPlayer")
+		return
+	var clips := animator.get_animation_list()
+	if clips.is_empty():
+		push_warning(character_name + ": imported GLB contains no animation clips")
+		return
+	var selected_clip := preferred_name if animator.has_animation(preferred_name) else str(clips[0])
+	animator.play(selected_clip)
+	print(character_name + " animation started: " + selected_clip + " | available: " + str(clips))
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
