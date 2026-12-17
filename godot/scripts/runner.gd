@@ -10,9 +10,12 @@ var lane := 1
 var target_x := 0.0
 var jump_velocity := 0.0
 var vertical := 0.0
+var animation_lock_time := 0.0
 var slide_time := 0.0
 var jet_time := 0.0
 var magnet_time := 0.0
+var board_time := 0.0
+var board_visual: Node3D
 var ladder_time := 0.0
 var score := 0
 var score_fraction := 0.0
@@ -26,6 +29,7 @@ var spawn_clock := 0.0
 var hud: Label
 var hud_coin_label: Label
 var hud_power_label: Label
+var fps_label: Label
 var hud_logo_label: Label
 var ui_layer: CanvasLayer
 var menu_screen: Control
@@ -50,7 +54,7 @@ var chaser_arms: Array[Node3D] = []
 var chaser_legs: Array[Node3D] = []
 var track_segments: Array[Node3D] = []
 const TRACK_SEGMENT_LENGTH := 40.0
-const TRACK_SEGMENT_COUNT := 4
+const TRACK_SEGMENT_COUNT := 3
 
 func _ready() -> void:
 	rng.randomize()
@@ -123,19 +127,42 @@ func _build_track_segments() -> void:
 		for x in [-3.6, -1.2, 1.2, 3.6]:
 			segment.add_child(_box(Vector3(x, -0.12, 0), Vector3(0.16, 0.24, TRACK_SEGMENT_LENGTH), Color(0.52, 0.58, 0.63), 0.72))
 			segment.add_child(_box(Vector3(x, 0.015, 0), Vector3(0.11, 0.035, TRACK_SEGMENT_LENGTH), Color(0.83, 0.87, 0.90), 0.9))
-		for z in range(-18, 20, 2):
-			segment.add_child(_box(Vector3(0, -0.30, float(z)), Vector3(8.8, 0.22, 0.42), Color(0.34, 0.25, 0.19)))
+		var sleeper_transforms: Array[Transform3D] = []
+		var plate_transforms: Array[Transform3D] = []
+		var clip_transforms: Array[Transform3D] = []
+		for z in range(-18, 20, 3):
+			sleeper_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0, -0.30, float(z))))
 			for x in [-3.6, -1.2, 1.2, 3.6]:
-				# Steel baseplates, paired clips and visible fastening bolts at each sleeper.
-				segment.add_child(_box(Vector3(x, -0.15, float(z)), Vector3(0.42, 0.055, 0.5), Color(0.25, 0.28, 0.30), 0.72))
+				plate_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x, -0.15, float(z))))
 				for side in [-1.0, 1.0]:
-					segment.add_child(_box(Vector3(x + side * 0.16, -0.105, float(z) - 0.12), Vector3(0.12, 0.07, 0.12), Color(0.48, 0.52, 0.55), 0.82))
-					var bolt := _part(segment, Vector3(x + side * 0.14, -0.065, float(z) + 0.13), Vector3(0.075, 0.075, 0.075), Color(0.72, 0.75, 0.78), true)
-					bolt.material_override = _mat(Color(0.72, 0.75, 0.78), 0.9, 0.28)
-		# Low-poly ballast stones fill the bed between sleepers for a less sterile track.
-		for stone_index in range(34):
-			var stone := _part(segment, Vector3(rng.randf_range(-4.2, 4.2), -0.19, rng.randf_range(-19.0, 19.0)), Vector3(rng.randf_range(0.10, 0.24), rng.randf_range(0.06, 0.13), rng.randf_range(0.12, 0.28)), Color(0.34, 0.36, 0.37), true)
-			stone.rotation_degrees = Vector3(rng.randf_range(0, 35), rng.randf_range(0, 180), rng.randf_range(0, 35))
+					clip_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x + side * 0.16, -0.105, float(z) - 0.12)))
+		_add_multimesh_box(segment, Vector3(8.8, 0.22, 0.42), Color(0.34, 0.25, 0.19), sleeper_transforms)
+		_add_multimesh_box(segment, Vector3(0.42, 0.055, 0.5), Color(0.25, 0.28, 0.30), plate_transforms, 0.72)
+		_add_multimesh_box(segment, Vector3(0.12, 0.07, 0.12), Color(0.48, 0.52, 0.55), clip_transforms, 0.82)
+		# Instanced ballast stones preserve surface variation with one draw call.
+		var stone_transforms: Array[Transform3D] = []
+		for stone_index in range(12):
+			var stone_basis := Basis.from_euler(Vector3(rng.randf_range(0, 0.6), rng.randf_range(0, TAU), rng.randf_range(0, 0.6)))
+			stone_basis = stone_basis.scaled(Vector3(rng.randf_range(0.10, 0.24), rng.randf_range(0.06, 0.13), rng.randf_range(0.12, 0.28)))
+			stone_transforms.append(Transform3D(stone_basis, Vector3(rng.randf_range(-4.2, 4.2), -0.19, rng.randf_range(-19.0, 19.0))))
+		_add_multimesh_box(segment, Vector3.ONE, Color(0.34, 0.36, 0.37), stone_transforms)
+
+func _add_multimesh_box(parent: Node3D, box_size: Vector3, color: Color, transforms: Array[Transform3D], metallic: float = 0.05) -> void:
+	if transforms.is_empty():
+		return
+	var box := BoxMesh.new()
+	box.size = box_size
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = box
+	multi.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		multi.set_instance_transform(index, transforms[index])
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = multi
+	instance.material_override = _mat(color, metallic)
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(instance)
 
 func _advance_track(delta: float) -> void:
 	var recycle_z := -INF
@@ -226,6 +253,11 @@ func _add_crane(x: float, z: float, scale_factor: float) -> void:
 	_part(rig, Vector3(0, 3.4, -0.6), Vector3(0.35, 3.2, 0.35), Color(0.95, 0.61, 0.08))
 	_part(rig, Vector3(1.7, 4.8, -0.6), Vector3(3.8, 0.22, 0.25), Color(1.0, 0.68, 0.12))
 	_part(rig, Vector3(3.2, 3.8, -0.6), Vector3(0.10, 2.0, 0.10), Color(0.22, 0.24, 0.25))
+	# Service ladder on the telescopic mast, with separate rails and anti-slip rungs.
+	for rail_x in [-0.20, 0.20]:
+		_part(rig, Vector3(rail_x, 3.35, -0.83), Vector3(0.055, 2.65, 0.07), Color(0.18, 0.21, 0.23), false)
+	for rung in range(10):
+		_part(rig, Vector3(0.0, 2.12 + float(rung) * 0.27, -0.87), Vector3(0.43, 0.055, 0.08), Color(0.78, 0.62, 0.24), false)
 	# Outriggers and stabilizer feet.
 	for side in [-1.0, 1.0]:
 		_part(rig, Vector3(side * 1.75, 0.72, -0.9), Vector3(1.15, 0.16, 0.18), Color(0.18, 0.20, 0.22), 0.7)
@@ -258,6 +290,15 @@ func _add_lift(x: float, z: float, scale_factor: float) -> void:
 		_part(rig, Vector3(rail_x, 4.65, -1.5), Vector3(0.10, 0.82, 0.10), Color(0.96, 0.63, 0.08))
 	for z_offset in [-2.18, -0.82]:
 		_part(rig, Vector3(0, 5.02, z_offset), Vector3(1.9, 0.10, 0.10), Color(0.96, 0.63, 0.08))
+	# Fixed access ladder from the chassis up to the elevated work basket.
+	for rail_x in [-0.36, 0.36]:
+		_part(rig, Vector3(rail_x, 2.75, -2.25), Vector3(0.065, 2.65, 0.07), Color(0.20, 0.23, 0.25), false)
+	for rung in range(11):
+		_part(rig, Vector3(0.0, 1.55 + float(rung) * 0.24, -2.29), Vector3(0.78, 0.065, 0.09), Color(0.88, 0.59, 0.12), false)
+	# Side safety decals make the ladder and platform readable at runner distance.
+	for side in [-1.0, 1.0]:
+		for stripe in range(4):
+			_part(rig, Vector3(side * 1.37, 0.88, -1.35 + float(stripe) * 0.34), Vector3(0.035, 0.18, 0.16), Color(0.98, 0.78, 0.16), false)
 
 func _add_gantry_crane(center_x: float, z: float, scale_factor: float) -> void:
 	# Portal-style container gantry crane: twin legs, braced crossbeam, trolley and suspended spreader.
@@ -315,11 +356,19 @@ func _build_player() -> void:
 		return
 	var model := character_scene.instantiate()
 	model.name = "GrishaRiggedModel"
+	# Blender-authored characters face +Z after glTF axis conversion. The runner travels toward -Z.
+	# Turn the complete rig once so the face leads and the back lettering faces the chase camera.
+	model.rotation_degrees.y = 180.0
 	player.add_child(model)
 	player_animator = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_play_imported_run_animation(player_animator, "Grisha_Run", "Grisha")
 	jet_trail = _make_thruster_particles(player, Vector3(0, -0.55, 0.30), Color(1.0, 0.34, 0.045), 34)
 	jet_trail.emitting = false
+	board_visual = _make_hoverboard_visual()
+	board_visual.name = "HoverboardVisual"
+	board_visual.position = Vector3(0, -0.13, 0.10)
+	board_visual.visible = false
+	player.add_child(board_visual)
 	magnet_field = Node3D.new()
 	magnet_field.name = "MagnetField"
 	magnet_field.position = Vector3(0, 0.9, 0)
@@ -345,6 +394,8 @@ func _build_chaser() -> void:
 		return
 	var model := character_scene.instantiate()
 	model.name = "PursuerRiggedModel"
+	# Keep the pursuer facing the running direction as well.
+	model.rotation_degrees.y = 180.0
 	chaser.add_child(model)
 	chaser_animator = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_play_imported_run_animation(chaser_animator, "Pursuer_Run", "Pursuer")
@@ -359,6 +410,11 @@ func _play_imported_run_animation(animator: AnimationPlayer, preferred_name: Str
 		push_warning(character_name + ": imported GLB contains no animation clips")
 		return
 	var selected_clip := preferred_name if animator.has_animation(preferred_name) else str(clips[0])
+	# GLB actions arrive as one-shot clips unless their loop mode is explicitly
+	# set in Godot. A runner must keep its locomotion cycle alive indefinitely.
+	var run_animation := animator.get_animation(selected_clip)
+	if run_animation != null:
+		run_animation.loop_mode = Animation.LOOP_LINEAR
 	animator.play(selected_clip)
 	print(character_name + " animation started: " + selected_clip + " | available: " + str(clips))
 
@@ -457,6 +513,20 @@ func _build_hud() -> void:
 	hud_power_label.add_theme_constant_override("shadow_offset_x", 2)
 	hud_power_label.add_theme_constant_override("shadow_offset_y", 2)
 	game_hud.add_child(hud_power_label)
+
+	fps_label = Label.new()
+	fps_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	fps_label.offset_left = -132
+	fps_label.offset_top = -42
+	fps_label.offset_right = -14
+	fps_label.offset_bottom = -12
+	fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	fps_label.add_theme_font_size_override("font_size", 15)
+	fps_label.add_theme_color_override("font_color", Color(0.78, 0.90, 0.98, 0.82))
+	fps_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.04, 0.07, 0.9))
+	fps_label.add_theme_constant_override("shadow_offset_x", 1)
+	fps_label.add_theme_constant_override("shadow_offset_y", 1)
+	game_hud.add_child(fps_label)
 	_update_hud()
 
 
@@ -579,10 +649,12 @@ func _menu_button_style(color: Color) -> StyleBoxFlat:
 func _try_jump() -> void:
 	if vertical <= 0.05 and ladder_time <= 0.0 and jet_time <= 0.0:
 		jump_velocity = 7.0
+		animation_lock_time = 0.18
 		_play_character_clip(player_animator, "JumpTakeoff")
 
 func _try_slide() -> void:
 	slide_time = 0.8
+	animation_lock_time = 0.0
 	_play_character_clip(player_animator, "Slide")
 
 func _show_main_menu() -> void:
@@ -625,8 +697,12 @@ func _reset_run_state() -> void:
 	vertical = 0.0
 	jump_velocity = 0.0
 	slide_time = 0.0
+	animation_lock_time = 0.0
 	jet_time = 0.0
 	magnet_time = 0.0
+	board_time = 0.0
+	if board_visual != null:
+		board_visual.visible = false
 	ladder_time = 0.0
 	lane = 1
 	target_x = LANES[1]
@@ -638,6 +714,10 @@ func _reset_run_state() -> void:
 			item.queue_free()
 	world_items.clear()
 	_spawn_initial_items()
+	# Every new run must begin in the running state, not inherit the previous
+	# run's fall, stumble, jetpack or game-over animation.
+	_play_character_clip(player_animator, "Run")
+	_play_character_clip(chaser_animator, "Run")
 
 func _restart_run() -> void:
 	game_over_screen.visible = false
@@ -667,33 +747,64 @@ func _spawn_initial_items() -> void:
 		_spawn_pattern(-12.0 - i * 10.0)
 
 func _spawn_pattern(z: float) -> void:
-	var obstacle_lane := rng.randi_range(0, 2)
-	var kind := rng.randi_range(0, 5)
-	var obstacle := _make_obstacle(kind)
-	obstacle.position = Vector3(LANES[obstacle_lane], 0, z)
-	add_child(obstacle)
-	world_items.append(obstacle)
-	for i in range(3):
-		var coin := _make_coin()
-		coin.position = Vector3(LANES[(obstacle_lane + i + 1) % 3], 1.2, z - 2.4 - i * 2.0)
-		add_child(coin)
-		world_items.append(coin)
-	# The obstacle always occupies one lane only. Bonus objects are placed in
-	# one of the two open lanes so a reward never lures the player into a hazard.
+	# Most waves block one lane. Harder waves block two lanes at the same
+	# distance, always preserving one completely open route through the yard.
+	var blocked_lanes: Array[int] = _roll_blocked_lanes()
+	for obstacle_index in range(blocked_lanes.size()):
+		# Two-lane waves deliberately combine different reactions: jump one
+		# obstacle and slide under the other instead of repeating one hazard.
+		var obstacle_kind := rng.randi_range(0, 5)
+		if blocked_lanes.size() == 2:
+			obstacle_kind = 0 if obstacle_index == 0 else 2
+		var obstacle := _make_obstacle(obstacle_kind)
+		obstacle.position = Vector3(LANES[blocked_lanes[obstacle_index]], 0, z)
+		add_child(obstacle)
+		world_items.append(obstacle)
+
 	var safe_lanes: Array[int] = []
 	for candidate_lane in range(3):
-		if candidate_lane != obstacle_lane:
+		if not blocked_lanes.has(candidate_lane):
 			safe_lanes.append(candidate_lane)
-	if rng.randf() < 0.16:
-		var pickup := _make_pickup("jet" if rng.randf() < 0.5 else "magnet")
-		pickup.position = Vector3(LANES[safe_lanes[rng.randi_range(0, safe_lanes.size() - 1)]], 1.3, z - 7.0)
+
+	# Prefer the open lane nearest the runner's current lane to avoid
+	# unnecessary last-second lane changes while retaining a guaranteed route.
+	var coin_lane: int = _choose_safe_lane(safe_lanes, lane)
+	for i in range(3):
+		var coin := _make_coin()
+		coin.position = Vector3(LANES[coin_lane], 1.2, z - 2.4 - i * 2.0)
+		add_child(coin)
+		world_items.append(coin)
+
+	if rng.randf() < 0.20:
+		var roll := rng.randf()
+		var pickup_kind := "board" if roll < 0.18 else ("jet" if roll < 0.59 else "magnet")
+		var pickup := _make_pickup(pickup_kind)
+		pickup.position = Vector3(LANES[coin_lane], 1.3, z - 7.0)
 		add_child(pickup)
 		world_items.append(pickup)
 	elif rng.randf() < 0.12:
 		var ladder := _make_ladder_rig()
-		ladder.position = Vector3(LANES[safe_lanes[rng.randi_range(0, safe_lanes.size() - 1)]], 0, z - 8.0)
+		ladder.position = Vector3(LANES[coin_lane], 0, z - 8.0)
 		add_child(ladder)
 		world_items.append(ladder)
+
+func _choose_safe_lane(safe_lanes: Array[int], current_lane: int) -> int:
+	if safe_lanes.is_empty():
+		return clampi(current_lane, 0, 2)
+	var chosen_lane: int = safe_lanes[0]
+	for candidate_lane in safe_lanes:
+		if absi(candidate_lane - current_lane) < absi(chosen_lane - current_lane):
+			chosen_lane = candidate_lane
+	return chosen_lane
+
+func _roll_blocked_lanes() -> Array[int]:
+	var blocked: Array[int] = []
+	var blocked_count := 2 if rng.randf() < 0.28 else 1
+	while blocked.size() < blocked_count:
+		var candidate := rng.randi_range(0, 2)
+		if not blocked.has(candidate):
+			blocked.append(candidate)
+	return blocked
 
 func _make_obstacle(kind: int) -> Node3D:
 	var root := Node3D.new()
@@ -785,7 +896,20 @@ func _make_coin() -> Node3D:
 	mesh.mesh = cylinder
 	mesh.material_override = coin_material
 	mesh.rotation_degrees.x = 90
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mesh)
+	var rim := MeshInstance3D.new()
+	var rim_mesh := TorusMesh.new()
+	rim_mesh.inner_radius = 0.34
+	rim_mesh.outer_radius = 0.43
+	rim_mesh.rings = 32
+	rim_mesh.ring_segments = 12
+	rim.mesh = rim_mesh
+	rim.material_override = _mat(Color(1.0, 0.88, 0.30), 0.92, 0.12)
+	rim.rotation_degrees.x = 90
+	rim.position.z = -0.015
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(rim)
 	var star := Label3D.new()
 	star.text = "★"
 	star.font_size = 92
@@ -896,10 +1020,44 @@ func _make_thruster_particles(parent: Node3D, local_position: Vector3, tint: Col
 	parent.add_child(particles)
 	return particles
 
+func _make_hoverboard_visual() -> Node3D:
+	var root := Node3D.new()
+	var deck := _part(root, Vector3(0, 0, 0), Vector3(0.82, 0.10, 1.48), Color(0.08, 0.72, 0.95), false)
+	deck.material_override = _mat(Color(0.08, 0.72, 0.95), 0.48, 0.24)
+	var nose := _part(root, Vector3(0, 0.015, -0.62), Vector3(0.62, 0.08, 0.22), Color(1.0, 0.48, 0.08), false)
+	nose.material_override = _mat(Color(1.0, 0.48, 0.08), 0.28, 0.28)
+	for x in [-0.29, 0.29]:
+		var wheel := MeshInstance3D.new()
+		var wheel_mesh := CylinderMesh.new()
+		wheel_mesh.top_radius = 0.105
+		wheel_mesh.bottom_radius = 0.105
+		wheel_mesh.height = 0.11
+		wheel.mesh = wheel_mesh
+		wheel.position = Vector3(x, -0.09, 0.35)
+		wheel.rotation_degrees.z = 90
+		wheel.material_override = _mat(Color(0.035, 0.045, 0.06), 0.05, 0.78)
+		root.add_child(wheel)
+	return root
+
 func _make_pickup(kind: String) -> Node3D:
 	var root := Node3D.new()
 	root.set_meta("pickup", kind)
-	if kind == "magnet":
+	if kind == "board":
+		var deck := _part(root, Vector3(0, 0, 0), Vector3(0.62, 0.12, 1.05), Color(0.05, 0.72, 0.96), false)
+		deck.material_override = _mat(Color(0.05, 0.72, 0.96), 0.5, 0.22)
+		_part(root, Vector3(0, 0.09, -0.30), Vector3(0.42, 0.035, 0.22), Color(1.0, 0.52, 0.08), false)
+		for x in [-0.24, 0.24]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.09
+			wheel_mesh.bottom_radius = 0.09
+			wheel_mesh.height = 0.10
+			wheel.mesh = wheel_mesh
+			wheel.position = Vector3(x, -0.10, 0.25)
+			wheel.rotation_degrees.z = 90
+			wheel.material_override = _mat(Color(0.04, 0.05, 0.07), 0.02, 0.8)
+			root.add_child(wheel)
+	elif kind == "magnet":
 		var ring := MeshInstance3D.new()
 		var torus := TorusMesh.new()
 		torus.inner_radius = 0.20
@@ -933,6 +1091,10 @@ func _process(delta: float) -> void:
 		return
 	if game_over:
 		return
+	if fps_label != null:
+		var fps := Engine.get_frames_per_second()
+		fps_label.text = "FPS %d" % fps
+		fps_label.modulate = Color(0.55, 1.0, 0.62) if fps >= 55 else (Color(1.0, 0.78, 0.28) if fps >= 40 else Color(1.0, 0.38, 0.32))
 	run_time += delta
 	_advance_track(delta)
 	score_fraction += delta * 12.0
@@ -947,7 +1109,10 @@ func _process(delta: float) -> void:
 		_spawn_pattern(-88.0)
 	for item in world_items.duplicate():
 		item.position.z += current_speed * delta
-		item.rotate_y(delta * 1.8)
+		# Only collectibles animate in place. Rotating the whole obstacle/ladder root
+		# caused access ladders and their platforms to spin as they approached.
+		if item.has_meta("coin") or item.has_meta("pickup"):
+			item.rotate_y(delta * 1.8)
 		if item.position.z > 9.0:
 			world_items.erase(item)
 			item.queue_free()
@@ -961,7 +1126,12 @@ func _process(delta: float) -> void:
 				item.queue_free()
 			elif item.has_meta("pickup"):
 				var type: String = item.get_meta("pickup")
-				if type == "jet":
+				if type == "board":
+					board_time = 12.0
+					board_visual.visible = true
+					_spawn_pickup_burst(item.global_position, Color(0.05, 0.78, 1.0))
+					_play_pickup_sound("board")
+				elif type == "jet":
 					jet_time = 6.0
 					_play_character_clip(player_animator, "JetpackFlight")
 					_spawn_pickup_burst(item.global_position, Color(1.0, 0.38, 0.06))
@@ -984,7 +1154,15 @@ func _process(delta: float) -> void:
 				var failed_jump := required_action == "jump" and vertical < 0.95
 				var failed_slide := required_action == "slide" and slide_time <= 0.0
 				if failed_jump or failed_slide:
-					_finish_run()
+					if board_time > 0.0:
+						board_time = 0.0
+						board_visual.visible = false
+						_spawn_pickup_burst(player.global_position, Color(0.05, 0.78, 1.0))
+						_play_pickup_sound("board")
+						world_items.erase(item)
+						item.queue_free()
+					else:
+						_finish_run()
 	if magnet_time > 0.0:
 		magnet_time = maxf(0.0, magnet_time - delta)
 		for item in world_items:
@@ -992,6 +1170,18 @@ func _process(delta: float) -> void:
 				item.position.x = lerpf(item.position.x, player.position.x, delta * 2.2)
 	if jet_time > 0.0:
 		jet_time = maxf(0.0, jet_time - delta)
+	if board_time > 0.0:
+		board_time = maxf(0.0, board_time - delta)
+		board_visual.visible = board_time > 0.0
+	if board_visual != null:
+		if board_time > 0.0:
+			# Subtle hover suspension and responsive banking sell the ride
+			# without changing the runner's collision capsule or lane position.
+			board_visual.position.y = -0.13 + sin(run_time * 9.0) * 0.045
+			board_visual.rotation.z = sin(run_time * 5.0) * 0.055
+		else:
+			board_visual.position.y = -0.13
+			board_visual.rotation = Vector3.ZERO
 	if jet_trail != null:
 		jet_trail.emitting = jet_time > 0.0
 	if magnet_field != null:
@@ -1051,6 +1241,8 @@ func _update_hud() -> void:
 			active_powerups.append("РАНЕЦ  %.1fс" % jet_time)
 		if magnet_time > 0.0:
 			active_powerups.append("МАГНИТ  %.1fс" % magnet_time)
+		if board_time > 0.0:
+			active_powerups.append("ХОВЕРБОРД  %.1fс" % board_time)
 		if ladder_time > 0.0:
 			active_powerups.append("ПОДЪЁМ  %.1fс" % ladder_time)
 		hud_power_label.text = "\n".join(active_powerups)
@@ -1095,7 +1287,7 @@ func _input(event: InputEvent) -> void:
 			_swipe_consumed = false
 	elif event is InputEventScreenDrag and _touch_tracking:
 		var drag_delta: Vector2 = event.position - _touch_start
-		if drag_delta.length() >= 48.0 and not _swipe_consumed:
+		if not _swipe_consumed and _is_swipe_action_ready(drag_delta):
 			_process_swipe(drag_delta)
 			_swipe_consumed = true
 	elif event is InputEventKey and event.pressed:
@@ -1107,6 +1299,13 @@ func _input(event: InputEvent) -> void:
 var _touch_start := Vector2.ZERO
 var _touch_tracking := false
 var _swipe_consumed := false
+
+func _is_swipe_action_ready(delta: Vector2) -> bool:
+	# Use the threshold for the dominant axis. A short vertical drag must not
+	# be consumed as a swipe before it reaches the jump/slide threshold.
+	if absf(delta.x) > absf(delta.y):
+		return absf(delta.x) >= 48.0
+	return absf(delta.y) >= 65.0
 
 func _process_swipe(delta: Vector2) -> void:
 	if absf(delta.x) > absf(delta.y) and absf(delta.x) >= 48.0:
@@ -1136,6 +1335,7 @@ func _physics_process(delta: float) -> void:
 			vertical = 0.0
 			jump_velocity = 0.0
 			if was_airborne:
+				animation_lock_time = 0.28
 				_play_character_clip(player_animator, "Landing")
 	player.position.y = vertical
 	if slide_time > 0.0:
@@ -1144,11 +1344,18 @@ func _physics_process(delta: float) -> void:
 	else:
 		player.scale.y = 1.0
 
+	# Return to the looping run cycle after transient actions finish.
+	if animation_lock_time > 0.0:
+		animation_lock_time = maxf(0.0, animation_lock_time - delta)
+	elif vertical <= 0.05 and slide_time <= 0.0 and jet_time <= 0.0 and ladder_time <= 0.0:
+		_play_character_clip(player_animator, "Run")
+
 func _change_lane(direction: int) -> void:
 	var previous_lane := lane
 	lane = clampi(lane + direction, 0, 2)
 	if lane != previous_lane:
 		target_x = LANES[lane]
+		animation_lock_time = 0.22
 		_play_character_clip(player_animator, "LaneChange")
 
 func _box(pos: Vector3, size: Vector3, color: Color, metallic: float = 0.15) -> MeshInstance3D:
@@ -1158,6 +1365,7 @@ func _box(pos: Vector3, size: Vector3, color: Color, metallic: float = 0.15) -> 
 	mesh.mesh = box
 	mesh.position = pos
 	mesh.material_override = _mat(color, metallic)
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mesh
 
 func _part(parent: Node3D, pos: Vector3, size: Vector3, color: Color, sphere: bool = false) -> MeshInstance3D:
@@ -1173,6 +1381,9 @@ func _part(parent: Node3D, pos: Vector3, size: Vector3, color: Color, sphere: bo
 		mesh.mesh = box
 	mesh.position = pos
 	mesh.material_override = _mat(color)
+	# The procedural yard contains many small static pieces. Their individual
+	# shadow maps are expensive on mobile and add little at runner camera distance.
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mesh)
 	return mesh
 

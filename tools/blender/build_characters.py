@@ -11,11 +11,25 @@ def clear():
         pass
 
 def mat(name, color, metallic=0.0, rough=0.55):
-    m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
-    p=m.node_tree.nodes.get("Principled BSDF")
+    m=bpy.data.materials.new(name)
+    m.diffuse_color=(*color,1)
+    m.use_nodes=True
+    nodes=m.node_tree.nodes
+    links=m.node_tree.links
+    p=nodes.get("Principled BSDF")
     p.inputs["Base Color"].default_value=(*color,1)
     p.inputs["Metallic"].default_value=metallic
     p.inputs["Roughness"].default_value=rough
+    # Subtle surface grain keeps cloth and skin from reading as flat plastic.
+    noise=nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value=155.0
+    noise.inputs["Detail"].default_value=2.0
+    noise.inputs["Roughness"].default_value=0.72
+    bump=nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value=0.075
+    bump.inputs["Distance"].default_value=0.012
+    links.new(noise.outputs["Fac"],bump.inputs["Height"])
+    links.new(bump.outputs["Normal"],p.inputs["Normal"])
     return m
 
 SKIN=mat("Skin | warm natural", (0.62,0.36,0.24),0,0.48)
@@ -27,15 +41,50 @@ SHOE=mat("Sneakers | rubber and textile", (0.08,0.1,0.13),0.05,0.7)
 HAIR=mat("Hair | dark brown", (0.09,0.045,0.025),0,0.85)
 YELLOW=mat("Safety yellow", (0.95,0.68,0.04),0.15,0.4)
 DARK=mat("Workwear navy", (0.035,0.065,0.09),0,0.8)
+EYE_WHITE=mat("Eyes | ivory white", (0.94,0.91,0.84),0,0.28)
+IRIS=mat("Eyes | hazel iris", (0.24,0.12,0.055),0,0.32)
+PUPIL=mat("Eyes | deep pupil", (0.012,0.009,0.008),0,0.2)
+BROW=mat("Brows | dark", (0.075,0.038,0.022),0,0.8)
+MOUTH=mat("Mouth | natural shadow", (0.22,0.075,0.055),0,0.65)
 
-def uv(name, loc, scale, material, bone, groups, segments=24, rings=16):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=rings, location=loc)
-    o=bpy.context.object; o.name=name; o.scale=scale
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    o.data.materials.append(material)
-    for p in o.data.polygons: p.use_smooth=True
-    vg=o.vertex_groups.new(name=bone); vg.add(list(range(len(o.data.vertices))),1.0,'REPLACE')
-    mod=o.modifiers.new("Smooth subdivision","SUBSURF"); mod.levels=1; mod.render_levels=1
+def uv(name, loc, scale, material, bone, groups, segments=32, rings=20):
+    # Custom superellipsoid volume: softly squared anatomy, not primitive spheres
+    # or beveled cubes. The exponent shapes shoulders, jaw, palms and shoes.
+    exponent=0.78
+    vertices=[]
+    faces=[]
+    def signed_power(value, power):
+        return math.copysign(abs(value)**power,value)
+    for ring in range(rings+1):
+        latitude=-math.pi*0.5+math.pi*ring/rings
+        cl=math.cos(latitude)
+        sl=math.sin(latitude)
+        for segment in range(segments):
+            longitude=2.0*math.pi*segment/segments
+            x=signed_power(cl*math.cos(longitude),exponent)*scale[0]
+            y=signed_power(cl*math.sin(longitude),exponent)*scale[1]
+            z=signed_power(sl,exponent)*scale[2]
+            vertices.append((x+loc[0],y+loc[1],z+loc[2]))
+    for ring in range(rings):
+        for segment in range(segments):
+            a=ring*segments+segment
+            b=ring*segments+(segment+1)%segments
+            c=(ring+1)*segments+(segment+1)%segments
+            d=(ring+1)*segments+segment
+            faces.append((a,b,c,d))
+    mesh=bpy.data.meshes.new(name+" anatomical mesh")
+    mesh.from_pydata(vertices,[],faces)
+    mesh.materials.append(material)
+    mesh.update()
+    o=bpy.data.objects.new(name,mesh)
+    bpy.context.collection.objects.link(o)
+    for polygon in mesh.polygons:
+        polygon.use_smooth=True
+    vg=o.vertex_groups.new(name=bone)
+    vg.add(list(range(len(o.data.vertices))),1.0,'REPLACE')
+    smooth=o.modifiers.new("Anatomical surface smoothing","SUBSURF")
+    smooth.levels=1
+    smooth.render_levels=1
     return o
 
 def capsule(name, a, b, radius, material, bone, groups, width=None):
@@ -96,8 +145,58 @@ def make_rig(name, chaser=False):
         mod=o.modifiers.new("Deform | "+name,"ARMATURE"); mod.object=arm
         return o
 
+    def tailored_torso(n, rings, material, bone):
+        # Continuous tapered garment mesh: waist, ribcage and shoulder silhouette.
+        vertices=[]
+        faces=[]
+        segments=32
+        for z, radius_x, radius_y, center_y in rings:
+            for index in range(segments):
+                angle=2.0*math.pi*index/segments
+                vertices.append((radius_x*math.cos(angle), center_y+radius_y*math.sin(angle), z))
+        for ring_index in range(len(rings)-1):
+            for index in range(segments):
+                a=ring_index*segments+index
+                b=ring_index*segments+(index+1)%segments
+                c=(ring_index+1)*segments+(index+1)%segments
+                d=(ring_index+1)*segments+index
+                faces.append((a,b,c,d))
+        faces.append(tuple(reversed(range(segments))))
+        faces.append(tuple((len(rings)-1)*segments+i for i in range(segments)))
+        mesh=bpy.data.meshes.new(n+" tailored mesh")
+        mesh.from_pydata(vertices,[],faces)
+        mesh.materials.append(material)
+        mesh.update()
+        obj=bpy.data.objects.new(n,mesh)
+        bpy.context.collection.objects.link(obj)
+        for polygon in mesh.polygons:
+            polygon.use_smooth=True
+        group=obj.vertex_groups.new(name=bone)
+        group.add(list(range(len(vertices))),1.0,'REPLACE')
+        obj.parent=arm
+        obj.matrix_parent_inverse=arm.matrix_world.inverted()
+        deform=obj.modifiers.new("Deform | "+name,"ARMATURE")
+        deform.object=arm
+        smooth=obj.modifiers.new("Tailored silhouette","SUBSURF")
+        smooth.levels=2
+        smooth.render_levels=2
+        return obj
+
+    def face_features(label, center_z=2.15):
+        # Forward-facing facial landmarks, individually modeled and rigged to the head.
+        for side in (-1,1):
+            part(label+" ear", (side*0.235,-0.005,center_z+0.005), (0.052,0.075,0.085), SKIN, "head")
+            part(label+" eye socket", (side*0.091,-0.194,center_z+0.055), (0.060,0.026,0.048), BROW, "head")
+            part(label+" eye white", (side*0.091,-0.215,center_z+0.055), (0.046,0.018,0.031), EYE_WHITE, "head")
+            part(label+" iris", (side*0.087,-0.231,center_z+0.054), (0.022,0.010,0.024), IRIS, "head")
+            part(label+" pupil", (side*0.086,-0.239,center_z+0.054), (0.010,0.006,0.014), PUPIL, "head")
+            part(label+" eyebrow", (side*0.091,-0.211,center_z+0.112), (0.065,0.018,0.016), BROW, "head")
+        part(label+" nose bridge", (0,-0.211,center_z+0.005), (0.035,0.038,0.075), SKIN, "head")
+        part(label+" nose tip", (0,-0.245,center_z-0.022), (0.043,0.035,0.030), SKIN, "head")
+        part(label+" mouth", (0,-0.218,center_z-0.105), (0.062,0.016,0.014), MOUTH, "head")
+
     if not chaser:
-        part("Hoodie torso",(0,0,1.48),(0.43,0.27,0.55),HOOD,"chest")
+        tailored_torso("Hoodie torso",[(1.02,0.27,0.20,0.0),(1.15,0.36,0.24,0.0),(1.42,0.39,0.25,0.0),(1.68,0.43,0.26,0.0),(1.88,0.35,0.23,0.0),(1.98,0.25,0.19,0.0)],HOOD,"chest")
         part("Hood volume",(0,0.12,1.84),(0.32,0.28,0.28),HOOD,"chest")
         part("Hood opening",(0,-0.245,1.66),(0.22,0.035,0.22),DARK,"chest")
         part("Vest back panel",(0,0.286,1.52),(0.39,0.045,0.43),VEST,"chest")
@@ -114,6 +213,7 @@ def make_rig(name, chaser=False):
             limb("Hood drawstring",(x,-0.29,1.68),(x,-0.30,1.48),0.012,STRIPE,"chest",0.012)
         text_obj("ПТТ",(0,0.338,1.53),0.23,STRIPE)
         part("Head",(0,0,2.15),(0.235,0.22,0.29),SKIN,"head")
+        face_features("Grisha face",2.15)
         part("Hair cap",(0,0.025,2.34),(0.24,0.22,0.12),HAIR,"head")
         for i in range(7):
             x=-0.18+i*0.06
@@ -121,7 +221,16 @@ def make_rig(name, chaser=False):
         for side in (-1,1):
             limb("Hoodie sleeve",(side*0.34,0,1.67),(side*0.49,-0.01,1.35),0.15,HOOD,"upper_arm.L" if side<0 else "upper_arm.R")
             limb("Forearm",(side*0.49,-0.01,1.35),(side*0.50,-0.04,1.08),0.12,HOOD,"lower_arm.L" if side<0 else "lower_arm.R")
-            part("Hand",(side*0.50,-0.04,1.04),(0.105,0.09,0.12),SKIN,"lower_arm.L" if side<0 else "lower_arm.R")
+            hand_bone = "lower_arm.L" if side<0 else "lower_arm.R"
+            part("Hand",(side*0.50,-0.04,1.04),(0.105,0.09,0.12),SKIN,hand_bone)
+            # Individual fingers and thumb improve the silhouette at gameplay camera distance.
+            for finger_index in range(4):
+                finger_x = side*(0.43 + finger_index*0.045)
+                finger_length = 0.075 - abs(1.5-finger_index)*0.008
+                part("Finger",(finger_x,-0.105,1.00-finger_length*0.45),(0.022,0.026,finger_length*0.58),SKIN,hand_bone)
+                part("Finger tip",(finger_x,-0.106,0.995-finger_length),(0.020,0.024,0.022),SKIN,hand_bone)
+            part("Thumb",(side*0.39,-0.075,1.045),(0.032,0.035,0.065),SKIN,hand_bone)
+            part("Thumb tip",(side*0.375,-0.09,1.005),(0.026,0.028,0.028),SKIN,hand_bone)
             limb("Track pants",(side*0.17,0,0.91),(side*0.18,0,0.52),0.16,PANTS,"thigh.L" if side<0 else "thigh.R",0.13)
             limb("Lower pants",(side*0.18,0,0.52),(side*0.18,-0.01,0.16),0.12,PANTS,"shin.L" if side<0 else "shin.R",0.105)
             part("Sneaker",(side*0.18,-0.10,0.10),(0.16,0.27,0.105),SHOE,"shin.L" if side<0 else "shin.R")
@@ -130,7 +239,7 @@ def make_rig(name, chaser=False):
                 part("Sneaker lace",(side*0.18,-0.305,0.12+lace*0.035),(0.10,0.012,0.012),STRIPE,"shin.L" if side<0 else "shin.R")
             part("White side stripe",(side*0.302,0.0,0.67),(0.018,0.025,0.24),STRIPE,"thigh.L" if side<0 else "thigh.R")
     else:
-        part("Work jacket",(0,0,1.48),(0.49,0.29,0.58),DARK,"chest")
+        tailored_torso("Work jacket",[(1.00,0.30,0.22,0.0),(1.15,0.41,0.27,0.0),(1.42,0.45,0.28,0.0),(1.70,0.49,0.29,0.0),(1.90,0.38,0.25,0.0),(2.00,0.27,0.20,0.0)],DARK,"chest")
         part("Reflective belt",(0,0.0,1.12),(0.49,0.30,0.095),YELLOW,"spine")
         part("Back reflective yoke",(0,0.292,1.83),(0.39,0.035,0.075),YELLOW,"chest")
         for side in (-1,1):
@@ -138,11 +247,18 @@ def make_rig(name, chaser=False):
             part("Work jacket pocket",(side*0.27,-0.292,1.42),(0.15,0.035,0.15),DARK,"chest")
         part("Jacket seam",(0,0.305,1.24),(0.36,0.018,0.022),YELLOW,"chest")
         part("Bald head",(0,0,2.16),(0.25,0.23,0.30),SKIN,"head")
+        face_features("Pursuer face",2.16)
         text_obj("УТЗ Груздев",(0,0.30,1.52),0.16,STRIPE)
         for side in (-1,1):
             limb("Work sleeve",(side*0.37,0,1.68),(side*0.51,0,1.32),0.17,DARK,"upper_arm.L" if side<0 else "upper_arm.R")
             limb("Forearm",(side*0.51,0,1.32),(side*0.53,-0.02,1.06),0.13,DARK,"lower_arm.L" if side<0 else "lower_arm.R")
-            part("Hand",(side*0.53,-0.02,1.04),(0.11,0.10,0.12),SKIN,"lower_arm.L" if side<0 else "lower_arm.R")
+            hand_bone = "lower_arm.L" if side<0 else "lower_arm.R"
+            part("Hand",(side*0.53,-0.02,1.04),(0.11,0.10,0.12),SKIN,hand_bone)
+            for finger_index in range(4):
+                finger_x = side*(0.455 + finger_index*0.048)
+                part("Work glove finger",(finger_x,-0.085,0.99),(0.024,0.032,0.075),DARK,hand_bone)
+                part("Glove fingertip",(finger_x,-0.088,0.945),(0.022,0.030,0.024),DARK,hand_bone)
+            part("Work glove thumb",(side*0.42,-0.055,1.035),(0.035,0.04,0.07),DARK,hand_bone)
             limb("Work trousers",(side*0.19,0,0.92),(side*0.20,0,0.15),0.17,DARK,"thigh.L" if side<0 else "thigh.R",0.13)
             part("Work boot",(side*0.20,-0.1,0.10),(0.17,0.28,0.12),SHOE,"shin.L" if side<0 else "shin.R")
 
@@ -154,44 +270,149 @@ def make_rig(name, chaser=False):
                 vg=obj.vertex_groups.new(name="chest"); vg.add(list(range(len(obj.data.vertices))),1.0,'REPLACE')
                 md=obj.modifiers.new("Deform | "+name,"ARMATURE"); md.object=arm
 
-    # Export a named animation library, not just a single run loop.
+    # Export ten genuinely distinct, pose-authored actions. Each profile is a five-pose
+    # performance across the clip, with separate upper/lower limb, torso and head motion.
     scene=bpy.context.scene
     scene.frame_start=1
-    scene.frame_end=24
+    scene.frame_end=25
     arm.animation_data_create()
-    clip_specs=[
-      ("Run",0.48,0.38,0.0,0.0),
-      ("LaneChange",0.32,0.25,0.32,0.0),
-      ("JumpTakeoff",0.18,0.20,0.0,-0.48),
-      ("Airborne",0.12,0.16,0.0,-0.18),
-      ("Landing",0.22,0.14,0.0,0.34),
-      ("Slide",0.06,0.08,0.0,0.68),
-      ("Stumble",0.42,0.30,0.24,0.25),
-      ("JetpackFlight",0.10,0.16,0.0,-0.62),
-      ("CoinPickup",0.20,0.24,0.0,-0.28),
-      ("GameOverFall",0.34,0.18,0.0,0.82)]
-    for clip_name,leg_amp,arm_amp,lean_amp,body_tilt in clip_specs:
+    frames=(1,7,13,19,25)
+    profiles={
+      "Run": {
+        "spine": [(0.04,0,0)]*5, "chest": [(0.02,0,0)]*5, "head": [(0,0,0)]*5,
+        "upper_arm.L": [(-0.55,0,-0.08),(0.05,0,-0.04),(0.55,0,0.08),(-0.05,0,0.04),(-0.55,0,-0.08)],
+        "upper_arm.R": [(0.55,0,0.08),(-0.05,0,0.04),(-0.55,0,-0.08),(0.05,0,-0.04),(0.55,0,0.08)],
+        "lower_arm.L": [(-0.35,0,0)]*5, "lower_arm.R": [(-0.35,0,0)]*5,
+        "thigh.L": [(0.62,0,0),(-0.05,0,0),(-0.62,0,0),(0.05,0,0),(0.62,0,0)],
+        "thigh.R": [(-0.62,0,0),(0.05,0,0),(0.62,0,0),(-0.05,0,0),(-0.62,0,0)],
+        "shin.L": [(0.1,0,0),(0.65,0,0),(0.08,0,0),(0.0,0,0),(0.1,0,0)],
+        "shin.R": [(0.08,0,0),(0.0,0,0),(0.1,0,0),(0.65,0,0),(0.08,0,0)]},
+      "LaneChange": {
+        "spine":[(0,0,-0.12),(0,0,-0.48),(0,0,-0.22),(0,0,0.08),(0,0,0)],
+        "chest":[(0,0,-0.08),(0,0,-0.24),(0,0,-0.10),(0,0,0.04),(0,0,0)],
+        "head":[(0,0,0.06),(0,0,0.20),(0,0,0.08),(0,0,-0.04),(0,0,0)],
+        "upper_arm.L":[(-0.25,0,-0.2),(-0.85,0,-0.35),(-0.55,0,-0.18),(-0.2,0,0),(0,0,0)],
+        "upper_arm.R":[(0.25,0,0.2),(0.7,0,0.35),(0.4,0,0.18),(0.1,0,0),(0,0,0)],
+        "lower_arm.L":[(-0.2,0,0),(-0.55,0,0),(-0.25,0,0),(0,0,0),(0,0,0)],
+        "lower_arm.R":[(-0.1,0,0),(-0.45,0,0),(-0.2,0,0),(0,0,0),(0,0,0)],
+        "thigh.L":[(0,0,0),(0.25,0,-0.12),(0.12,0,0),(0,0,0),(0,0,0)],
+        "thigh.R":[(0,0,0),(-0.18,0,0.12),(-0.08,0,0),(0,0,0),(0,0,0)]},
+      "JumpTakeoff": {
+        "spine":[(0.28,0,0),(0.08,0,0),(-0.25,0,0),(-0.18,0,0),(0,0,0)],
+        "chest":[(0.12,0,0),(0.04,0,0),(-0.16,0,0),(-0.10,0,0),(0,0,0)],
+        "head":[(-0.08,0,0),(0,0,0),(0.12,0,0),(0.08,0,0),(0,0,0)],
+        "upper_arm.L":[(-0.25,0,-0.1),(-0.65,0,-0.12),(-1.25,0,-0.12),(-1.15,0,-0.08),(-0.35,0,0)],
+        "upper_arm.R":[(-0.25,0,0.1),(-0.65,0,0.12),(-1.25,0,0.12),(-1.15,0,0.08),(-0.35,0,0)],
+        "lower_arm.L":[(-0.15,0,0),(-0.25,0,0),(-0.35,0,0),(-0.25,0,0),(0,0,0)],
+        "lower_arm.R":[(-0.15,0,0),(-0.25,0,0),(-0.35,0,0),(-0.25,0,0),(0,0,0)],
+        "thigh.L":[(0.72,0,0),(0.25,0,0),(-0.25,0,0),(-0.15,0,0),(0,0,0)],
+        "thigh.R":[(0.72,0,0),(0.25,0,0),(-0.25,0,0),(-0.15,0,0),(0,0,0)],
+        "shin.L":[(0.45,0,0),(0.15,0,0),(0.05,0,0),(0.08,0,0),(0,0,0)],
+        "shin.R":[(0.45,0,0),(0.15,0,0),(0.05,0,0),(0.08,0,0),(0,0,0)]},
+      "Airborne": {
+        "spine":[(-0.12,0,0),(-0.18,0,0),(-0.12,0,0),(-0.05,0,0),(-0.12,0,0)],
+        "chest":[(-0.08,0,0),(-0.12,0,0),(-0.08,0,0),(0,0,0),(-0.08,0,0)],
+        "head":[(0.08,0,0),(0.08,0,0),(0.04,0,0),(0,0,0),(0.08,0,0)],
+        "upper_arm.L":[(-1.15,0,-0.18),(-1.05,0,-0.24),(-0.95,0,-0.18),(-1.0,0,-0.1),(-1.15,0,-0.18)],
+        "upper_arm.R":[(-1.15,0,0.18),(-1.05,0,0.24),(-0.95,0,0.18),(-1.0,0,0.1),(-1.15,0,0.18)],
+        "lower_arm.L":[(-0.25,0,0)]*5,"lower_arm.R":[(-0.25,0,0)]*5,
+        "thigh.L":[(-0.38,0,0),(-0.48,0,0),(-0.38,0,0),(-0.28,0,0),(-0.38,0,0)],
+        "thigh.R":[(-0.38,0,0),(-0.48,0,0),(-0.38,0,0),(-0.28,0,0),(-0.38,0,0)],
+        "shin.L":[(0.55,0,0),(0.62,0,0),(0.55,0,0),(0.48,0,0),(0.55,0,0)],
+        "shin.R":[(0.55,0,0),(0.62,0,0),(0.55,0,0),(0.48,0,0),(0.55,0,0)]},
+      "Landing": {
+        "spine":[(0,0,0),(0.25,0,0),(0.55,0,0),(0.30,0,0),(0.05,0,0)],
+        "chest":[(0,0,0),(0.15,0,0),(0.30,0,0),(0.16,0,0),(0,0,0)],
+        "head":[(0,0,0),(-0.12,0,0),(-0.18,0,0),(-0.08,0,0),(0,0,0)],
+        "upper_arm.L":[(-0.75,0,-0.25),(-0.95,0,-0.35),(-0.55,0,-0.25),(-0.25,0,-0.1),(0,0,0)],
+        "upper_arm.R":[(-0.75,0,0.25),(-0.95,0,0.35),(-0.55,0,0.25),(-0.25,0,0.1),(0,0,0)],
+        "lower_arm.L":[(-0.2,0,0),(-0.45,0,0),(-0.25,0,0),(0,0,0),(0,0,0)],
+        "lower_arm.R":[(-0.2,0,0),(-0.45,0,0),(-0.25,0,0),(0,0,0),(0,0,0)],
+        "thigh.L":[(0.15,0,0),(0.65,0,0),(0.95,0,0),(0.45,0,0),(0,0,0)],
+        "thigh.R":[(0.15,0,0),(0.65,0,0),(0.95,0,0),(0.45,0,0),(0,0,0)],
+        "shin.L":[(0,0,0),(0.35,0,0),(0.75,0,0),(0.35,0,0),(0,0,0)],
+        "shin.R":[(0,0,0),(0.35,0,0),(0.75,0,0),(0.35,0,0),(0,0,0)]},
+      "Slide": {
+        "spine":[(0.75,0,0),(0.92,0,0),(0.98,0,0),(0.88,0,0),(0.72,0,0)],
+        "chest":[(0.28,0,0),(0.32,0,0),(0.30,0,0),(0.25,0,0),(0.20,0,0)],
+        "head":[(-0.22,0,0),(-0.25,0,0),(-0.22,0,0),(-0.18,0,0),(-0.16,0,0)],
+        "upper_arm.L":[(0.65,0,-0.12),(0.75,0,-0.12),(0.72,0,-0.12),(0.62,0,-0.12),(0.55,0,-0.12)],
+        "upper_arm.R":[(0.65,0,0.12),(0.75,0,0.12),(0.72,0,0.12),(0.62,0,0.12),(0.55,0,0.12)],
+        "lower_arm.L":[(-0.35,0,0)]*5,"lower_arm.R":[(-0.35,0,0)]*5,
+        "thigh.L":[(0.55,0,0),(0.70,0,0),(0.72,0,0),(0.65,0,0),(0.5,0,0)],
+        "thigh.R":[(0.55,0,0),(0.70,0,0),(0.72,0,0),(0.65,0,0),(0.5,0,0)],
+        "shin.L":[(-0.25,0,0),(-0.35,0,0),(-0.32,0,0),(-0.25,0,0),(-0.18,0,0)],
+        "shin.R":[(-0.25,0,0),(-0.35,0,0),(-0.32,0,0),(-0.25,0,0),(-0.18,0,0)]},
+      "Stumble": {
+        "spine":[(0,0,0),(0.22,0,-0.22),(0.42,0,-0.32),(0.18,0,0.18),(0,0,0)],
+        "chest":[(0,0,0),(0.16,0,-0.15),(0.25,0,-0.18),(0.08,0,0.1),(0,0,0)],
+        "head":[(0,0,0),(-0.15,0,0.18),(-0.25,0,0.28),(0.12,0,-0.18),(0,0,0)],
+        "upper_arm.L":[(-0.3,0,-0.1),(-1.15,0,-0.65),(0.65,0,-0.75),(-0.85,0,-0.4),(-0.2,0,0)],
+        "upper_arm.R":[(-0.3,0,0.1),(0.55,0,0.65),(-1.1,0,0.75),(0.72,0,0.4),(-0.2,0,0)],
+        "lower_arm.L":[(-0.1,0,0),(-0.8,0,0.15),(-0.2,0,0),(0.25,0,0),(0,0,0)],
+        "lower_arm.R":[(-0.1,0,0),(0.2,0,0),(0.85,0,0),(0.2,0,0),(0,0,0)],
+        "thigh.L":[(0,0,0),(0.55,0,-0.18),(-0.45,0,0.18),(0.25,0,0),(0,0,0)],
+        "thigh.R":[(0,0,0),(-0.42,0,0.18),(0.52,0,-0.18),(-0.2,0,0),(0,0,0)],
+        "shin.L":[(0,0,0),(0.45,0,0),(0.7,0,0),(0.1,0,0),(0,0,0)],
+        "shin.R":[(0,0,0),(0.1,0,0),(0.55,0,0),(0.65,0,0),(0,0,0)]},
+      "JetpackFlight": {
+        "spine":[(-0.30,0,0),(-0.34,0,0),(-0.30,0,0),(-0.26,0,0),(-0.30,0,0)],
+        "chest":[(-0.18,0,0),(-0.20,0,0),(-0.18,0,0),(-0.15,0,0),(-0.18,0,0)],
+        "head":[(0.10,0,0),(0.10,0,0),(0.08,0,0),(0.08,0,0),(0.10,0,0)],
+        "upper_arm.L":[(-1.45,0,-0.28),(-1.50,0,-0.32),(-1.40,0,-0.28),(-1.45,0,-0.24),(-1.45,0,-0.28)],
+        "upper_arm.R":[(-1.45,0,0.28),(-1.50,0,0.32),(-1.40,0,0.28),(-1.45,0,0.24),(-1.45,0,0.28)],
+        "lower_arm.L":[(-0.2,0,0)]*5,"lower_arm.R":[(-0.2,0,0)]*5,
+        "thigh.L":[(-0.48,0,0),(-0.52,0,0),(-0.48,0,0),(-0.44,0,0),(-0.48,0,0)],
+        "thigh.R":[(-0.48,0,0),(-0.52,0,0),(-0.48,0,0),(-0.44,0,0),(-0.48,0,0)],
+        "shin.L":[(0.58,0,0),(0.62,0,0),(0.58,0,0),(0.55,0,0),(0.58,0,0)],
+        "shin.R":[(0.58,0,0),(0.62,0,0),(0.58,0,0),(0.55,0,0),(0.58,0,0)]},
+      "CoinPickup": {
+        "spine":[(0.05,0,0),(0.35,0,0),(0.55,0,0),(0.28,0,0),(0.05,0,0)],
+        "chest":[(0,0,0),(0.15,0,0),(0.25,0,0),(0.10,0,0),(0,0,0)],
+        "head":[(0,0,0),(0.22,0,0),(0.30,0,0),(0.15,0,0),(0,0,0)],
+        "upper_arm.L":[(-0.15,0,-0.15),(-0.65,0,-0.28),(-1.10,0,-0.35),(-0.55,0,-0.22),(-0.15,0,-0.15)],
+        "upper_arm.R":[(-0.15,0,0.15),(-0.35,0,0.25),(-0.65,0,0.35),(-0.30,0,0.20),(-0.15,0,0.15)],
+        "lower_arm.L":[(-0.1,0,0),(-0.35,0,0),(-0.55,0,0),(-0.25,0,0),(-0.1,0,0)],
+        "lower_arm.R":[(-0.1,0,0),(-0.25,0,0),(-0.35,0,0),(-0.2,0,0),(-0.1,0,0)],
+        "thigh.L":[(0,0,0),(0.10,0,0),(0.18,0,0),(0.08,0,0),(0,0,0)],
+        "thigh.R":[(0,0,0),(-0.08,0,0),(-0.12,0,0),(-0.05,0,0),(0,0,0)]},
+      "Chase": {
+        "spine":[(0.18,0,0),(0.24,0,0),(0.18,0,0),(0.12,0,0),(0.18,0,0)],
+        "chest":[(0.10,0,0),(0.14,0,0),(0.10,0,0),(0.06,0,0),(0.10,0,0)],
+        "head":[(-0.06,0,0),(-0.08,0,0),(-0.06,0,0),(-0.04,0,0),(-0.06,0,0)],
+        "upper_arm.L":[(-0.82,0,-0.12),(-0.28,0,-0.08),(0.82,0,0.12),(0.28,0,0.08),(-0.82,0,-0.12)],
+        "upper_arm.R":[(0.82,0,0.12),(0.28,0,0.08),(-0.82,0,-0.12),(-0.28,0,-0.08),(0.82,0,0.12)],
+        "lower_arm.L":[(-0.48,0,0),(-0.28,0,0),(-0.48,0,0),(-0.28,0,0),(-0.48,0,0)],
+        "lower_arm.R":[(-0.28,0,0),(-0.48,0,0),(-0.28,0,0),(-0.48,0,0),(-0.28,0,0)],
+        "thigh.L":[(0.68,0,0),(0.12,0,0),(-0.68,0,0),(-0.12,0,0),(0.68,0,0)],
+        "thigh.R":[(-0.68,0,0),(-0.12,0,0),(0.68,0,0),(0.12,0,0),(-0.68,0,0)],
+        "shin.L":[(0.08,0,0),(0.72,0,0),(0.08,0,0),(0.0,0,0),(0.08,0,0)],
+        "shin.R":[(0.08,0,0),(0.0,0,0),(0.08,0,0),(0.72,0,0),(0.08,0,0)]},
+      "GameOverFall": {
+        "spine":[(0,0,0),(0.22,0,0.28),(0.55,0,0.62),(0.92,0,0.85),(1.15,0,1.05)],
+        "chest":[(0,0,0),(0.15,0,0.18),(0.32,0,0.42),(0.55,0,0.58),(0.72,0,0.72)],
+        "head":[(0,0,0),(-0.10,0,0.12),(-0.22,0,0.22),(-0.30,0,0.28),(-0.35,0,0.32)],
+        "upper_arm.L":[(-0.2,0,0),(0.45,0,-0.35),(0.75,0,-0.75),(0.95,0,-1.0),(1.05,0,-1.15)],
+        "upper_arm.R":[(-0.2,0,0),(0.25,0,0.35),(0.65,0,0.75),(0.85,0,1.0),(0.95,0,1.15)],
+        "lower_arm.L":[(0,0,0),(0.35,0,0),(0.55,0,0),(0.72,0,0),(0.85,0,0)],
+        "lower_arm.R":[(0,0,0),(0.25,0,0),(0.45,0,0),(0.62,0,0),(0.75,0,0)],
+        "thigh.L":[(0,0,0),(0.25,0,-0.15),(0.45,0,-0.28),(0.68,0,-0.35),(0.82,0,-0.4)],
+        "thigh.R":[(0,0,0),(-0.18,0,0.15),(-0.35,0,0.28),(-0.55,0,0.35),(-0.7,0,0.4)],
+        "shin.L":[(0,0,0),(0.18,0,0),(0.35,0,0),(0.48,0,0),(0.58,0,0)],
+        "shin.R":[(0,0,0),(-0.12,0,0),(-0.25,0,0),(-0.38,0,0),(-0.48,0,0)]}
+    }
+    for clip_name, pose_data in profiles.items():
         action=bpy.data.actions.new(name=name+"_"+clip_name)
         arm.animation_data.action=action
-        for frame in (1,7,13,19,25):
-            phase=(frame-1)/24.0*math.tau
-            envelope=math.sin(phase)
-            for bn,sign in (("upper_arm.L",-1),("lower_arm.L",-1),("upper_arm.R",1),("lower_arm.R",1)):
-                pose=arm.pose.bones[bn]; pose.rotation_mode='XYZ'
-                pose.rotation_euler.x=sign*arm_amp*envelope
-                pose.rotation_euler.z=sign*lean_amp
+        for bone_name, poses in pose_data.items():
+            pose=arm.pose.bones[bone_name]
+            pose.rotation_mode='XYZ'
+            for frame, euler in zip(frames, poses):
+                pose.rotation_euler=euler
                 pose.keyframe_insert(data_path="rotation_euler",frame=frame,group=clip_name)
-            for bn,sign in (("thigh.L",1),("thigh.R",-1),("shin.L",1),("shin.R",-1)):
-                pose=arm.pose.bones[bn]; pose.rotation_mode='XYZ'
-                pose.rotation_euler.x=sign*leg_amp*envelope+(body_tilt if 'thigh' in bn else body_tilt*0.45)
-                pose.keyframe_insert(data_path="rotation_euler",frame=frame,group=clip_name)
-            spine=arm.pose.bones["spine"]
-            spine.rotation_mode='XYZ'
-            spine.rotation_euler.x=body_tilt*0.35
-            spine.keyframe_insert(data_path="rotation_euler",frame=frame,group=clip_name)
-        for fc in action.fcurves:
-            for kp in fc.keyframe_points:
-                kp.interpolation='BEZIER'
+        # Blender 5.x stores keyframes in layered Action channel bags and
+        # no longer exposes the legacy Action.fcurves collection. Blender's
+        # default keyframe interpolation is BEZIER, so no legacy pass is needed.
         action.use_fake_user=True
     arm.animation_data.action=bpy.data.actions.get(name+"_Run")
     bpy.ops.object.select_all(action='DESELECT'); arm.select_set(True)

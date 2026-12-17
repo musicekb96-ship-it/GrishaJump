@@ -25,18 +25,140 @@ func _run_scene_smoke_test() -> void:
 		return
 	game.call("_start_game")
 	await process_frame
+	_audit_mesh_nodes(game)
+	var board_pickup: Node3D = game.call("_make_pickup", "board")
+	if board_pickup == null or str(board_pickup.get_meta("pickup", "")) != "board" or board_pickup.get_child_count() < 3:
+		push_error("RUNNER_SMOKE_TEST: hoverboard pickup model is incomplete")
+		game.queue_free()
+		quit(1)
+		return
+	var board_visual: Node3D = game.call("_make_hoverboard_visual")
+	if board_visual == null or board_visual.get_child_count() < 3:
+		push_error("RUNNER_SMOKE_TEST: player hoverboard visual is incomplete")
+		game.queue_free()
+		quit(1)
+		return
+	board_pickup.free()
+	board_visual.free()
+	# Safe-lane selection should minimize lane changes for the runner.
+	var safe_test_lanes: Array[int] = [0, 2]
+	if int(game.call("_choose_safe_lane", safe_test_lanes, 2)) != 2:
+		push_error("RUNNER_SMOKE_TEST: safe lane selection ignored the current lane")
+		game.queue_free()
+		quit(1)
+		return
+	if int(game.call("_choose_safe_lane", safe_test_lanes, 1)) != 0:
+		push_error("RUNNER_SMOKE_TEST: safe lane tie-break is not deterministic")
+		game.queue_free()
+		quit(1)
+		return
+	# Every generated wave must leave at least one lane open, and never
+	# duplicate a blocked lane. Exercise both one- and two-lane patterns.
+	for pattern_index in range(100):
+		var blocked_lanes: Array = game.call("_roll_blocked_lanes")
+		if blocked_lanes.size() < 1 or blocked_lanes.size() > 2:
+			push_error("RUNNER_SMOKE_TEST: obstacle pattern blocks an invalid number of lanes")
+			game.queue_free()
+			quit(1)
+			return
+		var unique_lanes: Dictionary = {}
+		for blocked_lane in blocked_lanes:
+			if int(blocked_lane) < 0 or int(blocked_lane) > 2 or unique_lanes.has(int(blocked_lane)):
+				push_error("RUNNER_SMOKE_TEST: obstacle pattern contains an invalid or duplicate lane")
+				game.queue_free()
+				quit(1)
+				return
+			unique_lanes[int(blocked_lane)] = true
+		if 3 - blocked_lanes.size() < 1:
+			push_error("RUNNER_SMOKE_TEST: obstacle pattern has no safe route")
+			game.queue_free()
+			quit(1)
+			return
 	if not bool(game.get("game_started")):
 		push_error("RUNNER_SMOKE_TEST: gameplay did not start")
 		game.queue_free()
 		quit(1)
 		return
-	for frame_index in range(90):
-		await process_frame
-	if game.get("player_animator") == null or game.get("chaser_animator") == null:
+	var player_animator := game.get("player_animator") as AnimationPlayer
+	var chaser_animator := game.get("chaser_animator") as AnimationPlayer
+	if player_animator == null or chaser_animator == null:
 		push_error("RUNNER_SMOKE_TEST: character animation players are missing")
+		game.queue_free()
+		quit(1)
+		return
+	# Assert the startup state before simulated gameplay can legitimately trigger
+	# a collision/game-over animation from the initial obstacle wave.
+	if player_animator.current_animation != "Grisha_Run" or chaser_animator.current_animation != "Pursuer_Run":
+		push_error("RUNNER_SMOKE_TEST: initial run animations are not active")
+		game.queue_free()
+		quit(1)
+		return
+	# Advance each imported locomotion clip beyond one full duration. It must
+	# remain selected and wrap its playback position instead of stopping.
+	for entry in [
+		{"animator": player_animator, "clip": "Grisha_Run"},
+		{"animator": chaser_animator, "clip": "Pursuer_Run"}
+	]:
+		var animator: AnimationPlayer = entry.animator
+		var clip_name: String = entry.clip
+		var run_clip := animator.get_animation(clip_name)
+		if run_clip == null or run_clip.loop_mode != Animation.LOOP_LINEAR:
+			push_error("RUNNER_SMOKE_TEST: %s is not configured for linear looping" % clip_name)
+			game.queue_free()
+			quit(1)
+			return
+		animator.advance(run_clip.length * 1.25)
+		if animator.current_animation != clip_name:
+			push_error("RUNNER_SMOKE_TEST: %s stopped after one animation cycle" % clip_name)
+			game.queue_free()
+			quit(1)
+			return
+	if game.call("_is_swipe_action_ready", Vector2(0.0, -50.0)):
+		push_error("RUNNER_SMOKE_TEST: short vertical swipe was accepted prematurely")
+		game.queue_free()
+		quit(1)
+		return
+	if not game.call("_is_swipe_action_ready", Vector2(0.0, -65.0)):
+		push_error("RUNNER_SMOKE_TEST: jump swipe threshold was rejected")
+		game.queue_free()
+		quit(1)
+		return
+	if not game.call("_is_swipe_action_ready", Vector2(48.0, 0.0)):
+		push_error("RUNNER_SMOKE_TEST: lane-change swipe threshold was rejected")
+		game.queue_free()
+		quit(1)
+		return
+	if game.call("_is_swipe_action_ready", Vector2(49.0, 64.0)):
+		push_error("RUNNER_SMOKE_TEST: diagonal swipe was classified by its shorter axis")
+		game.queue_free()
+		quit(1)
+		return
+	player_animator.play("Grisha_GameOverFall")
+	chaser_animator.play("Pursuer_GameOverFall")
+	game.call("_restart_run")
+	await process_frame
+	if player_animator.current_animation != "Grisha_Run" or chaser_animator.current_animation != "Pursuer_Run":
+		push_error("RUNNER_SMOKE_TEST: restart did not restore running animations")
 		game.queue_free()
 		quit(1)
 		return
 	print("RUNNER_SMOKE_TEST: PASS")
 	game.queue_free()
 	quit(0)
+
+func _audit_mesh_nodes(root_node: Node) -> void:
+	var pending: Array[Node] = [root_node]
+	while not pending.is_empty():
+		var node: Node = pending.pop_back()
+		if node is MeshInstance3D:
+			var mesh_instance := node as MeshInstance3D
+			if mesh_instance.mesh == null:
+				push_error("MESH_AUDIT: MeshInstance3D has null mesh: " + str(mesh_instance.get_path()))
+		elif node is MultiMeshInstance3D:
+			var multi_instance := node as MultiMeshInstance3D
+			if multi_instance.multimesh == null:
+				push_error("MESH_AUDIT: MultiMeshInstance3D has null multimesh: " + str(multi_instance.get_path()))
+			elif multi_instance.multimesh.mesh == null:
+				push_error("MESH_AUDIT: MultiMeshInstance3D has null source mesh: " + str(multi_instance.get_path()))
+		for child in node.get_children():
+			pending.append(child)

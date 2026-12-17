@@ -7,6 +7,12 @@ on:
       - 'godot/**'
       - 'tools/blender/**'
       - '.github/workflows/godot-android-apk.yml'
+  pull_request:
+    branches: [ 'godot-3d-prototype' ]
+    paths:
+      - 'godot/**'
+      - 'tools/blender/**'
+      - '.github/workflows/godot-android-apk.yml'
   workflow_dispatch:
 
 permissions:
@@ -15,6 +21,7 @@ permissions:
 jobs:
   export-android:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -86,10 +93,20 @@ jobs:
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --quit
 
       - name: Verify imported character animation libraries
+        timeout-minutes: 3
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --path godot --script res://scripts/asset_smoke_test.gd
 
+      - name: Install software OpenGL test display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+
       - name: Run gameplay scene smoke test
-        run: ./Godot_v4.3-stable_linux.x86_64 --headless --path godot --script res://scripts/runner_smoke_test.gd
+        timeout-minutes: 3
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          xvfb-run -a ./Godot_v4.3-stable_linux.x86_64 --path godot --rendering-method gl_compatibility --display-driver x11 --script res://scripts/runner_smoke_test.gd
 
       - name: Export Android APK
         env:
