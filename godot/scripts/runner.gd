@@ -240,12 +240,14 @@ func _add_container(x: float, z: float, scale_factor: float, paint: Color, paren
 	var width := 2.45
 	var height := 2.65
 	_part(root, Vector3(0, height * 0.5, 0), Vector3(width, height, length), paint, false)
+	var rib_transforms: Array[Transform3D] = []
 	for side in [-1.0, 1.0]:
 		for i in range(19):
 			var rib_z := -length * 0.47 + float(i) * (length * 0.94 / 18.0)
-			_part(root, Vector3(side * (width * 0.5 + 0.018), height * 0.5, rib_z), Vector3(0.045, height * 0.91, 0.075), paint.lightened(0.13), false)
+			rib_transforms.append(Transform3D(Basis.IDENTITY, Vector3(side * (width * 0.5 + 0.018), height * 0.5, rib_z)))
 		for edge_z in [-length * 0.48, length * 0.48]:
 			_part(root, Vector3(side * (width * 0.5 + 0.07), height * 0.5, edge_z), Vector3(0.15, height + 0.10, 0.16), Color(0.20, 0.23, 0.25), false)
+	_add_multimesh_box(root, Vector3(0.045, height * 0.91, 0.075), paint.lightened(0.13), rib_transforms)
 	_part(root, Vector3(0, height * 0.5, length * 0.5 + 0.035), Vector3(width * 0.88, height * 0.88, 0.07), paint.darkened(0.10), false)
 	for side in [-1.0, 1.0]:
 		_part(root, Vector3(side * 0.42, height * 0.5, length * 0.5 + 0.09), Vector3(0.055, height * 0.82, 0.055), Color(0.68, 0.71, 0.72), false)
@@ -259,11 +261,12 @@ func _add_container(x: float, z: float, scale_factor: float, paint: Color, paren
 		for side_x in [-width * 0.49, width * 0.49]:
 			_part(root, Vector3(side_x, 0.10, end_z), Vector3(0.22, 0.20, 0.22), Color(0.27, 0.30, 0.32), false)
 			_part(root, Vector3(side_x, height - 0.10, end_z), Vector3(0.22, 0.20, 0.22), Color(0.27, 0.30, 0.32), false)
+	var rivet_transforms: Array[Transform3D] = []
 	for side in [-1.0, 1.0]:
 		for rivet_row in range(8):
 			for end_offset in [-1.0, 1.0]:
-				var rivet := _part(root, Vector3(side * (width * 0.5 + 0.045), 0.22 + float(rivet_row) * 0.30, end_offset * (length * 0.43)), Vector3(0.055, 0.055, 0.055), Color(0.68, 0.70, 0.70), true)
-				rivet.material_override = _mat(Color(0.68, 0.70, 0.70), 0.82, 0.32)
+				rivet_transforms.append(Transform3D(Basis.IDENTITY, Vector3(side * (width * 0.5 + 0.045), 0.22 + float(rivet_row) * 0.30, end_offset * (length * 0.43))))
+	_add_multimesh_box(root, Vector3(0.055, 0.055, 0.055), Color(0.68, 0.70, 0.70), rivet_transforms, 0.82)
 		# Small serial plate and safety label on the visible long side.
 		_part(root, Vector3(side * (width * 0.5 + 0.055), 0.42, -length * 0.20), Vector3(0.035, 0.30, 0.72), Color(0.82, 0.78, 0.62), false)
 		for stripe in range(4):
