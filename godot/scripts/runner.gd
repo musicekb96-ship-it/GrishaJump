@@ -36,6 +36,8 @@ var game_over_screen: Control
 var player: Node3D
 var chaser: Node3D
 var camera: Camera3D
+var player_animator: AnimationPlayer
+var chaser_animator: AnimationPlayer
 var rng := RandomNumberGenerator.new()
 var player_arms: Array[Node3D] = []
 var player_legs: Array[Node3D] = []
@@ -187,44 +189,35 @@ func _build_player() -> void:
 	player = Node3D.new()
 	player.position = Vector3(0, 0, PLAYER_Z)
 	add_child(player)
-	# Original blockout rig: separate shoulder and hip pivots allow a readable run cycle.
-	_part(player, Vector3(0, 1.55, 0), Vector3(0.92, 1.05, 0.48), Color(0.91, 0.92, 0.94))
-	_part(player, Vector3(0, 1.55, 0.29), Vector3(0.72, 0.68, 0.12), Color(0.12, 0.16, 0.21))
-	_part(player, Vector3(0, 2.38, 0), Vector3(0.62, 0.62, 0.62), Color(0.78, 0.52, 0.34), true)
-	_part(player, Vector3(0, 2.68, -0.03), Vector3(0.66, 0.18, 0.66), Color(0.30, 0.19, 0.13), true)
-	_text3d(player, "ПТТ", Vector3(0, 1.62, 0.37), 0.34, Color.WHITE)
-	for side in [-1.0, 1.0]:
-		var arm := Node3D.new()
-		arm.position = Vector3(side * 0.52, 1.88, 0)
-		player.add_child(arm)
-		_part(arm, Vector3(0, -0.38, 0), Vector3(0.25, 0.78, 0.28), Color(0.91, 0.92, 0.94))
-		_part(arm, Vector3(0, -0.78, 0.04), Vector3(0.22, 0.22, 0.24), Color(0.78, 0.52, 0.34), true)
-		player_arms.append(arm)
-		var leg := Node3D.new()
-		leg.position = Vector3(side * 0.25, 1.08, 0)
-		player.add_child(leg)
-		_part(leg, Vector3(0, -0.43, 0), Vector3(0.29, 0.82, 0.32), Color(0.10, 0.13, 0.18))
-		_part(leg, Vector3(0, -0.86, 0.14), Vector3(0.35, 0.22, 0.56), Color(0.08, 0.09, 0.11))
-		player_legs.append(leg)
+	var character_scene: PackedScene = load("res://assets/characters/grisha.glb")
+	if character_scene == null:
+		push_error("Missing generated Grisha character asset")
+		return
+	var model := character_scene.instantiate()
+	model.name = "GrishaRiggedModel"
+	player.add_child(model)
+	player_animator = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if player_animator and player_animator.has_animation("Grisha_Run"):
+		player_animator.play("Grisha_Run")
+	else:
+		push_warning("Grisha run animation was not found in imported GLB")
 
 func _build_chaser() -> void:
 	chaser = Node3D.new()
 	chaser.position = Vector3(0, 0, 9.0)
 	add_child(chaser)
-	_part(chaser, Vector3(0, 1.55, 0), Vector3(1.05, 1.25, 0.55), Color(0.12, 0.16, 0.19))
-	_part(chaser, Vector3(0, 2.45, 0), Vector3(0.72, 0.72, 0.72), Color(0.78, 0.58, 0.44), true)
-	_text3d(chaser, "УТЗ Груздев", Vector3(0, 1.55, -0.32), 0.27, Color.WHITE)
-	for side in [-1.0, 1.0]:
-		var arm := Node3D.new()
-		arm.position = Vector3(side * 0.57, 1.95, 0)
-		chaser.add_child(arm)
-		_part(arm, Vector3(0, -0.4, 0), Vector3(0.29, 0.82, 0.34), Color(0.12, 0.15, 0.18))
-		chaser_arms.append(arm)
-		var leg := Node3D.new()
-		leg.position = Vector3(side * 0.3, 1.05, 0)
-		chaser.add_child(leg)
-		_part(leg, Vector3(0, -0.43, 0), Vector3(0.32, 0.86, 0.35), Color(0.12, 0.15, 0.18))
-		chaser_legs.append(leg)
+	var character_scene: PackedScene = load("res://assets/characters/pursuer.glb")
+	if character_scene == null:
+		push_error("Missing generated pursuer character asset")
+		return
+	var model := character_scene.instantiate()
+	model.name = "PursuerRiggedModel"
+	chaser.add_child(model)
+	chaser_animator = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if chaser_animator and chaser_animator.has_animation("Pursuer_Run"):
+		chaser_animator.play("Pursuer_Run")
+	else:
+		push_warning("Pursuer run animation was not found in imported GLB")
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
