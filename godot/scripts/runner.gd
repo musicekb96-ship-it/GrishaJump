@@ -1020,6 +1020,7 @@ func _destroy_obstacle(obstacle: Node3D) -> void:
 	for index in range(12):
 		var fragment := RigidBody3D.new()
 		fragment.name = "ObstacleDebris"
+		fragment.set_meta("debris_fragment", true)
 		fragment.mass = rng.randf_range(0.18, 0.62)
 		fragment.linear_damp = 0.22
 		fragment.angular_damp = 0.18
