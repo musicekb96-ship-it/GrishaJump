@@ -2,9 +2,9 @@ name: Validate Godot project
 
 on:
   push:
-    branches: [ 'godot-3d-prototype' ]
+    branches: [ 'godot-3d-prototype', 'art/grisha-character-rebuild' ]
   pull_request:
-    branches: [ 'godot-3d-prototype' ]
+    branches: [ 'godot-3d-prototype', 'art/grisha-character-rebuild' ]
   workflow_dispatch:
 
 permissions:
