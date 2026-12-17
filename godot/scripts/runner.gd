@@ -270,11 +270,12 @@ func _add_container(x: float, z: float, scale_factor: float, paint: Color, paren
 		for rivet_row in range(8):
 			for end_offset in [-1.0, 1.0]:
 				rivet_transforms.append(Transform3D(Basis.IDENTITY, Vector3(side * (width * 0.5 + 0.045), 0.22 + float(rivet_row) * 0.30, end_offset * (length * 0.43))))
-	_add_multimesh_box(root, Vector3(0.055, 0.055, 0.055), Color(0.68, 0.70, 0.70), rivet_transforms, 0.82)
-		# Small serial plate and safety label on the visible long side.
+	for side in [-1.0, 1.0]:
+		# Small serial plate and safety label on both visible long sides.
 		_part(root, Vector3(side * (width * 0.5 + 0.055), 0.42, -length * 0.20), Vector3(0.035, 0.30, 0.72), Color(0.82, 0.78, 0.62), false)
 		for stripe in range(4):
 			_part(root, Vector3(side * (width * 0.5 + 0.06), 0.30 + float(stripe) * 0.055, -length * 0.20), Vector3(0.025, 0.018, 0.60), Color(0.18, 0.20, 0.21), false)
+	_add_multimesh_box(root, Vector3(0.055, 0.055, 0.055), Color(0.68, 0.70, 0.70), rivet_transforms, 0.82)
 	return root
 
 func _add_pipe_bundle(x: float, z: float) -> void:
