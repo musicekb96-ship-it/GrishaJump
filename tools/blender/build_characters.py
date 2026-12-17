@@ -1,4 +1,5 @@
-import bpy, math, os
+import bpy, math, os, random
+from array import array
 from mathutils import Vector, Matrix
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "godot", "assets", "characters")
@@ -10,6 +11,52 @@ def clear():
     for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.materials, bpy.data.armatures, bpy.data.actions):
         pass
 
+def make_packed_surface_texture(name, color):
+    # glTF cannot carry Blender's procedural Noise/Bump node graph. Bake a
+    # subtle, deterministic albedo texture so the Android model keeps its
+    # fabric grain, skin variation and brushed material detail.
+    size=256
+    lower=name.lower()
+    if "skin" in lower or "eye" in lower or "mouth" in lower:
+        surface="skin"
+    elif "metal" in lower or "reflective" in lower or "safety" in lower:
+        surface="metal"
+    elif "shoe" in lower or "rubber" in lower:
+        surface="rubber"
+    elif "hair" in lower or "brow" in lower:
+        surface="hair"
+    else:
+        surface="fabric"
+    rng=random.Random(sum((index+1)*ord(char) for index,char in enumerate(name)))
+    pixels=array('f')
+    for y in range(size):
+        for x in range(size):
+            noise=rng.random()-0.5
+            if surface=="fabric":
+                weave=0.014 if ((x+y*2)%9)<4 else -0.010
+                variation=1.0+noise*0.055+weave+0.008*math.sin(y*0.18)
+            elif surface=="skin":
+                pore=0.004*math.sin(x*0.71)*math.sin(y*0.63)
+                variation=1.0+noise*0.026+pore
+            elif surface=="metal":
+                brush=0.025*math.sin(y*0.62)+0.008*math.sin(y*2.7)
+                variation=1.0+noise*0.035+brush
+            elif surface=="rubber":
+                grain=0.012*math.sin(x*1.1)*math.sin(y*1.1)
+                variation=0.96+noise*0.045+grain
+            else:
+                variation=1.0+noise*0.04+0.008*math.sin(x*0.21)
+            pixels.extend((
+                max(0.0,min(1.0,color[0]*variation)),
+                max(0.0,min(1.0,color[1]*variation)),
+                max(0.0,min(1.0,color[2]*variation)),
+                1.0
+            ))
+    image=bpy.data.images.new(name+" | packed albedo",width=size,height=size,alpha=True)
+    image.pixels.foreach_set(pixels)
+    image.pack()
+    return image
+
 def mat(name, color, metallic=0.0, rough=0.55):
     m=bpy.data.materials.new(name)
     m.diffuse_color=(*color,1)
@@ -17,17 +64,23 @@ def mat(name, color, metallic=0.0, rough=0.55):
     nodes=m.node_tree.nodes
     links=m.node_tree.links
     p=nodes.get("Principled BSDF")
-    p.inputs["Base Color"].default_value=(*color,1)
     p.inputs["Metallic"].default_value=metallic
     p.inputs["Roughness"].default_value=rough
-    # Subtle surface grain keeps cloth and skin from reading as flat plastic.
+    albedo=nodes.new("ShaderNodeTexImage")
+    albedo.name="Packed PBR albedo"
+    albedo.label="Baked fabric / surface detail"
+    albedo.image=make_packed_surface_texture(name,color)
+    albedo.interpolation='Linear'
+    links.new(albedo.outputs["Color"],p.inputs["Base Color"])
+    # Retain subtle bump in Blender previews; the packed albedo remains the
+    # portable material detail used by the glTF/Android runtime.
     noise=nodes.new("ShaderNodeTexNoise")
     noise.inputs["Scale"].default_value=155.0
     noise.inputs["Detail"].default_value=2.0
     noise.inputs["Roughness"].default_value=0.72
     bump=nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value=0.075
-    bump.inputs["Distance"].default_value=0.012
+    bump.inputs["Strength"].default_value=0.055
+    bump.inputs["Distance"].default_value=0.008
     links.new(noise.outputs["Fac"],bump.inputs["Height"])
     links.new(bump.outputs["Normal"],p.inputs["Normal"])
     return m
@@ -76,6 +129,17 @@ def uv(name, loc, scale, material, bone, groups, segments=32, rings=20):
     mesh.from_pydata(vertices,[],faces)
     mesh.materials.append(material)
     mesh.update()
+    uv_layer=mesh.uv_layers.new(name="UVMap")
+    for ring in range(rings):
+        for segment in range(segments):
+            polygon=mesh.polygons[ring*segments+segment]
+            u0=segment/segments
+            u1=(segment+1)/segments
+            v0=ring/rings
+            v1=(ring+1)/rings
+            coordinates=((u0,v0),(u1,v0),(u1,v1),(u0,v1))
+            for loop_index,coordinate in zip(polygon.loop_indices,coordinates):
+                uv_layer.data[loop_index].uv=coordinate
     o=bpy.data.objects.new(name,mesh)
     bpy.context.collection.objects.link(o)
     for polygon in mesh.polygons:
@@ -167,6 +231,21 @@ def make_rig(name, chaser=False):
         mesh.from_pydata(vertices,[],faces)
         mesh.materials.append(material)
         mesh.update()
+        uv_layer=mesh.uv_layers.new(name="UVMap")
+        for ring_index in range(len(rings)-1):
+            for index in range(segments):
+                polygon=mesh.polygons[ring_index*segments+index]
+                u0=index/segments
+                u1=(index+1)/segments
+                v0=ring_index/(len(rings)-1)
+                v1=(ring_index+1)/(len(rings)-1)
+                coordinates=((u0,v0),(u1,v0),(u1,v1),(u0,v1))
+                for loop_index,coordinate in zip(polygon.loop_indices,coordinates):
+                    uv_layer.data[loop_index].uv=coordinate
+        for polygon in mesh.polygons[(len(rings)-1)*segments:]:
+            for loop_index in polygon.loop_indices:
+                vertex=mesh.vertices[mesh.loops[loop_index].vertex_index].co
+                uv_layer.data[loop_index].uv=(0.5+vertex.x/1.2,0.5+vertex.y/0.8)
         obj=bpy.data.objects.new(n,mesh)
         bpy.context.collection.objects.link(obj)
         for polygon in mesh.polygons:
@@ -206,8 +285,15 @@ def make_rig(name, chaser=False):
             part("Vest front pocket",(x,-0.278,1.40),(0.15,0.035,0.17),VEST,"chest")
             part("Pocket flap",(x,-0.310,1.50),(0.16,0.025,0.045),STRIPE,"chest")
         part("Vest lower hem",(0,0.302,1.18),(0.34,0.018,0.025),STRIPE,"chest")
+        # A tailored back yoke, double stitching and utility pocket add readable
+        # construction detail without hiding the ПТТ lettering.
+        part("Vest back yoke",(0,0.318,1.78),(0.34,0.018,0.055),VEST,"chest")
+        part("Vest center seam",(0,0.319,1.43),(0.012,0.016,0.34),STRIPE,"chest")
+        part("Vest utility pocket",(0,0.322,1.25),(0.19,0.035,0.105),VEST,"chest")
+        part("Vest utility flap",(0,0.344,1.31),(0.20,0.018,0.035),STRIPE,"chest")
         for x in (-0.34,0.34):
             part("Vest piping",(x,0.325,1.52),(0.025,0.018,0.42),STRIPE,"chest")
+            part("Vest side buckle",(x,0.305,1.27),(0.055,0.035,0.075),YELLOW,"chest")
         part("Hoodie front pocket",(0,-0.275,1.30),(0.30,0.035,0.11),HOOD,"chest")
         for x in (-0.09,0.09):
             limb("Hood drawstring",(x,-0.29,1.68),(x,-0.30,1.48),0.012,STRIPE,"chest",0.012)
@@ -234,6 +320,8 @@ def make_rig(name, chaser=False):
             part("Upper trouser leg",(side*0.17,0.005,0.73),(0.235,0.225,0.43),PANTS,thigh_bone)
             part("Lower trouser leg",(side*0.18,-0.005,0.34),(0.205,0.205,0.34),PANTS,shin_bone)
             part("Knee reinforcement",(side*0.18,-0.205,0.58),(0.17,0.035,0.16),DARK,thigh_bone)
+            part("Cargo pocket",(side*0.30,0.015,0.73),(0.075,0.19,0.20),PANTS,thigh_bone)
+            part("Cargo pocket flap",(side*0.30,-0.085,0.82),(0.08,0.025,0.045),STRIPE,thigh_bone)
             part("Ankle cuff",(side*0.18,-0.015,0.17),(0.20,0.22,0.075),STRIPE,shin_bone)
             hand_bone = "lower_arm.L" if side<0 else "lower_arm.R"
             part("Hand",(side*0.50,-0.04,1.04),(0.105,0.09,0.12),SKIN,hand_bone)
@@ -247,6 +335,8 @@ def make_rig(name, chaser=False):
             part("Thumb tip",(side*0.375,-0.09,1.005),(0.026,0.028,0.028),SKIN,hand_bone)
             part("Sneaker",(side*0.18,-0.10,0.10),(0.16,0.27,0.105),SHOE,"shin.L" if side<0 else "shin.R")
             part("Sneaker sole",(side*0.18,-0.12,0.035),(0.17,0.28,0.035),STRIPE,"shin.L" if side<0 else "shin.R")
+            part("Sneaker toe cap",(side*0.18,-0.245,0.115),(0.145,0.055,0.060),HOOD,"shin.L" if side<0 else "shin.R")
+            part("Sneaker heel tab",(side*0.18,0.035,0.12),(0.10,0.035,0.075),YELLOW,"shin.L" if side<0 else "shin.R")
             for lace in range(3):
                 part("Sneaker lace",(side*0.18,-0.305,0.12+lace*0.035),(0.10,0.012,0.012),STRIPE,"shin.L" if side<0 else "shin.R")
             part("White side stripe",(side*0.302,0.0,0.67),(0.018,0.025,0.24),STRIPE,"thigh.L" if side<0 else "thigh.R")
