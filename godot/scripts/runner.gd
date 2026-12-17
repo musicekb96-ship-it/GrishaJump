@@ -269,7 +269,7 @@ func _add_gantry_crane(center_x: float, z: float, scale_factor: float) -> void:
 	var dark_steel := Color(0.20, 0.25, 0.29)
 	var safety := Color(0.96, 0.72, 0.12)
 	for side in [-1.0, 1.0]:
-		var leg_x := side * 8.0
+		var leg_x: float = float(side) * 8.0
 		_part(rig, Vector3(leg_x, 5.2, 0.0), Vector3(0.62, 10.4, 0.78), steel, false)
 		_part(rig, Vector3(leg_x, 0.48, 0.0), Vector3(2.2, 0.55, 2.8), dark_steel, false)
 		_part(rig, Vector3(leg_x, 10.0, 0.0), Vector3(1.0, 0.5, 1.2), safety, false)
