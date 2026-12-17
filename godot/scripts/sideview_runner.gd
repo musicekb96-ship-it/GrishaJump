@@ -176,10 +176,10 @@ func _input(event: InputEvent) -> void:
 		if started and not dead and _pause_button_rect().has_point(touch_pos):
 			paused = not paused
 			return
-		if not started or dead:
+		if paused:
+			_handle_pause_tap(touch_pos)
+		elif not started or dead:
 			_start()
-		elif paused:
-			paused = false
 		else:
 			_touch_y = event.position.y
 	if event is InputEventScreenTouch and not event.pressed and started and not paused and not dead:
@@ -194,10 +194,10 @@ func _input(event: InputEvent) -> void:
 		var mouse_pos := _screen_to_game(event.position)
 		if started and not dead and _pause_button_rect().has_point(mouse_pos):
 			paused = not paused
+		elif paused:
+			_handle_pause_tap(mouse_pos)
 		elif not started or dead:
 			_start()
-		elif paused:
-			paused = false
 		else:
 			_jump()
 
@@ -211,6 +211,16 @@ func _screen_to_game(pos: Vector2) -> Vector2:
 
 func _pause_button_rect() -> Rect2:
 	return Rect2(626.0, 30.0, 66.0, 66.0)
+
+func _handle_pause_tap(pos: Vector2) -> void:
+	if Rect2(130.0, 575.0, 460.0, 68.0).has_point(pos):
+		paused = false
+	elif Rect2(130.0, 660.0, 460.0, 68.0).has_point(pos):
+		_start()
+	elif Rect2(130.0, 745.0, 460.0, 58.0).has_point(pos):
+		paused = false
+		started = false
+		dead = false
 
 func _jump() -> void:
 	if not started or paused or dead:
@@ -346,7 +356,7 @@ func _draw() -> void:
 	if not started:
 		_panel("GRISHA JUMP", "БЕСКОНЕЧНЫЙ ЗАБЕГ", "КОСНИСЬ, ЧТОБЫ ИГРАТЬ")
 	elif paused:
-		_panel("ПАУЗА", "ЗАБЕГ ПРИОСТАНОВЛЕН", "КОСНИСЬ, ЧТОБЫ ПРОДОЛЖИТЬ")
+		_draw_pause_panel()
 	elif dead:
 		_panel("ЗАБЕГ ОКОНЧЕН", "ДИСТАНЦИЯ  %d м     МОНЕТЫ  %d\nРЕКОРД  %d м" % [int(distance), coins_total, best], "КОСНИСЬ, ЧТОБЫ ПОВТОРИТЬ")
 	if shield_charges > 0:
@@ -469,6 +479,17 @@ func _draw_hud() -> void:
 	var status := "МАГНИТ %.0fс" % magnet_time if magnet_time > 0.0 else ("РАНЕЦ %.0fс" % jetpack_time if jetpack_time > 0.0 else ("ХОВЕРБОРД %.0fс" % hoverboard_time if hoverboard_time > 0.0 else ("ЩИТ АКТИВЕН" if shield_charges > 0 else "")))
 	if status != "":
 		draw_string(ThemeDB.fallback_font, Vector2(360, 98), status, HORIZONTAL_ALIGNMENT_CENTER, 230, 18, Color("#8df3ff"))
+
+func _draw_pause_panel() -> void:
+	draw_rect(Rect2(38, 350, 644, 520), Color("#101e2b", 0.96))
+	draw_rect(Rect2(50, 362, 620, 496), Color("#263f52"))
+	draw_string(ThemeDB.fallback_font, Vector2(360, 475), "ПАУЗА", HORIZONTAL_ALIGNMENT_CENTER, 590, 46, Color("#ffbd4a"))
+	draw_string(ThemeDB.fallback_font, Vector2(360, 525), "ЗАБЕГ ПРИОСТАНОВЛЕН", HORIZONTAL_ALIGNMENT_CENTER, 590, 22, Color.WHITE)
+	var labels := ["ПРОДОЛЖИТЬ", "НАЧАТЬ ЗАНОВО", "В ГЛАВНОЕ МЕНЮ"]
+	var ys := [575.0, 660.0, 745.0]
+	for i in range(labels.size()):
+		draw_rect(Rect2(130, ys[i], 460, 68 if i < 2 else 58), Color("#e87932") if i == 0 else Color("#38566b"), true, 12.0)
+		draw_string(ThemeDB.fallback_font, Vector2(360, ys[i] + 43), labels[i], HORIZONTAL_ALIGNMENT_CENTER, 430, 22, Color.WHITE)
 
 func _panel(title: String, subtitle: String, action: String) -> void:
 	draw_rect(Rect2(38, 390, 644, 440), Color("#101e2b", 0.93))
