@@ -39,6 +39,9 @@ func _run_sideview_tests() -> void:
 	if bool(game.get("started")):
 		failures.append("game must open in the main menu")
 
+	if float(game.call("_run_animation_blend")) != 0.0:
+		failures.append("main menu character should use the idle pose, not the running cycle")
+
 	var game_view: Vector2 = game.get_viewport_rect().size
 	var game_scale: Vector2 = game.call("_responsive_scale", game_view)
 	# The world selector's visible Back button must match its touch hitbox.
@@ -84,6 +87,13 @@ func _run_sideview_tests() -> void:
 	game.call("_start")
 	if not bool(game.get("started")) or bool(game.get("paused")) or bool(game.get("dead")):
 		failures.append("start action did not enter active gameplay")
+
+	if float(game.call("_run_animation_blend")) < 0.99:
+		failures.append("running animation blend did not activate during gameplay")
+	game.set("dead", true)
+	if float(game.call("_run_animation_blend")) != 0.0:
+		failures.append("running animation did not stop after Game Over")
+	game.set("dead", false)
 
 	game.call("_jump")
 	if int(game.get("jumps")) != 1 or float(game.get("vy")) >= 0.0:
