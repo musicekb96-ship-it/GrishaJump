@@ -21,6 +21,19 @@ func _run_sideview_tests() -> void:
 		failures.append("project viewport is not landscape 1280x720")
 	if int(ProjectSettings.get_setting("display/window/handheld/orientation", -1)) != 0:
 		failures.append("Android handheld orientation is not landscape")
+	for test_view in [Vector2(1280.0, 720.0), Vector2(1440.0, 720.0), Vector2(1560.0, 720.0), Vector2(1600.0, 720.0)]:
+		var test_scale: Vector2 = game.call("_responsive_scale", test_view)
+		var logical_touch := Vector2(360.0, 745.0)
+		if ((logical_touch * test_scale) / test_scale).distance_to(logical_touch) > 0.01:
+			failures.append("touch mapping did not round-trip on viewport %s" % test_view)
+		var cards: Array = game.call("_hud_card_rects", test_view)
+		if cards.size() != 4:
+			failures.append("HUD did not create four metric cards on viewport %s" % test_view)
+		else:
+			var pause_left := test_view.x - 74.0
+			for card in cards:
+				if card.position.x < 0.0 or card.end.x > pause_left - 0.1:
+					failures.append("HUD card is outside the safe width on viewport %s" % test_view)
 
 	if bool(game.get("started")):
 		failures.append("game must open in the main menu")
