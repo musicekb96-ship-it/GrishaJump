@@ -80,14 +80,14 @@ func _draw_text(font: Font, pos: Vector2, value: String, alignment: HorizontalAl
 	draw_string(font, screen_pos, value, alignment, screen_width, font_size, color)
 	draw_set_transform(_active_draw_offset, 0.0, _active_draw_scale)
 
-func __draw_circle(pos: Vector2, radius: float, color: Color) -> void:
+func _draw_circle(pos: Vector2, radius: float, color: Color) -> void:
 	var screen_pos := _active_draw_offset + pos * _active_draw_scale
 	var screen_radius := radius * minf(_active_draw_scale.x, _active_draw_scale.y)
 	draw_set_transform(Vector2.ZERO)
 	draw_circle(screen_pos, screen_radius, color)
 	draw_set_transform(_active_draw_offset, 0.0, _active_draw_scale)
 
-func __draw_arc(center: Vector2, radius: float, start_angle: float, end_angle: float, point_count: int, color: Color, width: float = -1.0) -> void:
+func _draw_arc(center: Vector2, radius: float, start_angle: float, end_angle: float, point_count: int, color: Color, width: float = -1.0) -> void:
 	var screen_center := _active_draw_offset + center * _active_draw_scale
 	var screen_radius := radius * minf(_active_draw_scale.x, _active_draw_scale.y)
 	var screen_width := width * minf(_active_draw_scale.x, _active_draw_scale.y)
