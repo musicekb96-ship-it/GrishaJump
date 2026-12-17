@@ -186,9 +186,9 @@ def make_rig(name, chaser=False):
     bones={}
     # Keep both arms outside the torso silhouette so they read clearly from
     # the rear chase camera and have room for a full running swing.
-    arm_inner=0.46 if not chaser else 0.54
-    arm_outer=0.66 if not chaser else 0.75
-    arm_wrist=0.70 if not chaser else 0.79
+    arm_inner=0.50 if not chaser else 0.60
+    arm_outer=0.72 if not chaser else 0.82
+    arm_wrist=0.80 if not chaser else 0.90
     specs=[
       ("root",(0,0,0),(0,0,0.95),None),
       ("spine",(0,0,0.95),(0,0,1.55),"root"),
@@ -318,12 +318,10 @@ def make_rig(name, chaser=False):
             lower_bone = "lower_arm.L" if side<0 else "lower_arm.R"
             thigh_bone = "thigh.L" if side<0 else "thigh.R"
             shin_bone = "shin.L" if side<0 else "shin.R"
-            limb("Hoodie sleeve",(side*arm_inner,0,1.67),(side*arm_outer,-0.01,1.35),0.15,HOOD,upper_bone)
-            limb("Forearm",(side*arm_outer,-0.01,1.35),(side*arm_wrist,-0.04,1.08),0.12,HOOD,lower_bone)
             # Sleeves sit beyond the torso edge, leaving a clear human arm silhouette.
-            part("Rounded shoulder cap",(side*arm_inner,0,1.66),(0.19,0.21,0.24),HOOD,upper_bone)
-            part("Upper sleeve volume",(side*((arm_inner+arm_outer)*0.5),-0.005,1.49),(0.155,0.17,0.29),HOOD,upper_bone)
-            part("Forearm sleeve volume",(side*((arm_outer+arm_wrist)*0.5),-0.035,1.20),(0.135,0.15,0.25),HOOD,lower_bone)
+            part("Rounded shoulder cap",(side*arm_inner,0,1.66),(0.20,0.21,0.24),HOOD,upper_bone)
+            part("Upper sleeve volume",(side*((arm_inner+arm_outer)*0.5),-0.005,1.49),(0.18,0.17,0.30),HOOD,upper_bone)
+            part("Forearm sleeve volume",(side*((arm_outer+arm_wrist)*0.5),-0.035,1.20),(0.16,0.15,0.26),HOOD,lower_bone)
             part("Wrist cuff",(side*arm_wrist,-0.04,1.075),(0.14,0.15,0.075),STRIPE,lower_bone)
             # Continuous trouser volumes overlap at the knee and ankle for a solid readable run silhouette.
             part("Upper trouser leg",(side*0.17,0.005,0.73),(0.235,0.225,0.43),PANTS,thigh_bone)
@@ -365,11 +363,9 @@ def make_rig(name, chaser=False):
             lower_bone = "lower_arm.L" if side<0 else "lower_arm.R"
             thigh_bone = "thigh.L" if side<0 else "thigh.R"
             shin_bone = "shin.L" if side<0 else "shin.R"
-            limb("Work sleeve",(side*arm_inner,0,1.68),(side*arm_outer,0,1.32),0.17,DARK,upper_bone)
-            limb("Forearm",(side*arm_outer,0,1.32),(side*arm_wrist,-0.02,1.06),0.13,DARK,lower_bone)
-            part("Rounded jacket shoulder",(side*arm_inner,0,1.66),(0.20,0.22,0.25),DARK,upper_bone)
-            part("Upper work sleeve",(side*((arm_inner+arm_outer)*0.5),0,1.49),(0.17,0.18,0.30),DARK,upper_bone)
-            part("Lower work sleeve",(side*((arm_outer+arm_wrist)*0.5),-0.02,1.20),(0.14,0.15,0.25),DARK,lower_bone)
+            part("Rounded jacket shoulder",(side*arm_inner,0,1.66),(0.21,0.22,0.25),DARK,upper_bone)
+            part("Upper work sleeve",(side*((arm_inner+arm_outer)*0.5),0,1.49),(0.20,0.18,0.31),DARK,upper_bone)
+            part("Lower work sleeve",(side*((arm_outer+arm_wrist)*0.5),-0.02,1.20),(0.17,0.16,0.27),DARK,lower_bone)
             part("Reflective sleeve cuff",(side*arm_wrist,-0.025,1.075),(0.15,0.16,0.075),YELLOW,lower_bone)
             part("Upper work trouser",(side*0.19,0.005,0.72),(0.25,0.24,0.44),DARK,thigh_bone)
             part("Lower work trouser",(side*0.20,-0.005,0.34),(0.22,0.22,0.36),DARK,shin_bone)
