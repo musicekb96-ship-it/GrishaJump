@@ -162,7 +162,7 @@ func _run_scene_smoke_test() -> void:
 		return
 	var first_landing_time := float(game.get("landing_time"))
 	game.call("_physics_process", 0.04)
-	if float(game.get("landing_time")) >= first_landing_time:
+	if float(game.get("landing_time")) >= first_landing_time or float(game.get("landing_time")) <= 0.0:
 		push_error("RUNNER_SMOKE_TEST: landing recovery did not progress smoothly")
 		game.queue_free()
 		quit(1)
