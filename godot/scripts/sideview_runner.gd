@@ -200,7 +200,7 @@ func _input(event: InputEvent) -> void:
 			_save_progress()
 		elif event.keycode == KEY_N:
 			sfx_enabled = not sfx_enabled
-				_save_progress()
+			_save_progress()
 		elif event.keycode == KEY_ENTER and (not started or dead):
 			_start()
 	if event is InputEventScreenTouch and event.pressed:
@@ -264,6 +264,7 @@ func _input(event: InputEvent) -> void:
 			elif not started and Rect2(110.0, 630.0, 240.0, 48.0).has_point(touch_pos):
 				music_enabled = not music_enabled
 				music_player.stream_paused = not music_enabled
+				_save_progress()
 			elif not started and Rect2(370.0, 630.0, 240.0, 48.0).has_point(touch_pos):
 				sfx_enabled = not sfx_enabled
 				_save_progress()
@@ -339,6 +340,7 @@ func _input(event: InputEvent) -> void:
 			elif not started and Rect2(110.0, 625.0, 240.0, 58.0).has_point(mouse_pos):
 				music_enabled = not music_enabled
 				music_player.stream_paused = not music_enabled
+				_save_progress()
 			elif not started and Rect2(370.0, 625.0, 240.0, 58.0).has_point(mouse_pos):
 				sfx_enabled = not sfx_enabled
 				_save_progress()
