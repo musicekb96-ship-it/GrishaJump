@@ -37,6 +37,8 @@ var coins: Array[Vector2] = []
 var rng := RandomNumberGenerator.new()
 var music_player: AudioStreamPlayer
 var sfx_player: AudioStreamPlayer
+var music_enabled := true
+var sfx_enabled := true
 var sfx_streams := {}
 
 func _ready() -> void:
@@ -107,7 +109,7 @@ func _make_music() -> AudioStreamWAV:
 	return stream
 
 func _play_sfx(key: String) -> void:
-	if sfx_streams.has(key):
+	if sfx_enabled and sfx_streams.has(key):
 		sfx_player.stream = sfx_streams[key]
 		sfx_player.play()
 
@@ -173,6 +175,11 @@ func _input(event: InputEvent) -> void:
 			_slide()
 		elif event.keycode == KEY_ESCAPE and started and not dead:
 			paused = not paused
+		elif event.keycode == KEY_M:
+			music_enabled = not music_enabled
+			music_player.stream_paused = not music_enabled
+		elif event.keycode == KEY_N:
+			sfx_enabled = not sfx_enabled
 		elif event.keycode == KEY_ENTER and (not started or dead):
 			_start()
 	if event is InputEventScreenTouch and event.pressed:
@@ -512,6 +519,7 @@ func _draw_hud() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(42, 98), "ЗА ЗАБЕГ  %d" % coins_total, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#ffd15c"))
 	draw_string(ThemeDB.fallback_font, Vector2(310, 98), "БАНК  %d" % wallet_coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#ffe39a"))
 	draw_string(ThemeDB.fallback_font, Vector2(675, 61), "РЕКОРД %d" % best, HORIZONTAL_ALIGNMENT_RIGHT, -1, 19, Color("#c8e7f6"))
+	draw_string(ThemeDB.fallback_font, Vector2(42, 145), "M: МУЗЫКА %s   N: ЭФФЕКТЫ %s" % ["ВКЛ" if music_enabled else "ВЫКЛ", "ВКЛ" if sfx_enabled else "ВЫКЛ"], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#d5e3eb", 0.75))
 	if started and not dead:
 		var pause_rect := _pause_button_rect()
 		draw_rect(pause_rect, Color("#e87932"), true, 12.0)
