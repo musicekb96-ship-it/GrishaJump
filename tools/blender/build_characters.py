@@ -180,15 +180,20 @@ def make_rig(name, chaser=False):
     bpy.context.view_layer.objects.active=arm; arm.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT')
     bones={}
+    # Keep both arms outside the torso silhouette so they read clearly from
+    # the rear chase camera and have room for a full running swing.
+    arm_inner=0.43 if not chaser else 0.50
+    arm_outer=0.61 if not chaser else 0.69
+    arm_wrist=0.63 if not chaser else 0.71
     specs=[
       ("root",(0,0,0),(0,0,0.95),None),
       ("spine",(0,0,0.95),(0,0,1.55),"root"),
       ("chest",(0,0,1.45),(0,0,1.92),"spine"),
       ("head",(0,0,1.88),(0,0,2.38),"chest"),
-      ("upper_arm.L",(-0.25,0,1.78),(-0.48,0,1.38),"chest"),
-      ("lower_arm.L",(-0.48,0,1.38),(-0.5,-0.02,1.02),"upper_arm.L"),
-      ("upper_arm.R",(0.25,0,1.78),(0.48,0,1.38),"chest"),
-      ("lower_arm.R",(0.48,0,1.38),(0.5,-0.02,1.02),"upper_arm.R"),
+      ("upper_arm.L",(-arm_inner,0,1.78),(-arm_outer,0,1.38),"chest"),
+      ("lower_arm.L",(-arm_outer,0,1.38),(-arm_wrist,-0.02,1.02),"upper_arm.L"),
+      ("upper_arm.R",(arm_inner,0,1.78),(arm_outer,0,1.38),"chest"),
+      ("lower_arm.R",(arm_outer,0,1.38),(arm_wrist,-0.02,1.02),"upper_arm.R"),
       ("thigh.L",(-0.16,0,1.0),(-0.18,0,0.55),"root"),
       ("shin.L",(-0.18,0,0.55),(-0.18,-0.02,0.12),"thigh.L"),
       ("thigh.R",(0.16,0,1.0),(0.18,0,0.55),"root"),
@@ -309,13 +314,13 @@ def make_rig(name, chaser=False):
             lower_bone = "lower_arm.L" if side<0 else "lower_arm.R"
             thigh_bone = "thigh.L" if side<0 else "thigh.R"
             shin_bone = "shin.L" if side<0 else "shin.R"
-            limb("Hoodie sleeve",(side*0.34,0,1.67),(side*0.49,-0.01,1.35),0.15,HOOD,upper_bone)
-            limb("Forearm",(side*0.49,-0.01,1.35),(side*0.50,-0.04,1.08),0.12,HOOD,lower_bone)
-            # Extra overlapping anatomical volumes close the silhouette gaps in the game camera.
-            part("Rounded shoulder cap",(side*0.35,0,1.66),(0.19,0.21,0.24),HOOD,upper_bone)
-            part("Upper sleeve volume",(side*0.43,-0.005,1.49),(0.155,0.17,0.29),HOOD,upper_bone)
-            part("Forearm sleeve volume",(side*0.50,-0.035,1.20),(0.135,0.15,0.25),HOOD,lower_bone)
-            part("Wrist cuff",(side*0.50,-0.04,1.075),(0.14,0.15,0.075),STRIPE,lower_bone)
+            limb("Hoodie sleeve",(side*arm_inner,0,1.67),(side*arm_outer,-0.01,1.35),0.15,HOOD,upper_bone)
+            limb("Forearm",(side*arm_outer,-0.01,1.35),(side*arm_wrist,-0.04,1.08),0.12,HOOD,lower_bone)
+            # Sleeves sit beyond the torso edge, leaving a clear human arm silhouette.
+            part("Rounded shoulder cap",(side*arm_inner,0,1.66),(0.19,0.21,0.24),HOOD,upper_bone)
+            part("Upper sleeve volume",(side*((arm_inner+arm_outer)*0.5),-0.005,1.49),(0.155,0.17,0.29),HOOD,upper_bone)
+            part("Forearm sleeve volume",(side*((arm_outer+arm_wrist)*0.5),-0.035,1.20),(0.135,0.15,0.25),HOOD,lower_bone)
+            part("Wrist cuff",(side*arm_wrist,-0.04,1.075),(0.14,0.15,0.075),STRIPE,lower_bone)
             # Continuous trouser volumes overlap at the knee and ankle for a solid readable run silhouette.
             part("Upper trouser leg",(side*0.17,0.005,0.73),(0.235,0.225,0.43),PANTS,thigh_bone)
             part("Lower trouser leg",(side*0.18,-0.005,0.34),(0.205,0.205,0.34),PANTS,shin_bone)
@@ -324,15 +329,15 @@ def make_rig(name, chaser=False):
             part("Cargo pocket flap",(side*0.30,-0.085,0.82),(0.08,0.025,0.045),STRIPE,thigh_bone)
             part("Ankle cuff",(side*0.18,-0.015,0.17),(0.20,0.22,0.075),STRIPE,shin_bone)
             hand_bone = "lower_arm.L" if side<0 else "lower_arm.R"
-            part("Hand",(side*0.50,-0.04,1.04),(0.105,0.09,0.12),SKIN,hand_bone)
+            part("Hand",(side*arm_wrist,-0.04,1.04),(0.105,0.09,0.12),SKIN,hand_bone)
             # Individual fingers and thumb improve the silhouette at gameplay camera distance.
             for finger_index in range(4):
-                finger_x = side*(0.43 + finger_index*0.045)
+                finger_x = side*(arm_wrist-0.07 + finger_index*0.045)
                 finger_length = 0.075 - abs(1.5-finger_index)*0.008
                 part("Finger",(finger_x,-0.105,1.00-finger_length*0.45),(0.022,0.026,finger_length*0.58),SKIN,hand_bone)
                 part("Finger tip",(finger_x,-0.106,0.995-finger_length),(0.020,0.024,0.022),SKIN,hand_bone)
-            part("Thumb",(side*0.39,-0.075,1.045),(0.032,0.035,0.065),SKIN,hand_bone)
-            part("Thumb tip",(side*0.375,-0.09,1.005),(0.026,0.028,0.028),SKIN,hand_bone)
+            part("Thumb",(side*(arm_wrist-0.14),-0.075,1.045),(0.032,0.035,0.065),SKIN,hand_bone)
+            part("Thumb tip",(side*(arm_wrist-0.155),-0.09,1.005),(0.026,0.028,0.028),SKIN,hand_bone)
             part("Sneaker",(side*0.18,-0.10,0.10),(0.16,0.27,0.105),SHOE,"shin.L" if side<0 else "shin.R")
             part("Sneaker sole",(side*0.18,-0.12,0.035),(0.17,0.28,0.035),STRIPE,"shin.L" if side<0 else "shin.R")
             part("Sneaker toe cap",(side*0.18,-0.245,0.115),(0.145,0.055,0.060),HOOD,"shin.L" if side<0 else "shin.R")
@@ -356,23 +361,23 @@ def make_rig(name, chaser=False):
             lower_bone = "lower_arm.L" if side<0 else "lower_arm.R"
             thigh_bone = "thigh.L" if side<0 else "thigh.R"
             shin_bone = "shin.L" if side<0 else "shin.R"
-            limb("Work sleeve",(side*0.37,0,1.68),(side*0.51,0,1.32),0.17,DARK,upper_bone)
-            limb("Forearm",(side*0.51,0,1.32),(side*0.53,-0.02,1.06),0.13,DARK,lower_bone)
-            part("Rounded jacket shoulder",(side*0.38,0,1.66),(0.20,0.22,0.25),DARK,upper_bone)
-            part("Upper work sleeve",(side*0.45,0,1.49),(0.17,0.18,0.30),DARK,upper_bone)
-            part("Lower work sleeve",(side*0.53,-0.02,1.20),(0.14,0.15,0.25),DARK,lower_bone)
-            part("Reflective sleeve cuff",(side*0.53,-0.025,1.075),(0.15,0.16,0.075),YELLOW,lower_bone)
+            limb("Work sleeve",(side*arm_inner,0,1.68),(side*arm_outer,0,1.32),0.17,DARK,upper_bone)
+            limb("Forearm",(side*arm_outer,0,1.32),(side*arm_wrist,-0.02,1.06),0.13,DARK,lower_bone)
+            part("Rounded jacket shoulder",(side*arm_inner,0,1.66),(0.20,0.22,0.25),DARK,upper_bone)
+            part("Upper work sleeve",(side*((arm_inner+arm_outer)*0.5),0,1.49),(0.17,0.18,0.30),DARK,upper_bone)
+            part("Lower work sleeve",(side*((arm_outer+arm_wrist)*0.5),-0.02,1.20),(0.14,0.15,0.25),DARK,lower_bone)
+            part("Reflective sleeve cuff",(side*arm_wrist,-0.025,1.075),(0.15,0.16,0.075),YELLOW,lower_bone)
             part("Upper work trouser",(side*0.19,0.005,0.72),(0.25,0.24,0.44),DARK,thigh_bone)
             part("Lower work trouser",(side*0.20,-0.005,0.34),(0.22,0.22,0.36),DARK,shin_bone)
             part("Work knee pad",(side*0.20,-0.22,0.58),(0.18,0.04,0.16),YELLOW,thigh_bone)
             part("Boot cuff",(side*0.20,-0.015,0.16),(0.22,0.23,0.08),YELLOW,shin_bone)
             hand_bone = "lower_arm.L" if side<0 else "lower_arm.R"
-            part("Hand",(side*0.53,-0.02,1.04),(0.11,0.10,0.12),SKIN,hand_bone)
+            part("Hand",(side*arm_wrist,-0.02,1.04),(0.11,0.10,0.12),SKIN,hand_bone)
             for finger_index in range(4):
-                finger_x = side*(0.455 + finger_index*0.048)
+                finger_x = side*(arm_wrist-0.065 + finger_index*0.048)
                 part("Work glove finger",(finger_x,-0.085,0.99),(0.024,0.032,0.075),DARK,hand_bone)
                 part("Glove fingertip",(finger_x,-0.088,0.945),(0.022,0.030,0.024),DARK,hand_bone)
-            part("Work glove thumb",(side*0.42,-0.055,1.035),(0.035,0.04,0.07),DARK,hand_bone)
+            part("Work glove thumb",(side*(arm_wrist-0.14),-0.055,1.035),(0.035,0.04,0.07),DARK,hand_bone)
             part("Work boot",(side*0.20,-0.1,0.10),(0.17,0.28,0.12),SHOE,"shin.L" if side<0 else "shin.R")
 
     # Parent lettering and non-deforming detail to the rig as a whole.
@@ -391,6 +396,15 @@ def make_rig(name, chaser=False):
     arm.animation_data_create()
     frames=(1,7,13,19,25)
     profiles={
+      "Idle": {
+        "spine":[(0,0,0),(0.012,0,0),(0,0,0),(-0.012,0,0),(0,0,0)],
+        "chest":[(0,0,0),(0.018,0,0),(0,0,0),(-0.018,0,0),(0,0,0)],
+        "head":[(0,0,0),(0,0.018,0),(0,0,0),(0,-0.018,0),(0,0,0)],
+        "upper_arm.L":[(0.10,0,-0.06),(0.12,0,-0.05),(0.10,0,-0.06),(0.08,0,-0.05),(0.10,0,-0.06)],
+        "upper_arm.R":[(0.10,0,0.06),(0.12,0,0.05),(0.10,0,0.06),(0.08,0,0.05),(0.10,0,0.06)],
+        "lower_arm.L":[(-0.12,0,0)]*5,"lower_arm.R":[(-0.12,0,0)]*5,
+        "thigh.L":[(0,0,0)]*5,"thigh.R":[(0,0,0)]*5,
+        "shin.L":[(0,0,0)]*5,"shin.R":[(0,0,0)]*5},
       "Run": {
         "spine": [(0.04,0,0)]*5, "chest": [(0.02,0,0)]*5, "head": [(0,0,0)]*5,
         "upper_arm.L": [(-0.55,0,-0.08),(0.05,0,-0.04),(0.55,0,0.08),(-0.05,0,0.04),(-0.55,0,-0.08)],
