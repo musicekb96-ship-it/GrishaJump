@@ -39,6 +39,31 @@ func _run_sideview_tests() -> void:
 	if bool(game.get("started")):
 		failures.append("game must open in the main menu")
 
+	# The world selector's visible Back button must match its touch hitbox.
+	game.set("started", false)
+	game.set("dead", false)
+	game.set("menu_page", "worlds")
+	var world_back_rect: Rect2 = game.call("_worlds_back_rect")
+	var world_back_point := (world_back_rect.position + world_back_rect.size * 0.5) * game_scale
+	var world_back_touch := InputEventScreenTouch.new()
+	world_back_touch.pressed = true
+	world_back_touch.position = world_back_point
+	game.call("_input", world_back_touch)
+	if str(game.get("menu_page")) != "home":
+		failures.append("world selector Back button touch hitbox does not match its visible position")
+	game.set("menu_page", "worlds")
+	var old_world_back_point := Vector2(360.0, 805.0) * game_scale
+	var old_world_back_touch := InputEventScreenTouch.new()
+	old_world_back_touch.pressed = true
+	old_world_back_touch.position = old_world_back_point
+	game.call("_input", old_world_back_touch)
+	if str(game.get("menu_page")) != "worlds":
+		failures.append("world selector unexpectedly navigated from the old incorrect Back hitbox")
+	var pause_rect: Rect2 = game.call("_pause_button_rect")
+	var pause_screen_position := pause_rect.position * game_scale
+	if pause_screen_position.distance_to(Vector2(game_view.x - 74.0, 15.0)) > 0.1:
+		failures.append("pause button hitbox is misaligned with the responsive screen transform")
+
 	var game_view: Vector2 = game.get_viewport_rect().size
 	var game_scale: Vector2 = game.call("_responsive_scale", game_view)
 	var play_screen_position := Vector2(360.0, 745.0) * game_scale
