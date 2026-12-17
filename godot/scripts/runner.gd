@@ -11,6 +11,10 @@ var target_x := 0.0
 var jump_velocity := 0.0
 var vertical := 0.0
 var animation_lock_time := 0.0
+var landing_time := 0.0
+var landing_strength := 0.0
+var camera_shake_time := 0.0
+var camera_shake_strength := 0.0
 var slide_time := 0.0
 var jet_time := 0.0
 var magnet_time := 0.0
@@ -73,29 +77,37 @@ func _build_world() -> void:
 	# Use an actual procedural sky material. An empty Sky resource renders black.
 	var sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.16, 0.36, 0.62)
-	sky_material.sky_horizon_color = Color(0.72, 0.82, 0.91)
-	sky_material.ground_bottom_color = Color(0.20, 0.24, 0.29)
-	sky_material.ground_horizon_color = Color(0.58, 0.63, 0.67)
+	sky_material.sky_top_color = Color(0.075, 0.12, 0.24)
+	sky_material.sky_horizon_color = Color(0.96, 0.48, 0.24)
+	sky_material.ground_bottom_color = Color(0.10, 0.12, 0.17)
+	sky_material.ground_horizon_color = Color(0.48, 0.28, 0.24)
 	sky_material.sun_angle_max = 18.0
 	sky_material.sun_curve = 0.12
 	sky.sky_material = sky_material
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.72, 0.78, 0.86)
-	environment.ambient_light_energy = 1.0
+	environment.ambient_light_color = Color(0.76, 0.62, 0.52)
+	environment.ambient_light_energy = 1.12
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.tonemap_exposure = 1.15
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.66, 0.74, 0.82)
-	environment.fog_density = 0.006
+	environment.fog_density = 0.008
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.62
+	environment.glow_bloom = 0.08
+	environment.adjustment_enabled = true
+	environment.adjustment_brightness = 1.035
+	environment.adjustment_contrast = 1.08
+	environment.adjustment_saturation = 1.14
 	env.environment = environment
 	add_child(env)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -28, 0)
-	sun.light_energy = 1.35
+	sun.light_color = Color(1.0, 0.76, 0.58)
+	sun.light_energy = 1.65
 	sun.shadow_enabled = true
 	add_child(sun)
 
@@ -436,7 +448,9 @@ func _build_camera() -> void:
 	camera.position = Vector3(0, 5.2, 13.0)
 	# Tilt down toward the track. Positive X was aiming above the horizon.
 	camera.rotation_degrees = Vector3(-15, 0, 0)
-	camera.fov = 68
+	camera.fov = 66
+	camera.position_smoothing_enabled = true
+	camera.position_smoothing_speed = 8.0
 	add_child(camera)
 	camera.current = true
 
@@ -809,6 +823,8 @@ func _roll_blocked_lanes() -> Array[int]:
 func _make_obstacle(kind: int) -> Node3D:
 	var root := Node3D.new()
 	root.set_meta("obstacle", true)
+	root.set_meta("obstacle_kind", kind)
+	root.set_meta("destructible", kind in [0, 1, 3, 4])
 	if kind == 0:
 		# Wooden sleeper stack: must be jumped over.
 		root.set_meta("required_action", "jump")
