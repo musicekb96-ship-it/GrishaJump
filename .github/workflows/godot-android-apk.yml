@@ -78,6 +78,9 @@ jobs:
       - name: Import and validate project
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --quit
 
+      - name: Verify imported character animation libraries
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --path godot --script res://scripts/asset_smoke_test.gd
+
       - name: Export Android APK
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
