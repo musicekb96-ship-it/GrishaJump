@@ -12,6 +12,24 @@ func _run_scene_smoke_test() -> void:
 	var game := packed.instantiate()
 	root.add_child(game)
 	await process_frame
+	# The 3D menu must show a calm idle pose, not the live running cycle.
+	var menu_player_animator := game.get("player_animator") as AnimationPlayer
+	var menu_chaser_animator := game.get("chaser_animator") as AnimationPlayer
+	if menu_player_animator == null or menu_chaser_animator == null:
+		push_error("RUNNER_SMOKE_TEST: menu character animation players are missing")
+		game.queue_free()
+		quit(1)
+		return
+	if menu_player_animator.current_animation != "Grisha_Idle" or menu_chaser_animator.current_animation != "Pursuer_Idle":
+		push_error("RUNNER_SMOKE_TEST: main menu did not activate idle character animations")
+		game.queue_free()
+		quit(1)
+		return
+	if menu_player_animator.get_animation("Grisha_Idle").loop_mode != Animation.LOOP_LINEAR:
+		push_error("RUNNER_SMOKE_TEST: Grisha idle animation is not looping")
+		game.queue_free()
+		quit(1)
+		return
 	for property_name in ["player", "chaser", "camera", "game_hud", "menu_screen"]:
 		if game.get(property_name) == null:
 			push_error("RUNNER_SMOKE_TEST: missing runtime property " + property_name)
