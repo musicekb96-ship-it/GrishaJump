@@ -46,6 +46,26 @@ The concept image is a design reference only, not production geometry.
 6. **Android review:** install APK on a physical device; inspect visual quality, frame time, memory and thermal behavior.
 7. Only after all gates pass, replace the current in-game character asset. Keep the current asset available for rollback.
 
-## External dependency
+## Meshy API route verified on 2026-12-17
 
-The repository has no Meshy or Character Creator account/API integration. The model must be generated/exported through the selected character tool, then added to this branch. Until that GLB exists and passes the gates above, the old Blender-generated character remains active. The procedural Blender script is retained only as a fallback, not as the source of the new hero model.
+The official Meshy API supports image-to-3D in GLB, with PBR texturing, A-pose output and topology/low-poly options. The API runs asynchronously: create a task, poll its task resource, then download the GLB from the successful result. Meshy also exposes a separate rigging endpoint for textured humanoid GLB models and returns a rigged GLB plus basic walk/run animation assets.
+
+Important technical constraints:
+- Use Image-to-3D API v2: `POST https://api.meshy.ai/openapi/v2/image-to-3d`.
+- Supply the concept as a public image URL or base64 data URI. The image must be PNG/JPEG/WebP and no larger than 20 MB.
+- Use `ai_model: "meshy-7.5"`, `texture_model` as required for textured v2 generation, `target_formats: ["glb"]`, and an A-pose where supported.
+- For a game-ready mesh, evaluate Smart Topology (Meshy T2.5/T3 preview) or low-poly output rather than blindly accepting a dense sculpt mesh. Verify the actual triangle count and topology after export.
+- Meshy rigging currently documents `POST /openapi/v1/rigging`; it accepts a textured humanoid GLB and requires clear biped anatomy. For a URL input, the character must face +Z. Rigging rejects models over 300,000 faces when submitted through an input task ID; remesh first if needed.
+- Meshy-generated download URLs are temporary. Download and archive successful GLB outputs immediately.
+- API usage consumes credits. No API key is stored in this repository.
+
+## External dependency and security
+
+The repository has no connected Meshy account or API credential. Never commit an API key or paste it into source files. To automate generation, the owner must add `MESHY_API_KEY` as a GitHub Actions repository secret or run the generation client locally with the key supplied through an environment variable. The concept image must also be made available to that run as a repository asset or a secure input.
+
+Until a real GLB exists and passes the gates above, the old Blender-generated character remains active. The procedural Blender script is retained only as a fallback, not as the source of the new hero model.
+
+Official references:
+- Image to 3D API v2: https://docs.meshy.ai/en/api/v2/image-to-3d
+- Rigging API: https://docs.meshy.ai/en/api/rigging
+- Meshy API pricing: https://www.meshy.ai/api
