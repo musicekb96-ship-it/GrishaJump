@@ -498,6 +498,10 @@ func _play_character_clip(animator: AnimationPlayer, clip_name: String, fallback
 	var prefix := "Grisha_" if animator == player_animator else "Pursuer_"
 	var full_name := prefix + clip_name
 	if animator.has_animation(full_name):
+		if clip_name in ["Idle", "Run", "Chase"]:
+			var loop_clip := animator.get_animation(full_name)
+			if loop_clip != null:
+				loop_clip.loop_mode = Animation.LOOP_LINEAR
 		if animator.current_animation != full_name:
 			animator.play(full_name, 0.16)
 	elif animator.has_animation(prefix + fallback):
@@ -648,7 +652,7 @@ func _make_screen() -> Control:
 	screen.mouse_filter = Control.MOUSE_FILTER_STOP
 	var backdrop := ColorRect.new()
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.025, 0.045, 0.075, 0.96)
+	backdrop.color = Color(0.025, 0.045, 0.075, 0.78)
 	screen.add_child(backdrop)
 	return screen
 
@@ -795,6 +799,8 @@ func _show_main_menu() -> void:
 	get_tree().paused = false
 	paused = false
 	game_started = false
+	_play_character_clip(player_animator, "Idle")
+	_play_character_clip(chaser_animator, "Idle")
 	menu_screen.visible = true
 	character_screen.visible = false
 	game_hud.visible = false
@@ -802,6 +808,8 @@ func _show_main_menu() -> void:
 	game_over_screen.visible = false
 
 func _show_character_select() -> void:
+	_play_character_clip(player_animator, "Idle")
+	_play_character_clip(chaser_animator, "Idle")
 	menu_screen.visible = false
 	character_screen.visible = true
 	game_hud.visible = false
