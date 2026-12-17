@@ -39,6 +39,18 @@ func _run_scene_smoke_test() -> void:
 		return
 	board_pickup.free()
 	board_visual.free()
+	# Safe-lane selection should minimize lane changes for the runner.
+	var safe_test_lanes: Array[int] = [0, 2]
+	if int(game.call("_choose_safe_lane", safe_test_lanes, 2)) != 2:
+		push_error("RUNNER_SMOKE_TEST: safe lane selection ignored the current lane")
+		game.queue_free()
+		quit(1)
+		return
+	if int(game.call("_choose_safe_lane", safe_test_lanes, 1)) != 0:
+		push_error("RUNNER_SMOKE_TEST: safe lane tie-break is not deterministic")
+		game.queue_free()
+		quit(1)
+		return
 	# Every generated wave must leave at least one lane open, and never
 	# duplicate a blocked lane. Exercise both one- and two-lane patterns.
 	for pattern_index in range(100):
