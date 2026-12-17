@@ -21,6 +21,17 @@ func _run_sideview_tests() -> void:
 	if bool(game.get("started")):
 		failures.append("game must open in the main menu")
 
+	var play_touch_down := InputEventScreenTouch.new()
+	play_touch_down.pressed = true
+	play_touch_down.position = Vector2(360.0, 745.0)
+	game.call("_input", play_touch_down)
+	var play_touch_up := InputEventScreenTouch.new()
+	play_touch_up.pressed = false
+	play_touch_up.position = Vector2(360.0, 745.0)
+	game.call("_input", play_touch_up)
+	if not bool(game.get("started")) or float(game.get("slide")) > 0.0 or int(game.get("jumps")) != 2:
+		failures.append("releasing the Play button was incorrectly interpreted as a gameplay swipe")
+
 	game.set("upgrade_shield_level", 1)
 	game.call("_start")
 	if not bool(game.get("started")) or bool(game.get("paused")) or bool(game.get("dead")):
