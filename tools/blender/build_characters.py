@@ -1,0 +1,158 @@
+import bpy, math, os
+from mathutils import Vector
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "godot", "assets", "characters")
+os.makedirs(OUT, exist_ok=True)
+
+def clear():
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.delete(use_global=False)
+    for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.materials, bpy.data.armatures, bpy.data.actions):
+        pass
+
+def mat(name, color, metallic=0.0, rough=0.55):
+    m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
+    p=m.node_tree.nodes.get("Principled BSDF")
+    p.inputs["Base Color"].default_value=(*color,1)
+    p.inputs["Metallic"].default_value=metallic
+    p.inputs["Roughness"].default_value=rough
+    return m
+
+SKIN=mat("Skin | warm natural", (0.62,0.36,0.24),0,0.48)
+HOOD=mat("Hoodie | warm white", (0.82,0.84,0.82),0,0.78)
+VEST=mat("Vest | charcoal black", (0.025,0.035,0.045),0,0.7)
+PANTS=mat("Track pants | deep black", (0.025,0.035,0.05),0,0.8)
+STRIPE=mat("Reflective white stripe", (0.88,0.9,0.92),0.25,0.32)
+SHOE=mat("Sneakers | rubber and textile", (0.08,0.1,0.13),0.05,0.7)
+HAIR=mat("Hair | dark brown", (0.09,0.045,0.025),0,0.85)
+YELLOW=mat("Safety yellow", (0.95,0.68,0.04),0.15,0.4)
+DARK=mat("Workwear navy", (0.035,0.065,0.09),0,0.8)
+
+def uv(name, loc, scale, material, bone, groups, segments=24, rings=16):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=rings, location=loc)
+    o=bpy.context.object; o.name=name; o.scale=scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    o.data.materials.append(material)
+    for p in o.data.polygons: p.use_smooth=True
+    vg=o.vertex_groups.new(name=bone); vg.add(list(range(len(o.data.vertices))),1.0,'REPLACE')
+    mod=o.modifiers.new("Smooth subdivision","SUBSURF"); mod.levels=1; mod.render_levels=1
+    return o
+
+def capsule(name, a, b, radius, material, bone, groups, width=None):
+    mid=(Vector(a)+Vector(b))*0.5
+    direction=Vector(b)-Vector(a)
+    o=uv(name,mid,(width or radius,radius,direction.length*0.5+radius),material,bone,groups)
+    o.rotation_mode='QUATERNION'
+    o.rotation_quaternion=Vector((0,0,1)).rotation_difference(direction.normalized())
+    return o
+
+def text_obj(body, loc, size, material, rotation=(math.pi/2,0,0)):
+    cu=bpy.data.curves.new("Embossed lettering","FONT"); cu.body=body; cu.align_x='CENTER'; cu.align_y='CENTER'
+    cu.size=size; cu.extrude=0.006; cu.bevel_depth=0.0015; cu.bevel_resolution=2
+    o=bpy.data.objects.new(body,cu); bpy.context.collection.objects.link(o); o.location=loc; o.rotation_euler=rotation; o.data.materials.append(material)
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
+    bpy.ops.object.convert(target='MESH')
+    return bpy.context.object
+
+def make_rig(name, chaser=False):
+    clear()
+    arm_data=bpy.data.armatures.new(name+" Skeleton")
+    arm=bpy.data.objects.new(name+" Rig",arm_data); bpy.context.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active=arm; arm.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    bones={}
+    specs=[
+      ("root",(0,0,0),(0,0,0.95),None),
+      ("spine",(0,0,0.95),(0,0,1.55),"root"),
+      ("chest",(0,0,1.45),(0,0,1.92),"spine"),
+      ("head",(0,0,1.88),(0,0,2.38),"chest"),
+      ("upper_arm.L",(-0.25,0,1.78),(-0.48,0,1.38),"chest"),
+      ("lower_arm.L",(-0.48,0,1.38),(-0.5,-0.02,1.02),"upper_arm.L"),
+      ("upper_arm.R",(0.25,0,1.78),(0.48,0,1.38),"chest"),
+      ("lower_arm.R",(0.48,0,1.38),(0.5,-0.02,1.02),"upper_arm.R"),
+      ("thigh.L",(-0.16,0,1.0),(-0.18,0,0.55),"root"),
+      ("shin.L",(-0.18,0,0.55),(-0.18,-0.02,0.12),"thigh.L"),
+      ("thigh.R",(0.16,0,1.0),(0.18,0,0.55),"root"),
+      ("shin.R",(0.18,0,0.55),(0.18,-0.02,0.12),"thigh.R")]
+    for n,h,t,parent in specs:
+        eb=arm_data.edit_bones.new(n); eb.head=h; eb.tail=t
+        if parent: eb.parent=arm_data.edit_bones[parent]
+        bones[n]=(h,t)
+    bpy.ops.object.mode_set(mode='OBJECT'); arm.select_set(False)
+    groups=list(bones.keys())
+    def part(n,loc,scale,material,bone):
+        o=uv(n,loc,scale,material,bone,groups)
+        o.parent=arm; o.matrix_parent_inverse=arm.matrix_world.inverted()
+        mod=o.modifiers.new("Deform | "+name,"ARMATURE"); mod.object=arm
+        return o
+    def limb(n,a,b,r,material,bone,w=None):
+        o=capsule(n,a,b,r,material,bone,groups,w); o.parent=arm; o.matrix_parent_inverse=arm.matrix_world.inverted()
+        mod=o.modifiers.new("Deform | "+name,"ARMATURE"); mod.object=arm
+        return o
+
+    if not chaser:
+        part("Hoodie torso",(0,0,1.48),(0.43,0.27,0.55),HOOD,"chest")
+        part("Hood volume",(0,0.12,1.84),(0.32,0.28,0.28),HOOD,"chest")
+        part("Hood opening",(0,-0.245,1.66),(0.22,0.035,0.22),DARK,"chest")
+        part("Vest back panel",(0,0.286,1.52),(0.39,0.045,0.43),VEST,"chest")
+        # white reflective piping on vest
+        for x in (-0.34,0.34): part("Vest piping",(x,0.325,1.52),(0.025,0.018,0.42),STRIPE,"chest")
+        text_obj("ПТТ",(0,0.338,1.53),0.23,STRIPE)
+        part("Head",(0,0,2.15),(0.235,0.22,0.29),SKIN,"head")
+        part("Hair cap",(0,0.025,2.34),(0.24,0.22,0.12),HAIR,"head")
+        for i in range(7):
+            x=-0.18+i*0.06
+            part("Hair lock",(x,-0.02,2.40+0.02*math.sin(i)),(0.055,0.12,0.07),HAIR,"head")
+        for side in (-1,1):
+            limb("Hoodie sleeve",(side*0.34,0,1.67),(side*0.49,-0.01,1.35),0.15,HOOD,"upper_arm.L" if side<0 else "upper_arm.R")
+            limb("Forearm",(side*0.49,-0.01,1.35),(side*0.50,-0.04,1.08),0.12,HOOD,"lower_arm.L" if side<0 else "lower_arm.R")
+            part("Hand",(side*0.50,-0.04,1.04),(0.105,0.09,0.12),SKIN,"lower_arm.L" if side<0 else "lower_arm.R")
+            limb("Track pants",(side*0.17,0,0.91),(side*0.18,0,0.52),0.16,PANTS,"thigh.L" if side<0 else "thigh.R",0.13)
+            limb("Lower pants",(side*0.18,0,0.52),(side*0.18,-0.01,0.16),0.12,PANTS,"shin.L" if side<0 else "shin.R",0.105)
+            part("Sneaker",(side*0.18,-0.10,0.10),(0.16,0.27,0.105),SHOE,"shin.L" if side<0 else "shin.R")
+            part("White side stripe",(side*0.302,0.0,0.67),(0.018,0.025,0.24),STRIPE,"thigh.L" if side<0 else "thigh.R")
+    else:
+        part("Work jacket",(0,0,1.48),(0.49,0.29,0.58),DARK,"chest")
+        part("Reflective belt",(0,0.0,1.12),(0.49,0.30,0.095),YELLOW,"spine")
+        part("Bald head",(0,0,2.16),(0.25,0.23,0.30),SKIN,"head")
+        text_obj("УТЗ Груздев",(0,0.30,1.52),0.16,STRIPE)
+        for side in (-1,1):
+            limb("Work sleeve",(side*0.37,0,1.68),(side*0.51,0,1.32),0.17,DARK,"upper_arm.L" if side<0 else "upper_arm.R")
+            limb("Forearm",(side*0.51,0,1.32),(side*0.53,-0.02,1.06),0.13,DARK,"lower_arm.L" if side<0 else "lower_arm.R")
+            part("Hand",(side*0.53,-0.02,1.04),(0.11,0.10,0.12),SKIN,"lower_arm.L" if side<0 else "lower_arm.R")
+            limb("Work trousers",(side*0.19,0,0.92),(side*0.20,0,0.15),0.17,DARK,"thigh.L" if side<0 else "thigh.R",0.13)
+            part("Work boot",(side*0.20,-0.1,0.10),(0.17,0.28,0.12),SHOE,"shin.L" if side<0 else "shin.R")
+
+    # Parent lettering and non-deforming detail to the rig as a whole.
+    for obj in list(bpy.context.scene.objects):
+        if obj.type=='MESH' and obj.parent is None and obj != arm:
+            obj.parent=arm; obj.matrix_parent_inverse=arm.matrix_world.inverted()
+            if obj.name in ("ПТТ","УТЗ Груздев"):
+                vg=obj.vertex_groups.new(name="chest"); vg.add(list(range(len(obj.data.vertices))),1.0,'REPLACE')
+                md=obj.modifiers.new("Deform | "+name,"ARMATURE"); md.object=arm
+
+    # Authored looping run cycle, alternating arm/leg swing.
+    scene=bpy.context.scene; scene.frame_start=1; scene.frame_end=24
+    for frame in (1,7,13,19,25):
+        phase=(frame-1)/24.0*math.tau
+        for bn,sign in (("upper_arm.L",-1),("lower_arm.L",-1),("upper_arm.R",1),("lower_arm.R",1)):
+            p=arm.pose.bones[bn]; p.rotation_mode='XYZ'; p.rotation_euler.x=sign*0.38*math.sin(phase)
+            p.keyframe_insert(data_path="rotation_euler",frame=frame,group="Run")
+        for bn,sign in (("thigh.L",1),("thigh.R",-1),("shin.L",1),("shin.R",-1)):
+            p=arm.pose.bones[bn]; p.rotation_mode='XYZ'; p.rotation_euler.x=sign*0.48*math.sin(phase+(0.35 if 'shin' in bn else 0))
+            p.keyframe_insert(data_path="rotation_euler",frame=frame,group="Run")
+    if arm.animation_data and arm.animation_data.action:
+        arm.animation_data.action.name=name+"_Run"
+        for fc in arm.animation_data.action.fcurves:
+            for kp in fc.keyframe_points: kp.interpolation='BEZIER'
+        arm.animation_data.action.use_cyclic=True
+    bpy.ops.object.select_all(action='DESELECT'); arm.select_set(True)
+    for o in bpy.context.scene.objects:
+        if o != arm: o.select_set(True)
+    bpy.context.view_layer.objects.active=arm
+    path=os.path.join(OUT, name.lower()+".glb")
+    bpy.ops.export_scene.gltf(filepath=path,export_format='GLB',use_selection=True,export_animations=True,export_skins=True,export_apply=True)
+    print("EXPORTED",path)
+
+make_rig("Grisha",False)
+make_rig("Pursuer",True)
