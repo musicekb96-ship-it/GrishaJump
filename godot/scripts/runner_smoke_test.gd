@@ -76,6 +76,12 @@ func _run_scene_smoke_test() -> void:
 		game.queue_free()
 		quit(1)
 		return
+	var distant_warehouses := static_environment_root.find_children("DistantWarehouse_*", "Node3D", true, false)
+	if distant_warehouses.size() != 12:
+		push_error("RUNNER_SMOKE_TEST: fixed industrial skyline must contain twelve distant warehouse structures")
+		game.queue_free()
+		quit(1)
+		return
 	var wagon_start_positions: Array[Vector3] = []
 	for wagon in fixed_wagons:
 		if wagon.get_parent() != static_environment_root:
