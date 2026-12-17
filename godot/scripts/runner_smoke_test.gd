@@ -79,8 +79,6 @@ func _run_scene_smoke_test() -> void:
 		game.queue_free()
 		quit(1)
 		return
-	for frame_index in range(90):
-		await process_frame
 	var player_animator := game.get("player_animator") as AnimationPlayer
 	var chaser_animator := game.get("chaser_animator") as AnimationPlayer
 	if player_animator == null or chaser_animator == null:
@@ -88,11 +86,33 @@ func _run_scene_smoke_test() -> void:
 		game.queue_free()
 		quit(1)
 		return
+	# Assert the startup state before simulated gameplay can legitimately trigger
+	# a collision/game-over animation from the initial obstacle wave.
 	if player_animator.current_animation != "Grisha_Run" or chaser_animator.current_animation != "Pursuer_Run":
 		push_error("RUNNER_SMOKE_TEST: initial run animations are not active")
 		game.queue_free()
 		quit(1)
 		return
+	# Advance each imported locomotion clip beyond one full duration. It must
+	# remain selected and wrap its playback position instead of stopping.
+	for entry in [
+		{"animator": player_animator, "clip": "Grisha_Run"},
+		{"animator": chaser_animator, "clip": "Pursuer_Run"}
+	]:
+		var animator: AnimationPlayer = entry.animator
+		var clip_name: String = entry.clip
+		var run_clip := animator.get_animation(clip_name)
+		if run_clip == null or run_clip.loop_mode != Animation.LOOP_LINEAR:
+			push_error("RUNNER_SMOKE_TEST: %s is not configured for linear looping" % clip_name)
+			game.queue_free()
+			quit(1)
+			return
+		animator.advance(run_clip.length * 1.25)
+		if animator.current_animation != clip_name:
+			push_error("RUNNER_SMOKE_TEST: %s stopped after one animation cycle" % clip_name)
+			game.queue_free()
+			quit(1)
+			return
 	if game.call("_is_swipe_action_ready", Vector2(0.0, -50.0)):
 		push_error("RUNNER_SMOKE_TEST: short vertical swipe was accepted prematurely")
 		game.queue_free()
