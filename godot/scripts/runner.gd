@@ -664,6 +664,39 @@ func _make_coin() -> Node3D:
 	root.add_child(star)
 	return root
 
+func _spawn_pickup_burst(world_position: Vector3, tint: Color) -> void:
+	var burst := GPUParticles3D.new()
+	burst.name = "PickupBurst"
+	burst.global_position = world_position
+	burst.amount = 22
+	burst.lifetime = 0.48
+	burst.one_shot = true
+	burst.explosiveness = 0.92
+	burst.emitting = true
+	var process_material := ParticleProcessMaterial.new()
+	process_material.direction = Vector3(0, 1, 0)
+	process_material.spread = 180.0
+	process_material.initial_velocity_min = 2.2
+	process_material.initial_velocity_max = 5.2
+	process_material.gravity = Vector3(0, -3.0, 0)
+	process_material.scale_min = 0.045
+	process_material.scale_max = 0.11
+	process_material.color = tint
+	burst.process_material = process_material
+	var spark_mesh := SphereMesh.new()
+	spark_mesh.radius = 0.055
+	spark_mesh.height = 0.11
+	var spark_material := StandardMaterial3D.new()
+	spark_material.albedo_color = tint
+	spark_material.emission_enabled = true
+	spark_material.emission = tint
+	spark_material.emission_energy_multiplier = 1.8
+	spark_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spark_mesh.material = spark_material
+	burst.draw_pass_1 = spark_mesh
+	add_child(burst)
+	burst.finished.connect(burst.queue_free)
+
 func _make_pickup(kind: String) -> Node3D:
 	var root := Node3D.new()
 	root.set_meta("pickup", kind)
@@ -732,13 +765,16 @@ func _process(delta: float) -> void:
 				if type == "jet":
 					jet_time = 6.0
 					_play_character_clip(player_animator, "JetpackFlight")
+					_spawn_pickup_burst(item.global_position, Color(1.0, 0.38, 0.06))
 				else:
 					magnet_time = 8.0
+					_spawn_pickup_burst(item.global_position, Color(0.12, 0.78, 1.0))
 				world_items.erase(item)
 				item.queue_free()
 			elif item.has_meta("coin"):
 				coins += 1
 				_play_character_clip(player_animator, "CoinPickup")
+				_spawn_pickup_burst(item.global_position, Color(1.0, 0.78, 0.12))
 				world_items.erase(item)
 				item.queue_free()
 			elif jet_time <= 0.0 and ladder_time <= 0.0:
