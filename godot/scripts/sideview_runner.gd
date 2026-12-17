@@ -27,6 +27,7 @@ var bonuses: Array[Dictionary] = []
 var magnet_time := 0.0
 var shield_charges := 0
 var jetpack_time := 0.0
+var hoverboard_time := 0.0
 var particles: Array[Dictionary] = []
 var obstacles: Array[Dictionary] = []
 var coins: Array[Vector2] = []
@@ -118,6 +119,7 @@ func _process(delta: float) -> void:
 		bonus_clock -= delta
 		magnet_time = maxf(0.0, magnet_time - delta)
 		jetpack_time = maxf(0.0, jetpack_time - delta)
+		hoverboard_time = maxf(0.0, hoverboard_time - delta)
 		if bonus_clock <= 0.0:
 			_spawn_bonus()
 			bonus_clock = rng.randf_range(8.0, 12.0)
@@ -170,6 +172,10 @@ func _input(event: InputEvent) -> void:
 		elif event.keycode == KEY_ENTER and (not started or dead):
 			_start()
 	if event is InputEventScreenTouch and event.pressed:
+		var touch_pos := _screen_to_game(event.position)
+		if started and not dead and _pause_button_rect().has_point(touch_pos):
+			paused = not paused
+			return
 		if not started or dead:
 			_start()
 		elif paused:
@@ -185,7 +191,10 @@ func _input(event: InputEvent) -> void:
 		else:
 			_jump()
 	if event is InputEventMouseButton and event.pressed:
-		if not started or dead:
+		var mouse_pos := _screen_to_game(event.position)
+		if started and not dead and _pause_button_rect().has_point(mouse_pos):
+			paused = not paused
+		elif not started or dead:
 			_start()
 		elif paused:
 			paused = false
@@ -193,6 +202,15 @@ func _input(event: InputEvent) -> void:
 			_jump()
 
 var _touch_y := 0.0
+
+func _screen_to_game(pos: Vector2) -> Vector2:
+	var view := get_viewport_rect().size
+	var scale_factor := minf(view.x / W, view.y / H)
+	var offset := Vector2((view.x - W * scale_factor) * 0.5, (view.y - H * scale_factor) * 0.5)
+	return (pos - offset) / scale_factor
+
+func _pause_button_rect() -> Rect2:
+	return Rect2(626.0, 30.0, 66.0, 66.0)
 
 func _jump() -> void:
 	if not started or paused or dead:
@@ -227,12 +245,13 @@ func _start() -> void:
 	jetpack_time = 0.0
 	shield_charges = 0
 	bonus_clock = 5.0
+	hoverboard_time = 0.0
 
 func _spawn_obstacle() -> void:
 	obstacles.append({"x": 820.0, "kind": rng.randi_range(0, 2), "hp": 1, "shake": 0.0})
 
 func _spawn_bonus() -> void:
-	var kind := rng.randi_range(0, 2)
+	var kind := rng.randi_range(0, 3)
 	bonuses.append({"x": 820.0, "y": rng.randf_range(720.0, 850.0), "kind": kind, "phase": rng.randf_range(0.0, TAU)})
 
 func _spawn_coins() -> void:
@@ -250,8 +269,10 @@ func _check_hits() -> void:
 				magnet_time = 8.0
 			elif b.kind == 1:
 				shield_charges = 1
-			else:
+			elif b.kind == 2:
 				jetpack_time = 5.0
+			else:
+				hoverboard_time = 7.0
 			_play_sfx("coin")
 			_emit_burst(bp, Color("#5ee6ff") if b.kind == 0 else (Color("#8dff9b") if b.kind == 1 else Color("#ff9b45")))
 			bonuses.remove_at(i)
@@ -261,13 +282,18 @@ func _check_hits() -> void:
 				coins[i] = coins[i].move_toward(Vector2(PLAYER_X, py - 100.0), 520.0 * get_process_delta_time())
 	for i in range(obstacles.size() - 1, -1, -1):
 		var ob: Dictionary = obstacles[i]
-		var height := [105.0, 72.0, 145.0][ob.kind]
+		var height := [105.0, 72.0, 145.0, 92.0][ob.kind]
 		var r := Rect2(ob.x - 39.0, GROUND - height, 78.0, height)
 		if p.intersects(r):
-			if ob.kind == 0:
+			if ob.kind == 0 or ob.kind == 3:
 				_emit_crate_break(Vector2(ob.x, GROUND - height * 0.5))
 				obstacles.remove_at(i)
 				_play_sfx("hit")
+				continue
+			if hoverboard_time > 0.0:
+				hoverboard_time = 0.0
+				_emit_burst(Vector2(ob.x, GROUND - height * 0.5), Color("#5ee6ff"))
+				obstacles.remove_at(i)
 				continue
 			if shield_charges > 0:
 				shield_charges -= 1
@@ -324,14 +350,17 @@ func _draw() -> void:
 		draw_arc(Vector2(PLAYER_X, py - 80.0), 72.0, 0.0, TAU, 48, Color("#8dffbd"), 5.0)
 	if jetpack_time > 0.0:
 		draw_colored_polygon(PackedVector2Array([Vector2(PLAYER_X-18, py-30), Vector2(PLAYER_X+18, py-30), Vector2(PLAYER_X, py+35)]), Color("#ff9b45", 0.85))
+	if hoverboard_time > 0.0:
+		draw_rect(Rect2(PLAYER_X - 48, py - 4, 96, 13), Color("#42d9ff"), true, 6.0)
+		draw_line(Vector2(PLAYER_X - 38, py + 10), Vector2(PLAYER_X + 38, py + 10), Color("#c8f7ff"), 3.0)
 	draw_set_transform(Vector2.ZERO)
 
 func _draw_bonus(b: Dictionary) -> void:
 	var pos := Vector2(b.x, b.y + sin(world_time * 4.0 + b.phase) * 12.0)
-	var colors := [Color("#55dfff"), Color("#8dff9b"), Color("#ff9b45")]
+	var colors := [Color("#55dfff"), Color("#8dff9b"), Color("#ff9b45"), Color("#b78cff")]
 	draw_circle(pos, 27.0, Color("#142b3c", 0.85))
 	draw_circle(pos, 22.0, colors[b.kind])
-	var glyphs := ["M", "S", "J"]
+	var glyphs := ["M", "S", "J", "H"]
 	draw_string(ThemeDB.fallback_font, pos + Vector2(-9, 9), glyphs[b.kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#142b3c"))
 
 func _emit_crate_break(pos: Vector2) -> void:
@@ -384,9 +413,13 @@ func _draw_obstacle(ob: Dictionary) -> void:
 		draw_rect(Rect2(x - 52, GROUND - 72, 104, 72), Color("#e5b332"))
 		for i in range(4):
 			draw_line(Vector2(x - 48 + i * 30, GROUND - 68), Vector2(x - 24 + i * 30, GROUND - 4), Color("#303b43"), 9)
-	else:
+	elif ob.kind == 2:
 		draw_rect(Rect2(x - 8, GROUND - 145, 16, 145), Color("#64737c"))
 		draw_rect(Rect2(x - 72, GROUND - 145, 144, 22), Color("#d74e38"))
+	else:
+		draw_rect(Rect2(x - 48, GROUND - 92, 96, 92), Color("#8c684b"))
+		draw_rect(Rect2(x - 43, GROUND - 86, 86, 12), Color("#d9b27b"))
+		draw_rect(Rect2(x - 5, GROUND - 80, 10, 70), Color("#654832"))
 
 func _draw_grisha() -> void:
 	var phase := run_time * (13.0 + minf(distance * 0.015, 5.0))
@@ -421,7 +454,12 @@ func _draw_hud() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(42, 61), "ДИСТАНЦИЯ  %d м" % int(distance), HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
 	draw_string(ThemeDB.fallback_font, Vector2(42, 98), "МОНЕТЫ  %d" % coins_total, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#ffd15c"))
 	draw_string(ThemeDB.fallback_font, Vector2(675, 61), "РЕКОРД %d" % best, HORIZONTAL_ALIGNMENT_RIGHT, -1, 19, Color("#c8e7f6"))
-	var status := "МАГНИТ %.0fс" % magnet_time if magnet_time > 0.0 else ("РАНЕЦ %.0fс" % jetpack_time if jetpack_time > 0.0 else ("ЩИТ АКТИВЕН" if shield_charges > 0 else ""))
+	if started and not dead:
+		var pause_rect := _pause_button_rect()
+		draw_rect(pause_rect, Color("#e87932"), true, 12.0)
+		draw_rect(Rect2(646, 49, 8, 28), Color.WHITE)
+		draw_rect(Rect2(664, 49, 8, 28), Color.WHITE)
+	var status := "МАГНИТ %.0fс" % magnet_time if magnet_time > 0.0 else ("РАНЕЦ %.0fс" % jetpack_time if jetpack_time > 0.0 else ("ХОВЕРБОРД %.0fс" % hoverboard_time if hoverboard_time > 0.0 else ("ЩИТ АКТИВЕН" if shield_charges > 0 else "")))
 	if status != "":
 		draw_string(ThemeDB.fallback_font, Vector2(360, 98), status, HORIZONTAL_ALIGNMENT_CENTER, 230, 18, Color("#8df3ff"))
 
