@@ -154,13 +154,13 @@ def uv(name, loc, scale, material, bone, groups, segments=32, rings=20):
 def capsule(name, a, b, radius, material, bone, groups, width=None):
     mid=(Vector(a)+Vector(b))*0.5
     direction=Vector(b)-Vector(a)
-    # Build the capsule around its own local origin. Rotating a mesh whose
-    # vertices already contain world-space coordinates swings it around
-    # scene origin and visibly detaches sleeves/forearms from the shoulders.
+    rotation=Vector((0,0,1)).rotation_difference(direction.normalized())
     o=uv(name,(0,0,0),(width or radius,radius,direction.length*0.5+radius),material,bone,groups)
-    o.location=mid
-    o.rotation_mode='QUATERNION'
-    o.rotation_quaternion=Vector((0,0,1)).rotation_difference(direction.normalized())
+    # Apply the segment transform to mesh vertices themselves. Keeping the
+    # object matrix at identity lets the armature modifier deform the sleeve
+    # around its bone without a second object-space rotation/translation.
+    for vertex in o.data.vertices:
+        vertex.co=rotation @ vertex.co + mid
     return o
 
 def text_obj(body, loc, size, material, rotation=None):
@@ -222,22 +222,6 @@ def make_rig(name, chaser=False):
         # each volume follows its joint as one piece without armature skinning
         # collapsing the small rounded meshes into the torso.
         o=uv(n,loc,scale,material,bone,groups)
-        world_matrix=o.matrix_world.copy()
-        o.parent=arm
-        o.parent_type='BONE'
-        o.parent_bone=bone
-        o.matrix_world=world_matrix
-        return o
-    def capsule_rigid(n,a,b,r,material,bone):
-        # A true articulated sleeve tube: create it in local space, align it
-        # along the shoulder-to-elbow or elbow-to-wrist vector, then preserve
-        # its world transform while parenting it directly to the bone.
-        mid=(Vector(a)+Vector(b))*0.5
-        direction=Vector(b)-Vector(a)
-        o=uv(n,(0,0,0),(r,r,direction.length*0.5+r),material,bone,groups)
-        o.location=mid
-        o.rotation_mode='QUATERNION'
-        o.rotation_quaternion=Vector((0,0,1)).rotation_difference(direction.normalized())
         world_matrix=o.matrix_world.copy()
         o.parent=arm
         o.parent_type='BONE'
@@ -347,8 +331,8 @@ def make_rig(name, chaser=False):
             shin_bone = "shin.L" if side<0 else "shin.R"
             # Sleeves sit beyond the torso edge, leaving a clear human arm silhouette.
             part_rigid("Rounded shoulder cap",(side*arm_inner,0.38,1.66),(0.16,0.19,0.19),HOOD,upper_bone)
-            capsule_rigid("Hoodie upper sleeve",(side*arm_inner,0.38,1.67),(side*arm_outer,0.38,1.35),0.15,HOOD,upper_bone)
-            capsule_rigid("Hoodie forearm",(side*arm_outer,0.38,1.35),(side*arm_wrist,0.38,1.08),0.12,HOOD,lower_bone)
+            limb("Hoodie upper sleeve",(side*arm_inner,0.38,1.67),(side*arm_outer,0.38,1.35),0.15,HOOD,upper_bone)
+            limb("Hoodie forearm",(side*arm_outer,0.38,1.35),(side*arm_wrist,0.38,1.08),0.12,HOOD,lower_bone)
             part_rigid("Wrist cuff",(side*arm_wrist,0.37,1.075),(0.14,0.15,0.075),STRIPE,lower_bone)
             # Continuous trouser volumes overlap at the knee and ankle for a solid readable run silhouette.
             part("Upper trouser leg",(side*0.17,0.005,0.73),(0.235,0.225,0.43),PANTS,thigh_bone)
@@ -391,8 +375,8 @@ def make_rig(name, chaser=False):
             thigh_bone = "thigh.L" if side<0 else "thigh.R"
             shin_bone = "shin.L" if side<0 else "shin.R"
             part_rigid("Rounded jacket shoulder",(side*arm_inner,0.38,1.66),(0.17,0.20,0.20),DARK,upper_bone)
-            capsule_rigid("Pursuer upper sleeve",(side*arm_inner,0.38,1.68),(side*arm_outer,0.38,1.32),0.17,DARK,upper_bone)
-            capsule_rigid("Pursuer forearm",(side*arm_outer,0.38,1.32),(side*arm_wrist,0.38,1.06),0.13,DARK,lower_bone)
+            limb("Pursuer upper sleeve",(side*arm_inner,0.38,1.68),(side*arm_outer,0.38,1.32),0.17,DARK,upper_bone)
+            limb("Pursuer forearm",(side*arm_outer,0.38,1.32),(side*arm_wrist,0.38,1.06),0.13,DARK,lower_bone)
             part_rigid("Reflective sleeve cuff",(side*arm_wrist,0.37,1.075),(0.15,0.16,0.075),YELLOW,lower_bone)
             part("Upper work trouser",(side*0.19,0.005,0.72),(0.25,0.24,0.44),DARK,thigh_bone)
             part("Lower work trouser",(side*0.20,-0.005,0.34),(0.22,0.22,0.36),DARK,shin_bone)
