@@ -53,6 +53,22 @@ var obstacles_dodged := 0
 var quest_rewards := [false, false, false]
 var selected_skin := 0
 var unlocked_skins := [true, false, false, false]
+var _rounded_box_cache: Dictionary = {}
+
+func _draw_rounded_rect(rect: Rect2, color: Color, radius: float) -> void:
+	var key := "%s:%d" % [color.to_html(), roundi(radius)]
+	var style := _rounded_box_cache.get(key) as StyleBoxFlat
+	if style == null:
+		style = StyleBoxFlat.new()
+		style.bg_color = color
+		var r := roundi(radius)
+		style.corner_radius_top_left = r
+		style.corner_radius_top_right = r
+		style.corner_radius_bottom_left = r
+		style.corner_radius_bottom_right = r
+		_rounded_box_cache[key] = style
+	draw_style_box(style, rect)
+
 
 func _ready() -> void:
 	rng.randomize()
@@ -602,7 +618,7 @@ func _draw() -> void:
 	if jetpack_time > 0.0:
 		draw_colored_polygon(PackedVector2Array([Vector2(PLAYER_X-18, py-30), Vector2(PLAYER_X+18, py-30), Vector2(PLAYER_X, py+35)]), Color("#ff9b45", 0.85))
 	if hoverboard_time > 0.0:
-		draw_rect(Rect2(PLAYER_X - 48, py - 4, 96, 13), Color("#42d9ff"), true, 6.0)
+		_draw_rounded_rect(Rect2(PLAYER_X - 48, py - 4, 96, 13), Color("#42d9ff"), 6.0)
 		draw_line(Vector2(PLAYER_X - 38, py + 10), Vector2(PLAYER_X + 38, py + 10), Color("#c8f7ff"), 3.0)
 	draw_set_transform(Vector2.ZERO)
 
@@ -854,7 +870,7 @@ func _draw_hud() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(42, 145), "M: МУЗЫКА %s   N: ЭФФЕКТЫ %s" % ["ВКЛ" if music_enabled else "ВЫКЛ", "ВКЛ" if sfx_enabled else "ВЫКЛ"], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#d5e3eb", 0.75))
 	if started and not dead:
 		var pause_rect := _pause_button_rect()
-		draw_rect(pause_rect, Color("#e87932"), true, 12.0)
+		_draw_rounded_rect(pause_rect, Color("#e87932"), 12.0)
 		draw_rect(Rect2(646, 49, 8, 28), Color.WHITE)
 		draw_rect(Rect2(664, 49, 8, 28), Color.WHITE)
 	var status := "МАГНИТ %.0fс" % magnet_time if magnet_time > 0.0 else ("РАНЕЦ %.0fс" % jetpack_time if jetpack_time > 0.0 else ("ХОВЕРБОРД %.0fс" % hoverboard_time if hoverboard_time > 0.0 else ("ЩИТ АКТИВЕН" if shield_charges > 0 else ("МОНЕТЫ x2 %.0fс" % double_coin_time if double_coin_time > 0.0 else ("ЖИЗНИ +%d" % extra_lives if extra_lives > 0 else "")))))
@@ -867,19 +883,19 @@ func _draw_main_menu() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(360, 500), "GRISHA JUMP", HORIZONTAL_ALIGNMENT_CENTER, 590, 46, Color("#ffbd4a"))
 	draw_string(ThemeDB.fallback_font, Vector2(360, 560), "БЕСКОНЕЧНЫЙ ЗАБЕГ", HORIZONTAL_ALIGNMENT_CENTER, 590, 23, Color.WHITE)
 	draw_string(ThemeDB.fallback_font, Vector2(360, 605), "РЕКОРД %d м   •   МОНЕТЫ %d" % [best, wallet_coins], HORIZONTAL_ALIGNMENT_CENTER, 590, 20, Color("#8df3ff"))
-	draw_rect(Rect2(110, 630, 240, 48), Color("#38566b"), true, 9.0)
+	_draw_rounded_rect(Rect2(110, 630, 240, 48), Color("#38566b"), 9.0)
 	draw_string(ThemeDB.fallback_font, Vector2(230, 661), "МУЗЫКА: %s" % ("ВКЛ" if music_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 16, Color.WHITE)
-	draw_rect(Rect2(370, 630, 240, 48), Color("#38566b"), true, 9.0)
+	_draw_rounded_rect(Rect2(370, 630, 240, 48), Color("#38566b"), 9.0)
 	draw_string(ThemeDB.fallback_font, Vector2(490, 661), "ЭФФЕКТЫ: %s" % ("ВКЛ" if sfx_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 16, Color.WHITE)
-	draw_rect(Rect2(110, 710, 500, 70), Color("#e87932"), true, 12.0)
+	_draw_rounded_rect(Rect2(110, 710, 500, 70), Color("#e87932"), 12.0)
 	draw_string(ThemeDB.fallback_font, Vector2(360, 754), "ИГРАТЬ", HORIZONTAL_ALIGNMENT_CENTER, 470, 24, Color.WHITE)
-	draw_rect(Rect2(110, 790, 240, 58), Color("#38566b"), true, 12.0)
+	_draw_rounded_rect(Rect2(110, 790, 240, 58), Color("#38566b"), 12.0)
 	draw_string(ThemeDB.fallback_font, Vector2(230, 827), "УЛУЧШЕНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 220, 18, Color.WHITE)
-	draw_rect(Rect2(370, 790, 240, 58), Color("#38566b"), true, 12.0)
+	_draw_rounded_rect(Rect2(370, 790, 240, 58), Color("#38566b"), 12.0)
 	draw_string(ThemeDB.fallback_font, Vector2(490, 827), "МИРЫ", HORIZONTAL_ALIGNMENT_CENTER, 220, 18, Color.WHITE)
-	draw_rect(Rect2(110, 855, 240, 48), Color("#38566b"), true, 9.0)
+	_draw_rounded_rect(Rect2(110, 855, 240, 48), Color("#38566b"), 9.0)
 	draw_string(ThemeDB.fallback_font, Vector2(230, 886), "ГЕРОЙ", HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color.WHITE)
-	draw_rect(Rect2(370, 855, 240, 48), Color("#38566b"), true, 9.0)
+	_draw_rounded_rect(Rect2(370, 855, 240, 48), Color("#38566b"), 9.0)
 	draw_string(ThemeDB.fallback_font, Vector2(490, 886), "ЗАДАНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color.WHITE)
 
 func _draw_worlds_menu() -> void:
@@ -894,9 +910,9 @@ func _draw_worlds_menu() -> void:
 		var rect := Rect2(78.0 + col * 286.0, 490.0 + row * 112.0, 270.0, 96.0)
 		var open: bool = best >= unlocks[i]
 		var label: String = names[i] + "\\n" + ("ВЫБРАН" if selected_world == i else ("ОТКРЫТ" if open else "РЕКОРД %d м" % unlocks[i]))
-		draw_rect(rect, Color("#e87932") if selected_world == i else Color("#38566b"), true, 10.0)
+		_draw_rounded_rect(rect, Color("#e87932") if selected_world == i else Color("#38566b"), 10.0)
 		draw_string(ThemeDB.fallback_font, rect.position + Vector2(135, 39), label, HORIZONTAL_ALIGNMENT_CENTER, 250, 17, Color.WHITE if open else Color("#aab7c0"))
-	draw_rect(Rect2(110, 850, 500, 55), Color("#38566b"), true, 10.0)
+	_draw_rounded_rect(Rect2(110, 850, 500, 55), Color("#38566b"), 10.0)
 	draw_string(ThemeDB.fallback_font, Vector2(360, 885), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 19, Color.WHITE)
 
 func _select_world(index: int) -> void:
@@ -915,11 +931,11 @@ func _draw_skins_menu() -> void:
 	var swatches := [Color("#e97832"), Color("#49d9f5"), Color("#69d18c"), Color("#ffd15c")]
 	for i in range(4):
 		var y := 515.0 + i * 90.0
-		draw_rect(Rect2(100, y, 520, 75), swatches[i].darkened(0.55), true, 10.0)
+		_draw_rounded_rect(Rect2(100, y, 520, 75), swatches[i].darkened(0.55), 10.0)
 		draw_circle(Vector2(140, y + 37), 19.0, swatches[i])
 		var state := "ВЫБРАН" if selected_skin == i else ("ИСПОЛЬЗОВАТЬ" if unlocked_skins[i] else "КУПИТЬ %d" % prices[i])
 		draw_string(ThemeDB.fallback_font, Vector2(180, y + 44), names[i] + "  •  " + state, HORIZONTAL_ALIGNMENT_LEFT, 420, 17, Color.WHITE)
-	draw_rect(Rect2(110, 875, 500, 55), Color("#38566b"), true, 10.0)
+	_draw_rounded_rect(Rect2(110, 875, 500, 55), Color("#38566b"), 10.0)
 	draw_string(ThemeDB.fallback_font, Vector2(360, 910), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 19, Color.WHITE)
 
 func _select_skin(index: int) -> void:
@@ -942,10 +958,10 @@ func _draw_quests_menu() -> void:
 	for i in range(3):
 		var y := 520.0 + i * 90.0
 		var done: bool = progress[i] >= targets[i]
-		draw_rect(Rect2(110, y, 500, 65), Color("#38566b"), true, 10.0)
+		_draw_rounded_rect(Rect2(110, y, 500, 65), Color("#38566b"), 10.0)
 		draw_string(ThemeDB.fallback_font, Vector2(130, y + 25), labels[i], HORIZONTAL_ALIGNMENT_LEFT, 460, 17, Color.WHITE)
 		draw_string(ThemeDB.fallback_font, Vector2(130, y + 49), "%d/%d   •   %s" % [progress[i], targets[i], ("НАГРАДА ПОЛУЧЕНА" if quest_rewards[i] else ("ЗАБРАТЬ 100 МОНЕТ" if done else "В ПРОЦЕССЕ"))], HORIZONTAL_ALIGNMENT_LEFT, 460, 15, Color("#ffd15c"))
-	draw_rect(Rect2(110, 805, 500, 58), Color("#38566b"), true, 12.0)
+	_draw_rounded_rect(Rect2(110, 805, 500, 58), Color("#38566b"), 12.0)
 	draw_string(ThemeDB.fallback_font, Vector2(360, 842), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
 
 func _claim_quest(index: int) -> void:
@@ -974,10 +990,10 @@ func _draw_upgrades_menu() -> void:
 	for i in range(3):
 		var y := 520.0 + i * 80.0
 		var price: int = 50 * (levels[i] + 1)
-		draw_rect(Rect2(90, y, 540, 62), Color("#38566b"), true, 10.0)
+		_draw_rounded_rect(Rect2(90, y, 540, 62), Color("#38566b"), 10.0)
 		draw_string(ThemeDB.fallback_font, Vector2(112, y + 25), names[i], HORIZONTAL_ALIGNMENT_LEFT, 490, 17, Color.WHITE)
 		draw_string(ThemeDB.fallback_font, Vector2(112, y + 48), "УРОВЕНЬ %d/3   •   ЦЕНА %d" % [levels[i], price], HORIZONTAL_ALIGNMENT_LEFT, 490, 15, Color("#ffd15c"))
-	draw_rect(Rect2(110, 765, 500, 62), Color("#e87932"), true, 12.0)
+	_draw_rounded_rect(Rect2(110, 765, 500, 62), Color("#e87932"), 12.0)
 	draw_string(ThemeDB.fallback_font, Vector2(360, 804), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
 
 func _buy_upgrade(kind: int) -> void:
@@ -1004,7 +1020,7 @@ func _draw_pause_panel() -> void:
 	var labels := ["ПРОДОЛЖИТЬ", "НАЧАТЬ ЗАНОВО", "В ГЛАВНОЕ МЕНЮ"]
 	var ys := [575.0, 660.0, 745.0]
 	for i in range(labels.size()):
-		draw_rect(Rect2(130, ys[i], 460, 68 if i < 2 else 58), Color("#e87932") if i == 0 else Color("#38566b"), true, 12.0)
+		_draw_rounded_rect(Rect2(130, ys[i], 460, 68 if i < 2 else 58), Color("#e87932") if i == 0 else Color("#38566b"), 12.0)
 		draw_string(ThemeDB.fallback_font, Vector2(360, ys[i] + 43), labels[i], HORIZONTAL_ALIGNMENT_CENTER, 430, 22, Color.WHITE)
 
 func _draw_result_panel() -> void:
@@ -1015,7 +1031,7 @@ func _draw_result_panel() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(360, 580), "СОБРАНО МОНЕТ   %d" % coins_total, HORIZONTAL_ALIGNMENT_CENTER, 570, 24, Color("#ffd15c"))
 	draw_string(ThemeDB.fallback_font, Vector2(360, 620), "ЛУЧШИЙ РЕЗУЛЬТАТ   %d м" % best, HORIZONTAL_ALIGNMENT_CENTER, 570, 22, Color("#8df3ff"))
 	draw_string(ThemeDB.fallback_font, Vector2(360, 660), "МОНЕТ В КОШЕЛЬКЕ   %d" % wallet_coins, HORIZONTAL_ALIGNMENT_CENTER, 570, 20, Color.WHITE)
-	draw_rect(Rect2(110, 735, 500, 70), Color("#e87932"), true, 12.0)
+	_draw_rounded_rect(Rect2(110, 735, 500, 70), Color("#e87932"), 12.0)
 	draw_string(ThemeDB.fallback_font, Vector2(360, 779), "КОСНИСЬ, ЧТОБЫ ПОВТОРИТЬ", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
 
 func _panel(title: String, subtitle: String, action: String) -> void:
@@ -1025,9 +1041,9 @@ func _panel(title: String, subtitle: String, action: String) -> void:
 	var lines := subtitle.split("\n")
 	for i in range(lines.size()):
 		draw_string(ThemeDB.fallback_font, Vector2(360, 575 + i * 42), lines[i], HORIZONTAL_ALIGNMENT_CENTER, 590, 23, Color.WHITE)
-	draw_rect(Rect2(110, 625, 240, 58), Color("#38566b"), true, 10.0)
+	_draw_rounded_rect(Rect2(110, 625, 240, 58), Color("#38566b"), 10.0)
 	draw_string(ThemeDB.fallback_font, Vector2(230, 661), "МУЗЫКА: %s" % ("ВКЛ" if music_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color.WHITE)
-	draw_rect(Rect2(370, 625, 240, 58), Color("#38566b"), true, 10.0)
+	_draw_rounded_rect(Rect2(370, 625, 240, 58), Color("#38566b"), 10.0)
 	draw_string(ThemeDB.fallback_font, Vector2(490, 661), "ЭФФЕКТЫ: %s" % ("ВКЛ" if sfx_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color.WHITE)
-	draw_rect(Rect2(110, 710, 500, 70), Color("#e87932"), true, 12.0)
+	_draw_rounded_rect(Rect2(110, 710, 500, 70), Color("#e87932"), 12.0)
 	draw_string(ThemeDB.fallback_font, Vector2(360, 754), action, HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
