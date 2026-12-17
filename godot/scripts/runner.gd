@@ -339,16 +339,22 @@ func _build_hud() -> void:
 
 	var pause_button := Button.new()
 	pause_button.text = "Ⅱ"
-	pause_button.position = Vector2(22, 22)
-	pause_button.size = Vector2(66, 62)
+	pause_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	pause_button.offset_left = 18
+	pause_button.offset_top = 18
+	pause_button.offset_right = 76
+	pause_button.offset_bottom = 76
 	pause_button.add_theme_font_size_override("font_size", 27)
 	pause_button.pressed.connect(_pause_game)
 	game_hud.add_child(pause_button)
 
 	hud_logo_label = Label.new()
 	hud_logo_label.text = "GRISHA\nJUMP"
-	hud_logo_label.position = Vector2(102, 16)
-	hud_logo_label.size = Vector2(190, 86)
+	hud_logo_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	hud_logo_label.offset_left = 88
+	hud_logo_label.offset_top = 12
+	hud_logo_label.offset_right = 250
+	hud_logo_label.offset_bottom = 88
 	hud_logo_label.add_theme_font_size_override("font_size", 29)
 	hud_logo_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.16))
 	hud_logo_label.add_theme_color_override("font_shadow_color", Color(0.04, 0.06, 0.10, 0.95))
@@ -357,8 +363,11 @@ func _build_hud() -> void:
 	game_hud.add_child(hud_logo_label)
 
 	hud = Label.new()
-	hud.position = Vector2(430, 20)
-	hud.size = Vector2(265, 82)
+	hud.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	hud.offset_left = -228
+	hud.offset_top = 14
+	hud.offset_right = -16
+	hud.offset_bottom = 82
 	hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hud.add_theme_font_size_override("font_size", 25)
 	hud.add_theme_color_override("font_color", Color.WHITE)
@@ -368,16 +377,22 @@ func _build_hud() -> void:
 	game_hud.add_child(hud)
 
 	hud_coin_label = Label.new()
-	hud_coin_label.position = Vector2(490, 106)
-	hud_coin_label.size = Vector2(205, 42)
+	hud_coin_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	hud_coin_label.offset_left = -205
+	hud_coin_label.offset_top = 88
+	hud_coin_label.offset_right = -16
+	hud_coin_label.offset_bottom = 128
 	hud_coin_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hud_coin_label.add_theme_font_size_override("font_size", 24)
 	hud_coin_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.20))
 	game_hud.add_child(hud_coin_label)
 
 	hud_power_label = Label.new()
-	hud_power_label.position = Vector2(490, 170)
-	hud_power_label.size = Vector2(205, 150)
+	hud_power_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	hud_power_label.offset_left = -230
+	hud_power_label.offset_top = 140
+	hud_power_label.offset_right = -16
+	hud_power_label.offset_bottom = 290
 	hud_power_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hud_power_label.add_theme_font_size_override("font_size", 19)
 	hud_power_label.add_theme_color_override("font_color", Color(0.72, 0.92, 1.0))
