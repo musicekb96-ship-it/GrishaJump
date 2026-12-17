@@ -25,6 +25,7 @@ var dead := false
 var spawn_clock := 1.2
 var coin_clock := 0.6
 var bonus_clock := 7.0
+var autosave_clock := 0.0
 var bonuses: Array[Dictionary] = []
 var magnet_time := 0.0
 var shield_charges := 0
@@ -132,6 +133,10 @@ func _process(delta: float) -> void:
 		run_time += delta
 		distance += SPEED * delta / 100.0
 		lifetime_distance += SPEED * delta / 100.0
+		autosave_clock -= delta
+		if autosave_clock <= 0.0:
+			_save_progress()
+			autosave_clock = 8.0
 		var current_speed := minf(760.0, SPEED + distance * 1.15)
 		spawn_clock -= delta
 		coin_clock -= delta
@@ -411,6 +416,7 @@ func _start() -> void:
 	shield_charges = 1 if upgrade_shield_level > 0 else 0
 	magnet_time = 2.0 * upgrade_magnet_level
 	bonus_clock = 5.0
+	autosave_clock = 8.0
 	hoverboard_time = 0.0
 
 func _spawn_obstacle() -> void:
