@@ -1,7 +1,7 @@
 import bpy, math, os
 from mathutils import Vector
 
-OUT = os.path.join(os.path.dirname(__file__), "..", "godot", "assets", "characters")
+OUT = os.path.join(os.path.dirname(__file__), "..", "..", "godot", "assets", "characters")
 os.makedirs(OUT, exist_ok=True)
 
 def clear():
@@ -145,7 +145,6 @@ def make_rig(name, chaser=False):
         arm.animation_data.action.name=name+"_Run"
         for fc in arm.animation_data.action.fcurves:
             for kp in fc.keyframe_points: kp.interpolation='BEZIER'
-        arm.animation_data.action.use_cyclic=True
     bpy.ops.object.select_all(action='DESELECT'); arm.select_set(True)
     for o in bpy.context.scene.objects:
         if o != arm: o.select_set(True)
