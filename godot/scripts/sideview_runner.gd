@@ -203,12 +203,18 @@ func _input(event: InputEvent) -> void:
 		if paused:
 			_handle_pause_tap(touch_pos)
 		elif not started or dead:
-			if not dead and menu_page == "worlds" and Rect2(100.0, 515.0, 520.0, 80.0).has_point(touch_pos):
+			if not dead and menu_page == "worlds" and Rect2(78.0, 490.0, 270.0, 96.0).has_point(touch_pos):
 				_select_world(0)
-			elif not dead and menu_page == "worlds" and Rect2(100.0, 610.0, 520.0, 80.0).has_point(touch_pos):
+			elif not dead and menu_page == "worlds" and Rect2(364.0, 490.0, 270.0, 96.0).has_point(touch_pos):
 				_select_world(1)
-			elif not dead and menu_page == "worlds" and Rect2(100.0, 705.0, 520.0, 80.0).has_point(touch_pos):
+			elif not dead and menu_page == "worlds" and Rect2(78.0, 602.0, 270.0, 96.0).has_point(touch_pos):
 				_select_world(2)
+			elif not dead and menu_page == "worlds" and Rect2(364.0, 602.0, 270.0, 96.0).has_point(touch_pos):
+				_select_world(3)
+			elif not dead and menu_page == "worlds" and Rect2(78.0, 714.0, 270.0, 96.0).has_point(touch_pos):
+				_select_world(4)
+			elif not dead and menu_page == "worlds" and Rect2(364.0, 714.0, 270.0, 96.0).has_point(touch_pos):
+				_select_world(5)
 			elif not dead and menu_page in ["worlds", "quests"] and Rect2(110.0, 805.0, 500.0, 58.0).has_point(touch_pos):
 				menu_page = "home"
 			elif not dead and menu_page == "skins" and Rect2(100.0, 515.0, 520.0, 75.0).has_point(touch_pos):
@@ -271,12 +277,18 @@ func _input(event: InputEvent) -> void:
 		elif paused:
 			_handle_pause_tap(mouse_pos)
 		elif not started or dead:
-			if not dead and menu_page == "worlds" and Rect2(100.0, 515.0, 520.0, 80.0).has_point(mouse_pos):
+			if not dead and menu_page == "worlds" and Rect2(78.0, 490.0, 270.0, 96.0).has_point(mouse_pos):
 				_select_world(0)
-			elif not dead and menu_page == "worlds" and Rect2(100.0, 610.0, 520.0, 80.0).has_point(mouse_pos):
+			elif not dead and menu_page == "worlds" and Rect2(364.0, 490.0, 270.0, 96.0).has_point(mouse_pos):
 				_select_world(1)
-			elif not dead and menu_page == "worlds" and Rect2(100.0, 705.0, 520.0, 80.0).has_point(mouse_pos):
+			elif not dead and menu_page == "worlds" and Rect2(78.0, 602.0, 270.0, 96.0).has_point(mouse_pos):
 				_select_world(2)
+			elif not dead and menu_page == "worlds" and Rect2(364.0, 602.0, 270.0, 96.0).has_point(mouse_pos):
+				_select_world(3)
+			elif not dead and menu_page == "worlds" and Rect2(78.0, 714.0, 270.0, 96.0).has_point(mouse_pos):
+				_select_world(4)
+			elif not dead and menu_page == "worlds" and Rect2(364.0, 714.0, 270.0, 96.0).has_point(mouse_pos):
+				_select_world(5)
 			elif not dead and menu_page in ["worlds", "quests"] and Rect2(110.0, 805.0, 500.0, 58.0).has_point(mouse_pos):
 				menu_page = "home"
 			elif not dead and menu_page == "skins" and Rect2(100.0, 515.0, 520.0, 75.0).has_point(mouse_pos):
@@ -391,11 +403,17 @@ func _spawn_obstacle() -> void:
 	# demand contradictory inputs (for example, slide immediately followed
 	# by a tall jump obstacle).
 	var kind := rng.randi_range(0, 4)
+	if selected_world == 3 and rng.randf() < 0.42:
+		kind = 5
+	elif selected_world == 4 and rng.randf() < 0.42:
+		kind = 6
+	elif selected_world == 5 and rng.randf() < 0.42:
+		kind = 7
 	if not obstacles.is_empty():
 		var previous_kind: int = obstacles[obstacles.size() - 1].kind
-		if previous_kind == 4 and kind in [1, 2]:
+		if previous_kind in [4, 5, 6, 7] and kind in [1, 2]:
 			kind = [0, 3][rng.randi_range(0, 1)]
-		elif previous_kind in [1, 2] and kind == 4:
+		elif previous_kind in [1, 2] and kind in [4, 5, 6, 7]:
 			kind = [0, 3][rng.randi_range(0, 1)]
 	obstacles.append({"x": 820.0, "kind": kind, "hp": 1, "shake": 0.0})
 
@@ -435,10 +453,16 @@ func _check_hits() -> void:
 				coins[i] = coins[i].move_toward(Vector2(PLAYER_X, py - 100.0), 520.0 * get_process_delta_time())
 	for i in range(obstacles.size() - 1, -1, -1):
 		var ob: Dictionary = obstacles[i]
-		var height := [105.0, 72.0, 145.0, 92.0, 48.0][ob.kind]
+		var height := [105.0, 72.0, 145.0, 92.0, 48.0, 78.0, 112.0, 82.0][ob.kind]
 		var obstacle_rect := Rect2(ob.x - 39.0, GROUND - height, 78.0, height)
 		if ob.kind == 4:
 			obstacle_rect = Rect2(ob.x - 48.0, GROUND - 160.0, 96.0, 48.0)
+		elif ob.kind == 5:
+			obstacle_rect = Rect2(ob.x - 30.0, GROUND - 78.0, 60.0, 78.0)
+		elif ob.kind == 6:
+			obstacle_rect = Rect2(ob.x - 54.0, GROUND - 112.0, 108.0, 112.0)
+		elif ob.kind == 7:
+			obstacle_rect = Rect2(ob.x - 43.0, GROUND - 82.0, 86.0, 82.0)
 		var r := obstacle_rect
 		if p.intersects(r):
 			if ob.kind == 0 or ob.kind == 3:
@@ -508,7 +532,7 @@ func _load_best() -> void:
 		upgrade_coin_level = int(cfg.get_value("upgrades", "coin", 0))
 		upgrade_shield_level = int(cfg.get_value("upgrades", "shield", 0))
 		upgrade_magnet_level = int(cfg.get_value("upgrades", "magnet", 0))
-		selected_world = clampi(int(cfg.get_value("world", "selected", 0)), 0, 2)
+		selected_world = clampi(int(cfg.get_value("world", "selected", 0)), 0, 5)
 		selected_skin = clampi(int(cfg.get_value("character", "selected_skin", 0)), 0, 3)
 		for i in range(unlocked_skins.size()):
 			unlocked_skins[i] = bool(cfg.get_value("character", "skin_%d" % i, i == 0))
@@ -576,20 +600,49 @@ func _emit_burst(pos: Vector2, color: Color) -> void:
 		particles.append({"pos": pos, "vel": Vector2(cos(angle), sin(angle)) * rng.randf_range(90.0, 240.0), "life": rng.randf_range(0.25, 0.55), "color": color})
 
 func _draw_background() -> void:
-	var sky := [Color("#72b5df"), Color("#e99b72"), Color("#91c7a2")][selected_world]
-	var skyline := [Color("#405d70"), Color("#735267"), Color("#557b65")][selected_world]
-	var midline := [Color("#526f7e"), Color("#9b6b68"), Color("#78a982")][selected_world]
+	var skies := [Color("#72b5df"), Color("#e99b72"), Color("#91c7a2"), Color("#c7a17b"), Color("#77b9c9"), Color("#9bb6d1")]
+	var skyline_colors := [Color("#405d70"), Color("#735267"), Color("#557b65"), Color("#75604d"), Color("#315d70"), Color("#596c83")]
+	var midline_colors := [Color("#526f7e"), Color("#9b6b68"), Color("#78a982"), Color("#ad8258"), Color("#4c8490"), Color("#8497ad")]
+	var ground_colors := [Color("#52616a"), Color("#66565a"), Color("#526b55"), Color("#77634e"), Color("#3d626b"), Color("#66717c")]
+	var world := clampi(selected_world, 0, 5)
+	var sky: Color = skies[world]
+	var skyline: Color = skyline_colors[world]
+	var midline: Color = midline_colors[world]
 	draw_rect(Rect2(0, 0, W, H), sky)
 	draw_circle(Vector2(600, 145), 66, Color("#ffe4a0"))
-	for layer in range(3):
-		var y := 565.0 + layer * 90.0
-		for i in range(7):
-			var x := float(i) * 145.0 - fposmod(world_time * (12.0 + layer * 14.0), 145.0)
-			draw_rect(Rect2(x, y, 100, 430), skyline if layer != 1 else midline)
-			draw_rect(Rect2(x + 12, y + 20, 76, 8), Color("#9fc1c9", 0.5))
-			for win in range(4):
-				draw_rect(Rect2(x + 18 + (win % 2) * 34, y + 50 + int(win / 2) * 65, 16, 24), Color("#f6c875", 0.65))
-	draw_rect(Rect2(0, 865, W, 145), [Color("#52616a"), Color("#66565a"), Color("#526b55")][selected_world])
+	if world == 3:
+		for i in range(3):
+			var cx := 130.0 + i * 260.0 - fposmod(world_time * 18.0, 260.0)
+			draw_line(Vector2(cx, 570), Vector2(cx, 245), Color("#6a5140"), 9)
+			draw_line(Vector2(cx - 65, 285), Vector2(cx + 105, 285), Color("#6a5140"), 8)
+			draw_line(Vector2(cx + 70, 285), Vector2(cx + 70, 390), Color("#e7a34d"), 4)
+			draw_line(Vector2(cx - 65, 285), Vector2(cx - 65, 390), Color("#e7a34d"), 4)
+		draw_rect(Rect2(0, 700, W, 18), Color("#e6b56f"))
+	elif world == 4:
+		for i in range(5):
+			var cx := float(i) * 190.0 - fposmod(world_time * 24.0, 190.0)
+			draw_rect(Rect2(cx, 625, 150, 100), Color("#2d7183"))
+			draw_rect(Rect2(cx + 8, 638, 134, 12), Color("#8ac5c8"))
+			draw_line(Vector2(cx + 75, 625), Vector2(cx + 75, 420), Color("#35596b"), 7)
+			draw_line(Vector2(cx + 75, 420), Vector2(cx + 145, 420), Color("#35596b"), 7)
+	elif world == 5:
+		for i in range(5):
+			var cx := float(i) * 210.0 - fposmod(world_time * 10.0, 210.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(cx - 110, 760), Vector2(cx, 390 + (i % 2) * 65), Vector2(cx + 125, 760)]), Color("#7089a1"))
+			draw_colored_polygon(PackedVector2Array([Vector2(cx - 35, 510 + (i % 2) * 65), Vector2(cx, 390 + (i % 2) * 65), Vector2(cx + 40, 515 + (i % 2) * 65)]), Color("#edf4f5"))
+			draw_line(Vector2(cx + 135, 760), Vector2(cx + 135, 650), Color("#315b48"), 10)
+			draw_line(Vector2(cx + 135, 690), Vector2(cx + 100, 720), Color("#315b48"), 7)
+			draw_line(Vector2(cx + 135, 690), Vector2(cx + 170, 720), Color("#315b48"), 7)
+	else:
+		for layer in range(3):
+			var y := 565.0 + layer * 90.0
+			for i in range(7):
+				var x := float(i) * 145.0 - fposmod(world_time * (12.0 + layer * 14.0), 145.0)
+				draw_rect(Rect2(x, y, 100, 430), skyline if layer != 1 else midline)
+				draw_rect(Rect2(x + 12, y + 20, 76, 8), Color("#9fc1c9", 0.5))
+				for win in range(4):
+					draw_rect(Rect2(x + 18 + (win % 2) * 34, y + 50 + int(win / 2) * 65, 16, 24), Color("#f6c875", 0.65))
+	draw_rect(Rect2(0, 865, W, 145), ground_colors[world])
 	draw_rect(Rect2(0, 865, W, 8), Color("#d5dce0"))
 
 func _draw_ground() -> void:
@@ -623,10 +676,23 @@ func _draw_obstacle(ob: Dictionary) -> void:
 		draw_rect(Rect2(x - 48, GROUND - 92, 96, 92), Color("#8c684b"))
 		draw_rect(Rect2(x - 43, GROUND - 86, 86, 12), Color("#d9b27b"))
 		draw_rect(Rect2(x - 5, GROUND - 80, 10, 70), Color("#654832"))
-	else:
+	elif ob.kind == 4:
 		draw_rect(Rect2(x - 58, GROUND - 160, 116, 22), Color("#e5b332"))
 		draw_rect(Rect2(x - 50, GROUND - 138, 12, 138), Color("#657681"))
 		draw_rect(Rect2(x + 38, GROUND - 138, 12, 138), Color("#657681"))
+	elif ob.kind == 5:
+		draw_colored_polygon(PackedVector2Array([Vector2(x, GROUND - 82), Vector2(x - 34, GROUND), Vector2(x + 34, GROUND)]), Color("#f07832"))
+		draw_rect(Rect2(x - 27, GROUND - 31, 54, 10), Color("#f5e8ce"))
+		draw_rect(Rect2(x - 35, GROUND - 5, 70, 5), Color("#293b4b"))
+	elif ob.kind == 6:
+		draw_rect(Rect2(x - 55, GROUND - 112, 110, 112), Color("#24758b"))
+		for yy in range(3):
+			draw_line(Vector2(x - 50, GROUND - 82 + yy * 34), Vector2(x + 50, GROUND - 82 + yy * 34), Color("#8bd0d5"), 3)
+		draw_rect(Rect2(x - 48, GROUND - 104, 7, 96), Color("#173e52"))
+		draw_rect(Rect2(x + 41, GROUND - 104, 7, 96), Color("#173e52"))
+	elif ob.kind == 7:
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 46, GROUND), Vector2(x - 30, GROUND - 55), Vector2(x + 4, GROUND - 82), Vector2(x + 44, GROUND - 40), Vector2(x + 52, GROUND)]), Color("#7d8992"))
+		draw_line(Vector2(x - 8, GROUND - 65), Vector2(x + 18, GROUND - 45), Color("#dce8ee"), 6)
 
 func _draw_grisha() -> void:
 	var phase := run_time * (13.0 + minf(distance * 0.015, 5.0))
@@ -707,20 +773,22 @@ func _draw_worlds_menu() -> void:
 	draw_rect(Rect2(38, 365, 644, 540), Color("#101e2b", 0.96))
 	draw_rect(Rect2(50, 377, 620, 516), Color("#263f52"))
 	draw_string(ThemeDB.fallback_font, Vector2(360, 455), "ВЫБОР МИРА", HORIZONTAL_ALIGNMENT_CENTER, 590, 38, Color("#ffbd4a"))
-	var names := ["ЖЕЛЕЗНОДОРОЖНЫЙ ТЕРМИНАЛ", "ГОРОДСКИЕ УЛИЦЫ", "ЗЕЛЁНЫЙ ПАРК"]
-	var unlocks := [0, 1500, 3000]
-	for i in range(3):
-		var y := 515.0 + i * 95.0
+	var names := ["ТЕРМИНАЛ", "ГОРОД", "ПАРК", "СТРОЙКА", "ПОРТ", "ГОРЫ"]
+	var unlocks := [0, 1500, 3000, 4500, 6000, 8000]
+	for i in range(6):
+		var col := i % 2
+		var row := int(i / 2)
+		var rect := Rect2(78.0 + col * 286.0, 490.0 + row * 112.0, 270.0, 96.0)
 		var open := best >= unlocks[i]
-		var label := names[i] + ("  •  ВЫБРАН" if selected_world == i else ("  •  ОТКРЫТ" if open else "  •  РЕКОРД %d м" % unlocks[i]))
-		draw_rect(Rect2(100, y, 520, 80), Color("#e87932") if selected_world == i else Color("#38566b"), true, 10.0)
-		draw_string(ThemeDB.fallback_font, Vector2(360, y + 47), label, HORIZONTAL_ALIGNMENT_CENTER, 490, 17, Color.WHITE if open else Color("#aab7c0"))
-	draw_rect(Rect2(110, 875, 500, 55), Color("#38566b"), true, 10.0)
-	draw_string(ThemeDB.fallback_font, Vector2(360, 910), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 19, Color.WHITE)
+		var label := names[i] + "\\n" + ("ВЫБРАН" if selected_world == i else ("ОТКРЫТ" if open else "РЕКОРД %d м" % unlocks[i]))
+		draw_rect(rect, Color("#e87932") if selected_world == i else Color("#38566b"), true, 10.0)
+		draw_string(ThemeDB.fallback_font, rect.position + Vector2(135, 39), label, HORIZONTAL_ALIGNMENT_CENTER, 250, 17, Color.WHITE if open else Color("#aab7c0"))
+	draw_rect(Rect2(110, 850, 500, 55), Color("#38566b"), true, 10.0)
+	draw_string(ThemeDB.fallback_font, Vector2(360, 885), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 19, Color.WHITE)
 
 func _select_world(index: int) -> void:
-	var thresholds := [0, 1500, 3000]
-	if best < thresholds[index]:
+	var thresholds := [0, 1500, 3000, 4500, 6000, 8000]
+	if index < 0 or index >= thresholds.size() or best < thresholds[index]:
 		return
 	selected_world = index
 	_save_progress()
