@@ -1,0 +1,32 @@
+name: Generate Grisha with Tripo
+on:
+  workflow_dispatch:
+    inputs:
+      image_url:
+        description: Public HTTPS URL of the approved Grisha concept image
+        required: true
+        type: string
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install client
+        run: python -m pip install requests
+      - name: Generate, rig and animate Grisha
+        env:
+          TRIPO_API_KEY: ${{ secrets.TRIPO_API_KEY }}
+          IMAGE_URL: ${{ inputs.image_url }}
+        run: |
+          test -n "$TRIPO_API_KEY" || (echo "Missing repository secret TRIPO_API_KEY" && exit 1)
+          python tools/tripo/generate_grisha.py --image-url "$IMAGE_URL"
+      - name: Upload generated character assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: GRISHA-TRIPO-3D-ASSETS
+          path: godot/assets/characters/generated/
+          if-no-files-found: error
+          retention-days: 30
