@@ -319,7 +319,9 @@ func _input(event: InputEvent) -> void:
 				_select_world(4)
 			elif not dead and menu_page == "worlds" and Rect2(364.0, 714.0, 270.0, 96.0).has_point(touch_pos):
 				_select_world(5)
-			elif not dead and menu_page in ["worlds", "quests"] and Rect2(110.0, 805.0, 500.0, 58.0).has_point(touch_pos):
+			elif not dead and menu_page == "quests" and Rect2(110.0, 805.0, 500.0, 58.0).has_point(touch_pos):
+				menu_page = "home"
+			elif not dead and menu_page == "worlds" and _worlds_back_rect().has_point(touch_pos):
 				menu_page = "home"
 			elif not dead and menu_page == "skins" and Rect2(100.0, 515.0, 520.0, 75.0).has_point(touch_pos):
 				_select_skin(0)
@@ -398,7 +400,9 @@ func _input(event: InputEvent) -> void:
 				_select_world(4)
 			elif not dead and menu_page == "worlds" and Rect2(364.0, 714.0, 270.0, 96.0).has_point(mouse_pos):
 				_select_world(5)
-			elif not dead and menu_page in ["worlds", "quests"] and Rect2(110.0, 805.0, 500.0, 58.0).has_point(mouse_pos):
+			elif not dead and menu_page == "quests" and Rect2(110.0, 805.0, 500.0, 58.0).has_point(mouse_pos):
+				menu_page = "home"
+			elif not dead and menu_page == "worlds" and _worlds_back_rect().has_point(mouse_pos):
 				menu_page = "home"
 			elif not dead and menu_page == "skins" and Rect2(100.0, 515.0, 520.0, 75.0).has_point(mouse_pos):
 				_select_skin(0)
@@ -457,9 +461,12 @@ func _screen_to_game(pos: Vector2) -> Vector2:
 func _screen_to_game_for_view(pos: Vector2, view: Vector2) -> Vector2:
 	return pos / _responsive_scale(view)
 
+func _worlds_back_rect() -> Rect2:
+	return Rect2(110.0, 850.0, 500.0, 55.0)
+
 func _pause_button_rect() -> Rect2:
 	var view := get_viewport_rect().size
-	var responsive_scale := Vector2(view.x / W, view.y / 1100.0)
+	var responsive_scale := _responsive_scale(view)
 	return Rect2((view.x - 74.0) / responsive_scale.x, 15.0 / responsive_scale.y, 58.0 / responsive_scale.x, 56.0 / responsive_scale.y)
 
 func _handle_pause_tap(pos: Vector2) -> void:
