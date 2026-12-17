@@ -225,7 +225,7 @@ func _draw_player() -> void:
 	var y := player_y
 	var sliding := slide_timer > 0.0
 	var body_y := y - (48 if sliding else 78)
-	draw_circle(Vector2(PLAYER_X, y - (sliding ? 40 : 112)), 34, Color("#e9b88c"))
+	draw_circle(Vector2(PLAYER_X, y - (40 if sliding else 112)), 34, Color("#e9b88c"))
 	draw_rect(Rect2(PLAYER_X-35, body_y-10, 70, 72 if not sliding else 32), Color("#f0eee7"))
 	draw_rect(Rect2(PLAYER_X-31, body_y+4, 62, 32), Color("#293743"))
 	draw_rect(Rect2(PLAYER_X-36, body_y-18, 72, 14), Color("#e87932"))
