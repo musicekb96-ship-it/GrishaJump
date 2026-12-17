@@ -248,7 +248,7 @@ func _start() -> void:
 	hoverboard_time = 0.0
 
 func _spawn_obstacle() -> void:
-	obstacles.append({"x": 820.0, "kind": rng.randi_range(0, 2), "hp": 1, "shake": 0.0})
+	obstacles.append({"x": 820.0, "kind": rng.randi_range(0, 4), "hp": 1, "shake": 0.0})
 
 func _spawn_bonus() -> void:
 	var kind := rng.randi_range(0, 3)
@@ -282,8 +282,11 @@ func _check_hits() -> void:
 				coins[i] = coins[i].move_toward(Vector2(PLAYER_X, py - 100.0), 520.0 * get_process_delta_time())
 	for i in range(obstacles.size() - 1, -1, -1):
 		var ob: Dictionary = obstacles[i]
-		var height := [105.0, 72.0, 145.0, 92.0][ob.kind]
-		var r := Rect2(ob.x - 39.0, GROUND - height, 78.0, height)
+		var height := [105.0, 72.0, 145.0, 92.0, 48.0][ob.kind]
+		var obstacle_rect := Rect2(ob.x - 39.0, GROUND - height, 78.0, height)
+		if ob.kind == 4:
+			obstacle_rect = Rect2(ob.x - 48.0, GROUND - 160.0, 96.0, 48.0)
+		var r := obstacle_rect
 		if p.intersects(r):
 			if ob.kind == 0 or ob.kind == 3:
 				_emit_crate_break(Vector2(ob.x, GROUND - height * 0.5))
@@ -416,10 +419,14 @@ func _draw_obstacle(ob: Dictionary) -> void:
 	elif ob.kind == 2:
 		draw_rect(Rect2(x - 8, GROUND - 145, 16, 145), Color("#64737c"))
 		draw_rect(Rect2(x - 72, GROUND - 145, 144, 22), Color("#d74e38"))
-	else:
+	elif ob.kind == 3:
 		draw_rect(Rect2(x - 48, GROUND - 92, 96, 92), Color("#8c684b"))
 		draw_rect(Rect2(x - 43, GROUND - 86, 86, 12), Color("#d9b27b"))
 		draw_rect(Rect2(x - 5, GROUND - 80, 10, 70), Color("#654832"))
+	else:
+		draw_rect(Rect2(x - 58, GROUND - 160, 116, 22), Color("#e5b332"))
+		draw_rect(Rect2(x - 50, GROUND - 138, 12, 138), Color("#657681"))
+		draw_rect(Rect2(x + 38, GROUND - 138, 12, 138), Color("#657681"))
 
 func _draw_grisha() -> void:
 	var phase := run_time * (13.0 + minf(distance * 0.015, 5.0))
