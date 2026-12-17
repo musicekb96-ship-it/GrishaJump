@@ -1136,6 +1136,15 @@ func _process(delta: float) -> void:
 	if board_time > 0.0:
 		board_time = maxf(0.0, board_time - delta)
 		board_visual.visible = board_time > 0.0
+	if board_visual != null:
+		if board_time > 0.0:
+			# Subtle hover suspension and responsive banking sell the ride
+			# without changing the runner's collision capsule or lane position.
+			board_visual.position.y = -0.13 + sin(run_time * 9.0) * 0.045
+			board_visual.rotation.z = sin(run_time * 5.0) * 0.055
+		else:
+			board_visual.position.y = -0.13
+			board_visual.rotation = Vector3.ZERO
 	if jet_trail != null:
 		jet_trail.emitting = jet_time > 0.0
 	if magnet_field != null:
