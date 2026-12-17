@@ -216,12 +216,12 @@ func _build_scrolling_scenery() -> void:
 func _build_static_rail_yard() -> void:
 	# Side tracks and freight wagons belong to StaticEnvironment, never DynamicTrack.
 	for side in [-1.0, 1.0]:
-		var rail_x := side * 13.2
+		var rail_x: float = side * 13.2
 		for rail_offset in [-0.72, 0.72]:
 			_part(static_environment_root, Vector3(rail_x + rail_offset, -0.02, -302.0), Vector3(0.14, 0.20, 600.0), Color(0.38, 0.43, 0.47), false)
 		var sleeper_transforms: Array[Transform3D] = []
 		for sleeper_index in range(150):
-			var z := -598.0 + float(sleeper_index) * 4.0
+			var z: float = -598.0 + float(sleeper_index) * 4.0
 			sleeper_transforms.append(Transform3D(Basis.IDENTITY, Vector3(rail_x, -0.16, z)))
 		_add_multimesh_box(static_environment_root, Vector3(2.2, 0.18, 0.42), Color(0.30, 0.22, 0.17), sleeper_transforms)
 		for wagon_index in range(4):
@@ -237,8 +237,8 @@ func _build_distant_industrial_backdrop() -> void:
 		for building_index in range(6):
 			var building := Node3D.new()
 			building.name = "DistantWarehouse_%s_%d" % ["L" if side < 0.0 else "R", building_index]
-			var z := -65.0 - float(building_index) * 92.0
-			var x := side * (29.0 + float(building_index % 2) * 5.0)
+			var z: float = -65.0 - float(building_index) * 92.0
+			var x: float = side * (29.0 + float(building_index % 2) * 5.0)
 			building.position = Vector3(x, 0.0, z)
 			static_environment_root.add_child(building)
 			var width := 18.0 + float(building_index % 3) * 4.0
