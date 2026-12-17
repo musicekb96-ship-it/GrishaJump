@@ -34,7 +34,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          timeout 20s ./Godot_v4.3-stable_linux.x86_64 --headless --path godot --quit-after 120 2>&1 | tee /tmp/godot-smoke.log
+          timeout 20s ./Godot_v4.3-stable_linux.x86_64 --verbose --headless --path godot --quit-after 120 2>&1 | tee /tmp/godot-smoke.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR:" /tmp/godot-smoke.log; then
             echo "Godot scene smoke test reported runtime errors."
             exit 1
@@ -43,7 +43,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          timeout 30s ./Godot_v4.3-stable_linux.x86_64 --headless --path godot --script res://scripts/sideview_smoke_test.gd 2>&1 | tee /tmp/godot-gameplay-test.log
+          timeout 30s ./Godot_v4.3-stable_linux.x86_64 --verbose --headless --path godot --script res://scripts/sideview_smoke_test.gd 2>&1 | tee /tmp/godot-gameplay-test.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR:" /tmp/godot-gameplay-test.log; then
             echo "Godot gameplay regression tests reported errors."
             exit 1
