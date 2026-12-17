@@ -659,7 +659,7 @@ func _draw() -> void:
 	for b in bonuses:
 		_draw_bonus(b)
 	for particle in particles:
-		__draw_circle(particle.pos, maxf(1.5, 6.0 * particle.life), particle.color)
+		_draw_circle(particle.pos, maxf(1.5, 6.0 * particle.life), particle.color)
 	for ob in obstacles:
 		_draw_obstacle(ob)
 	_set_local_uniform_transform(PLAYER_X)
@@ -679,7 +679,7 @@ func _draw() -> void:
 	elif dead:
 		_draw_result_panel()
 	if shield_charges > 0:
-		__draw_arc(Vector2(PLAYER_X, py - 80.0), 72.0, 0.0, TAU, 48, Color("#8dffbd"), 5.0)
+		_draw_arc(Vector2(PLAYER_X, py - 80.0), 72.0, 0.0, TAU, 48, Color("#8dffbd"), 5.0)
 	if jetpack_time > 0.0:
 		draw_colored_polygon(PackedVector2Array([Vector2(PLAYER_X-18, py-30), Vector2(PLAYER_X+18, py-30), Vector2(PLAYER_X, py+35)]), Color("#ff9b45", 0.85))
 	if hoverboard_time > 0.0:
