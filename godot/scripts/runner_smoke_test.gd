@@ -90,6 +90,16 @@ func _run_scene_smoke_test() -> void:
 		game.queue_free()
 		quit(1)
 		return
+	var recycled_track_positions: Array[float] = []
+	for track_segment in track_segments:
+		recycled_track_positions.append(float(track_segment.position.z))
+	recycled_track_positions.sort()
+	for segment_index in range(1, recycled_track_positions.size()):
+		if not is_equal_approx(recycled_track_positions[segment_index] - recycled_track_positions[segment_index - 1], 40.0):
+			push_error("RUNNER_SMOKE_TEST: recycled track segments overlapped or lost their 40-unit spacing")
+			game.queue_free()
+			quit(1)
+			return
 	if not is_equal_approx(float(scenery_segments[0].position.z), fixed_scenery_start_z) or not static_environment_root.global_transform.is_equal_approx(fixed_root_transform):
 		push_error("RUNNER_SMOKE_TEST: StaticEnvironment moved with DynamicTrack")
 		game.queue_free()
