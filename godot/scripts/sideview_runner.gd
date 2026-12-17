@@ -54,6 +54,46 @@ var quest_rewards := [false, false, false]
 var selected_skin := 0
 var unlocked_skins := [true, false, false, false]
 var _rounded_box_cache: Dictionary = {}
+var _draw_scale := Vector2.ONE
+var _draw_offset := Vector2.ZERO
+var _active_draw_scale := Vector2.ONE
+var _active_draw_offset := Vector2.ZERO
+
+
+func _set_world_transform() -> void:
+	_active_draw_scale = _draw_scale
+	_active_draw_offset = _draw_offset
+	draw_set_transform(_draw_offset, 0.0, _draw_scale)
+
+func _set_local_uniform_transform(center_x: float) -> void:
+	_active_draw_scale = Vector2.ONE * _draw_scale.y
+	_active_draw_offset = Vector2(_draw_offset.x + center_x * (_draw_scale.x - _draw_scale.y), _draw_offset.y)
+	draw_set_transform(_active_draw_offset, 0.0, _active_draw_scale)
+
+func _restore_world_transform() -> void:
+	_set_world_transform()
+
+func draw_string(font: Font, pos: Vector2, value: String, alignment: HorizontalAlignment, width: float, font_size: int, color: Color) -> void:
+	var screen_pos := _active_draw_offset + pos * _active_draw_scale
+	var screen_width := width * _active_draw_scale.x if width > 0.0 else -1.0
+	draw_set_transform(Vector2.ZERO)
+	draw_string(font, screen_pos, value, alignment, screen_width, font_size, color)
+	draw_set_transform(_active_draw_offset, 0.0, _active_draw_scale)
+
+func _draw_circle(pos: Vector2, radius: float, color: Color) -> void:
+	var screen_pos := _active_draw_offset + pos * _active_draw_scale
+	var screen_radius := radius * minf(_active_draw_scale.x, _active_draw_scale.y)
+	draw_set_transform(Vector2.ZERO)
+	draw_circle(screen_pos, screen_radius, color)
+	draw_set_transform(_active_draw_offset, 0.0, _active_draw_scale)
+
+func _draw_arc(center: Vector2, radius: float, start_angle: float, end_angle: float, point_count: int, color: Color, width: float = -1.0) -> void:
+	var screen_center := _active_draw_offset + center * _active_draw_scale
+	var screen_radius := radius * minf(_active_draw_scale.x, _active_draw_scale.y)
+	var screen_width := width * minf(_active_draw_scale.x, _active_draw_scale.y)
+	draw_set_transform(Vector2.ZERO)
+	draw_arc(screen_center, screen_radius, start_angle, end_angle, point_count, color, screen_width)
+	draw_set_transform(_active_draw_offset, 0.0, _active_draw_scale)
 
 func _draw_rounded_rect(rect: Rect2, color: Color, radius: float) -> void:
 	var key := "%s:%d" % [color.to_html(), roundi(radius)]
@@ -395,12 +435,13 @@ var _touch_started_in_gameplay := false
 
 func _screen_to_game(pos: Vector2) -> Vector2:
 	var view := get_viewport_rect().size
-	var scale_factor := minf(view.x / W, view.y / H)
-	var offset := Vector2((view.x - W * scale_factor) * 0.5, (view.y - H * scale_factor) * 0.5)
-	return (pos - offset) / scale_factor
+	var responsive_scale := Vector2(view.x / W, view.y / 1100.0)
+	return pos / responsive_scale
 
 func _pause_button_rect() -> Rect2:
-	return Rect2(626.0, 30.0, 66.0, 66.0)
+	var view := get_viewport_rect().size
+	var responsive_scale := Vector2(view.x / W, view.y / 1100.0)
+	return Rect2((view.x - 74.0) / responsive_scale.x, 15.0 / responsive_scale.y, 58.0 / responsive_scale.x, 56.0 / responsive_scale.y)
 
 func _handle_pause_tap(pos: Vector2) -> void:
 	if Rect2(130.0, 575.0, 460.0, 68.0).has_point(pos):
@@ -608,9 +649,9 @@ func _load_best() -> void:
 
 func _draw() -> void:
 	var view := get_viewport_rect().size
-	var scale_factor := minf(view.x / W, view.y / H)
-	var offset := Vector2((view.x - W * scale_factor) * 0.5, (view.y - H * scale_factor) * 0.5)
-	draw_set_transform(offset, 0.0, Vector2.ONE * scale_factor)
+	_draw_scale = Vector2(view.x / W, view.y / 1100.0)
+	_draw_offset = Vector2.ZERO
+	_set_world_transform()
 	_draw_background()
 	_draw_ground()
 	for c in coins:
@@ -618,11 +659,14 @@ func _draw() -> void:
 	for b in bonuses:
 		_draw_bonus(b)
 	for particle in particles:
-		draw_circle(particle.pos, maxf(1.5, 6.0 * particle.life), particle.color)
+		_draw_circle(particle.pos, maxf(1.5, 6.0 * particle.life), particle.color)
 	for ob in obstacles:
 		_draw_obstacle(ob)
+	_set_local_uniform_transform(PLAYER_X)
 	_draw_grisha()
+	_restore_world_transform()
 	_draw_hud()
+	_set_world_transform()
 	if not started:
 		match menu_page:
 			"upgrades": _draw_upgrades_menu()
@@ -633,9 +677,9 @@ func _draw() -> void:
 	elif paused:
 		_draw_pause_panel()
 	elif dead:
-		_panel("ЗАБЕГ ОКОНЧЕН", "ДИСТАНЦИЯ  %d м     МОНЕТЫ  %d\nРЕКОРД  %d м" % [int(distance), coins_total, best], "КОСНИСЬ, ЧТОБЫ ПОВТОРИТЬ")
+		_draw_result_panel()
 	if shield_charges > 0:
-		draw_arc(Vector2(PLAYER_X, py - 80.0), 72.0, 0.0, TAU, 48, Color("#8dffbd"), 5.0)
+		_draw_arc(Vector2(PLAYER_X, py - 80.0), 72.0, 0.0, TAU, 48, Color("#8dffbd"), 5.0)
 	if jetpack_time > 0.0:
 		draw_colored_polygon(PackedVector2Array([Vector2(PLAYER_X-18, py-30), Vector2(PLAYER_X+18, py-30), Vector2(PLAYER_X, py+35)]), Color("#ff9b45", 0.85))
 	if hoverboard_time > 0.0:
@@ -785,6 +829,7 @@ func _draw_coin(p: Vector2) -> void:
 
 func _draw_obstacle(ob: Dictionary) -> void:
 	var x: float = ob.x
+	_set_local_uniform_transform(x)
 	if ob.kind == 0:
 		draw_rect(Rect2(x - 42, GROUND - 105, 84, 105), Color("#a96738"))
 		draw_rect(Rect2(x - 34, GROUND - 96, 68, 8), Color("#e6bc7c"))
@@ -817,6 +862,7 @@ func _draw_obstacle(ob: Dictionary) -> void:
 	elif ob.kind == 7:
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 46, GROUND), Vector2(x - 30, GROUND - 55), Vector2(x + 4, GROUND - 82), Vector2(x + 44, GROUND - 40), Vector2(x + 52, GROUND)]), Color("#7d8992"))
 		draw_line(Vector2(x - 8, GROUND - 65), Vector2(x + 18, GROUND - 45), Color("#dce8ee"), 6)
+	_restore_world_transform()
 
 func _draw_grisha() -> void:
 	var phase := run_time * (13.0 + minf(distance * 0.015, 5.0))
@@ -883,20 +929,29 @@ func _emit_landing_dust() -> void:
 		particles.append({"pos": pos, "vel": Vector2(side * rng.randf_range(35.0, 150.0), -rng.randf_range(25.0, 100.0)), "life": rng.randf_range(0.16, 0.32), "color": Color("#d8e3e8", 0.5)})
 
 func _draw_hud() -> void:
-	draw_rect(Rect2(20, 22, 680, 100), Color("#142b3c", 0.88))
-	draw_string(ThemeDB.fallback_font, Vector2(42, 61), "ДИСТАНЦИЯ  %d м" % int(distance), HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
-	draw_string(ThemeDB.fallback_font, Vector2(42, 98), "ЗА ЗАБЕГ  %d" % coins_total, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#ffd15c"))
-	draw_string(ThemeDB.fallback_font, Vector2(310, 98), "БАНК  %d" % wallet_coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#ffe39a"))
-	draw_string(ThemeDB.fallback_font, Vector2(675, 61), "РЕКОРД %d" % best, HORIZONTAL_ALIGNMENT_RIGHT, -1, 19, Color("#c8e7f6"))
-	draw_string(ThemeDB.fallback_font, Vector2(42, 145), "M: МУЗЫКА %s   N: ЭФФЕКТЫ %s" % ["ВКЛ" if music_enabled else "ВЫКЛ", "ВКЛ" if sfx_enabled else "ВЫКЛ"], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#d5e3eb", 0.75))
+	var view := get_viewport_rect().size
+	draw_set_transform(Vector2.ZERO)
+	var margin := 16.0
+	var gap := 8.0
+	var pause_width := 58.0
+	var cards_width := view.x - margin * 2.0 - pause_width - gap * 4.0
+	var card_width := cards_width / 4.0
+	var labels := ["ДИСТАНЦИЯ", "ЗА ЗАБЕГ", "БАНК МОНЕТ", "РЕКОРД"]
+	var values := ["%d м" % int(distance), str(coins_total), str(wallet_coins), "%d м" % best]
+	for i in range(4):
+		var x := margin + i * (card_width + gap)
+		_draw_rounded_rect(Rect2(x, 12.0, card_width, 62.0), Color("#142b3c", 0.9), 10.0)
+		draw_string(ThemeDB.fallback_font, Vector2(x + 12.0, 34.0), labels[i], HORIZONTAL_ALIGNMENT_LEFT, card_width - 20.0, 13, Color("#b9d1df"))
+		draw_string(ThemeDB.fallback_font, Vector2(x + 12.0, 62.0), values[i], HORIZONTAL_ALIGNMENT_LEFT, card_width - 20.0, 23, Color("#ffd15c") if i == 1 else Color.WHITE)
 	if started and not dead:
-		var pause_rect := _pause_button_rect()
-		_draw_rounded_rect(pause_rect, Color("#e87932"), 12.0)
-		draw_rect(Rect2(646, 49, 8, 28), Color.WHITE)
-		draw_rect(Rect2(664, 49, 8, 28), Color.WHITE)
+		var pause_rect := Rect2(view.x - pause_width - margin, 15.0, pause_width, 56.0)
+		_draw_rounded_rect(pause_rect, Color("#e87932"), 10.0)
+		draw_rect(Rect2(pause_rect.position + Vector2(17, 15), Vector2(7, 26)), Color.WHITE)
+		draw_rect(Rect2(pause_rect.position + Vector2(33, 15), Vector2(7, 26)), Color.WHITE)
 	var status := "МАГНИТ %.0fс" % magnet_time if magnet_time > 0.0 else ("РАНЕЦ %.0fс" % jetpack_time if jetpack_time > 0.0 else ("ХОВЕРБОРД %.0fс" % hoverboard_time if hoverboard_time > 0.0 else ("ЩИТ АКТИВЕН" if shield_charges > 0 else ("МОНЕТЫ x2 %.0fс" % double_coin_time if double_coin_time > 0.0 else ("ЖИЗНИ +%d" % extra_lives if extra_lives > 0 else "")))))
 	if status != "":
-		draw_string(ThemeDB.fallback_font, Vector2(360, 98), status, HORIZONTAL_ALIGNMENT_CENTER, 230, 18, Color("#8df3ff"))
+		draw_string(ThemeDB.fallback_font, Vector2(view.x * 0.5, 98.0), status, HORIZONTAL_ALIGNMENT_CENTER, minf(view.x - 32.0, 360.0), 18, Color("#8df3ff"))
+	_set_world_transform()
 
 func _draw_main_menu() -> void:
 	draw_rect(Rect2(38, 390, 644, 500), Color("#101e2b", 0.94))
