@@ -2,13 +2,13 @@ name: Build Godot Android APK
 
 on:
   push:
-    branches: [ 'godot-3d-prototype' ]
+    branches: [ 'godot-3d-prototype', 'art/grisha-character-rebuild' ]
     paths:
       - 'godot/**'
       - 'tools/blender/**'
       - '.github/workflows/godot-android-apk.yml'
   pull_request:
-    branches: [ 'godot-3d-prototype' ]
+    branches: [ 'godot-3d-prototype', 'art/grisha-character-rebuild' ]
     paths:
       - 'godot/**'
       - 'tools/blender/**'
