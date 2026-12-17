@@ -258,7 +258,17 @@ func _start() -> void:
 	hoverboard_time = 0.0
 
 func _spawn_obstacle() -> void:
-	obstacles.append({"x": 820.0, "kind": rng.randi_range(0, 4), "hp": 1, "shake": 0.0})
+	# Keep generated patterns readable and avoid back-to-back actions that
+	# demand contradictory inputs (for example, slide immediately followed
+	# by a tall jump obstacle).
+	var kind := rng.randi_range(0, 4)
+	if not obstacles.is_empty():
+		var previous_kind: int = obstacles[obstacles.size() - 1].kind
+		if previous_kind == 4 and kind in [1, 2]:
+			kind = [0, 3][rng.randi_range(0, 1)]
+		elif previous_kind in [1, 2] and kind == 4:
+			kind = [0, 3][rng.randi_range(0, 1)]
+	obstacles.append({"x": 820.0, "kind": kind, "hp": 1, "shake": 0.0})
 
 func _spawn_bonus() -> void:
 	var kind := rng.randi_range(0, 3)
