@@ -11,11 +11,25 @@ def clear():
         pass
 
 def mat(name, color, metallic=0.0, rough=0.55):
-    m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
-    p=m.node_tree.nodes.get("Principled BSDF")
+    m=bpy.data.materials.new(name)
+    m.diffuse_color=(*color,1)
+    m.use_nodes=True
+    nodes=m.node_tree.nodes
+    links=m.node_tree.links
+    p=nodes.get("Principled BSDF")
     p.inputs["Base Color"].default_value=(*color,1)
     p.inputs["Metallic"].default_value=metallic
     p.inputs["Roughness"].default_value=rough
+    # Subtle surface grain keeps cloth and skin from reading as flat plastic.
+    noise=nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value=155.0
+    noise.inputs["Detail"].default_value=2.0
+    noise.inputs["Roughness"].default_value=0.72
+    bump=nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value=0.075
+    bump.inputs["Distance"].default_value=0.012
+    links.new(noise.outputs["Fac"],bump.inputs["Height"])
+    links.new(bump.outputs["Normal"],p.inputs["Normal"])
     return m
 
 SKIN=mat("Skin | warm natural", (0.62,0.36,0.24),0,0.48)
@@ -33,28 +47,42 @@ PUPIL=mat("Eyes | deep pupil", (0.012,0.009,0.008),0,0.2)
 BROW=mat("Brows | dark", (0.075,0.038,0.022),0,0.8)
 MOUTH=mat("Mouth | natural shadow", (0.22,0.075,0.055),0,0.65)
 
-def uv(name, loc, scale, material, bone, groups, segments=24, rings=16):
-    # Soft tailored volume instead of the old primitive-ball silhouette.
-    # A multi-segment bevel gives shoulders, hands, shoes and facial forms
-    # broad readable planes with rounded transitions at runner-camera distance.
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc)
-    o=bpy.context.object
-    o.name=name
-    o.dimensions=(scale[0]*2.0, scale[1]*2.0, scale[2]*2.0)
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    o.data.materials.append(material)
-    bevel=o.modifiers.new("Anatomical soft bevel","BEVEL")
-    bevel.width=max(0.008,min(scale)*0.42)
-    bevel.segments=5
-    bevel.limit_method='ANGLE'
-    bevel.angle_limit=math.radians(25.0)
-    bevel.profile=0.5
-    bevel.harden_normals=True
-    for p in o.data.polygons:
-        p.use_smooth=True
+def uv(name, loc, scale, material, bone, groups, segments=32, rings=20):
+    # Custom superellipsoid volume: softly squared anatomy, not primitive spheres
+    # or beveled cubes. The exponent shapes shoulders, jaw, palms and shoes.
+    exponent=0.78
+    vertices=[]
+    faces=[]
+    def signed_power(value, power):
+        return math.copysign(abs(value)**power,value)
+    for ring in range(rings+1):
+        latitude=-math.pi*0.5+math.pi*ring/rings
+        cl=math.cos(latitude)
+        sl=math.sin(latitude)
+        for segment in range(segments):
+            longitude=2.0*math.pi*segment/segments
+            x=signed_power(cl*math.cos(longitude),exponent)*scale[0]
+            y=signed_power(cl*math.sin(longitude),exponent)*scale[1]
+            z=signed_power(sl,exponent)*scale[2]
+            vertices.append((x+loc[0],y+loc[1],z+loc[2]))
+    for ring in range(rings):
+        for segment in range(segments):
+            a=ring*segments+segment
+            b=ring*segments+(segment+1)%segments
+            c=(ring+1)*segments+(segment+1)%segments
+            d=(ring+1)*segments+segment
+            faces.append((a,b,c,d))
+    mesh=bpy.data.meshes.new(name+" anatomical mesh")
+    mesh.from_pydata(vertices,[],faces)
+    mesh.materials.append(material)
+    mesh.update()
+    o=bpy.data.objects.new(name,mesh)
+    bpy.context.collection.objects.link(o)
+    for polygon in mesh.polygons:
+        polygon.use_smooth=True
     vg=o.vertex_groups.new(name=bone)
     vg.add(list(range(len(o.data.vertices))),1.0,'REPLACE')
-    smooth=o.modifiers.new("Silhouette smoothing","SUBSURF")
+    smooth=o.modifiers.new("Anatomical surface smoothing","SUBSURF")
     smooth.levels=1
     smooth.render_levels=1
     return o
