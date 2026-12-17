@@ -22,6 +22,12 @@ var paused := false
 var dead := false
 var spawn_clock := 1.2
 var coin_clock := 0.6
+var bonus_clock := 7.0
+var bonuses: Array[Dictionary] = []
+var magnet_time := 0.0
+var shield_charges := 0
+var jetpack_time := 0.0
+var particles: Array[Dictionary] = []
 var obstacles: Array[Dictionary] = []
 var coins: Array[Vector2] = []
 var rng := RandomNumberGenerator.new()
@@ -108,6 +114,12 @@ func _process(delta: float) -> void:
 		distance += SPEED * delta / 100.0
 		spawn_clock -= delta
 		coin_clock -= delta
+		bonus_clock -= delta
+		magnet_time = maxf(0.0, magnet_time - delta)
+		jetpack_time = maxf(0.0, jetpack_time - delta)
+		if bonus_clock <= 0.0:
+			_spawn_bonus()
+			bonus_clock = rng.randf_range(8.0, 12.0)
 		if spawn_clock <= 0.0:
 			_spawn_obstacle()
 			spawn_clock = rng.randf_range(1.15, 1.8)
@@ -118,11 +130,24 @@ func _process(delta: float) -> void:
 			obstacles[i].x -= SPEED * delta
 			if obstacles[i].x < -140.0:
 				obstacles.remove_at(i)
+		for i in range(bonuses.size() - 1, -1, -1):
+			bonuses[i].x -= SPEED * delta
+			if bonuses[i].x < -60.0:
+				bonuses.remove_at(i)
+		for i in range(particles.size() - 1, -1, -1):
+			particles[i].life -= delta
+			particles[i].pos += particles[i].vel * delta
+			particles[i].vel.y += 700.0 * delta
+			if particles[i].life <= 0.0:
+				particles.remove_at(i)
 		for i in range(coins.size() - 1, -1, -1):
 			coins[i].x -= SPEED * delta
 			if coins[i].x < -50.0:
 				coins.remove_at(i)
-		if py < GROUND or vy < 0.0:
+		if jetpack_time > 0.0:
+			py = minf(py, GROUND - 250.0)
+			vy = -120.0
+		elif py < GROUND or vy < 0.0:
 			vy += GRAVITY * delta
 			py += vy * delta
 			if py >= GROUND:
@@ -195,9 +220,19 @@ func _start() -> void:
 	coin_clock = 0.5
 	obstacles.clear()
 	coins.clear()
+	bonuses.clear()
+	particles.clear()
+	magnet_time = 0.0
+	jetpack_time = 0.0
+	shield_charges = 0
+	bonus_clock = 5.0
 
 func _spawn_obstacle() -> void:
 	obstacles.append({"x": 820.0, "kind": rng.randi_range(0, 2)})
+
+func _spawn_bonus() -> void:
+	var kind := rng.randi_range(0, 2)
+	bonuses.append({"x": 820.0, "y": rng.randf_range(720.0, 850.0), "kind": kind, "phase": rng.randf_range(0.0, TAU)})
 
 func _spawn_coins() -> void:
 	var y := rng.randf_range(710.0, 850.0)
@@ -206,10 +241,32 @@ func _spawn_coins() -> void:
 
 func _check_hits() -> void:
 	var p := Rect2(PLAYER_X - 35.0, py - (55.0 if slide > 0.0 else 130.0), 70.0, 60.0 if slide > 0.0 else 125.0)
+	for i in range(bonuses.size() - 1, -1, -1):
+		var b: Dictionary = bonuses[i]
+		var bp := Vector2(b.x, b.y + sin(world_time * 4.0 + b.phase) * 12.0)
+		if p.grow(34.0).has_point(bp):
+			if b.kind == 0:
+				magnet_time = 8.0
+			elif b.kind == 1:
+				shield_charges = 1
+			else:
+				jetpack_time = 5.0
+			_play_sfx("coin")
+			_emit_burst(bp, Color("#5ee6ff") if b.kind == 0 else (Color("#8dff9b") if b.kind == 1 else Color("#ff9b45")))
+			bonuses.remove_at(i)
+	if magnet_time > 0.0:
+		for i in range(coins.size()):
+			if coins[i].distance_to(Vector2(PLAYER_X, py - 100.0)) < 300.0:
+				coins[i] = coins[i].move_toward(Vector2(PLAYER_X, py - 100.0), 520.0 * get_process_delta_time())
 	for ob in obstacles:
 		var height := [105.0, 72.0, 145.0][ob.kind]
 		var r := Rect2(ob.x - 39.0, GROUND - height, 78.0, height)
 		if p.intersects(r):
+			if shield_charges > 0:
+				shield_charges -= 1
+				_emit_burst(Vector2(ob.x, GROUND - height * 0.5), Color("#8dffbd"))
+				obstacles.erase(ob)
+				return
 			_end_run()
 			return
 	for i in range(coins.size() - 1, -1, -1):
@@ -242,6 +299,10 @@ func _draw() -> void:
 	_draw_ground()
 	for c in coins:
 		_draw_coin(c)
+	for b in bonuses:
+		_draw_bonus(b)
+	for particle in particles:
+		draw_circle(particle.pos, maxf(1.5, 6.0 * particle.life), particle.color)
 	for ob in obstacles:
 		_draw_obstacle(ob)
 	_draw_grisha()
@@ -252,7 +313,24 @@ func _draw() -> void:
 		_panel("ПАУЗА", "ЗАБЕГ ПРИОСТАНОВЛЕН", "КОСНИСЬ, ЧТОБЫ ПРОДОЛЖИТЬ")
 	elif dead:
 		_panel("ЗАБЕГ ОКОНЧЕН", "ДИСТАНЦИЯ  %d м     МОНЕТЫ  %d\nРЕКОРД  %d м" % [int(distance), coins_total, best], "КОСНИСЬ, ЧТОБЫ ПОВТОРИТЬ")
+	if shield_charges > 0:
+		draw_arc(Vector2(PLAYER_X, py - 80.0), 72.0, 0.0, TAU, 48, Color("#8dffbd"), 5.0)
+	if jetpack_time > 0.0:
+		draw_colored_polygon(PackedVector2Array([Vector2(PLAYER_X-18, py-30), Vector2(PLAYER_X+18, py-30), Vector2(PLAYER_X, py+35)]), Color("#ff9b45", 0.85))
 	draw_set_transform(Vector2.ZERO)
+
+func _draw_bonus(b: Dictionary) -> void:
+	var pos := Vector2(b.x, b.y + sin(world_time * 4.0 + b.phase) * 12.0)
+	var colors := [Color("#55dfff"), Color("#8dff9b"), Color("#ff9b45")]
+	draw_circle(pos, 27.0, Color("#142b3c", 0.85))
+	draw_circle(pos, 22.0, colors[b.kind])
+	var glyphs := ["M", "S", "J"]
+	draw_string(ThemeDB.fallback_font, pos + Vector2(-9, 9), glyphs[b.kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#142b3c"))
+
+func _emit_burst(pos: Vector2, color: Color) -> void:
+	for i in range(12):
+		var angle := TAU * float(i) / 12.0
+		particles.append({"pos": pos, "vel": Vector2(cos(angle), sin(angle)) * rng.randf_range(90.0, 240.0), "life": rng.randf_range(0.25, 0.55), "color": color})
 
 func _draw_background() -> void:
 	draw_rect(Rect2(0, 0, W, H), Color("#72b5df"))
@@ -329,6 +407,9 @@ func _draw_hud() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(42, 61), "ДИСТАНЦИЯ  %d м" % int(distance), HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
 	draw_string(ThemeDB.fallback_font, Vector2(42, 98), "МОНЕТЫ  %d" % coins_total, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#ffd15c"))
 	draw_string(ThemeDB.fallback_font, Vector2(675, 61), "РЕКОРД %d" % best, HORIZONTAL_ALIGNMENT_RIGHT, -1, 19, Color("#c8e7f6"))
+	var status := "МАГНИТ %.0fс" % magnet_time if magnet_time > 0.0 else ("РАНЕЦ %.0fс" % jetpack_time if jetpack_time > 0.0 else ("ЩИТ АКТИВЕН" if shield_charges > 0 else ""))
+	if status != "":
+		draw_string(ThemeDB.fallback_font, Vector2(360, 98), status, HORIZONTAL_ALIGNMENT_CENTER, 230, 18, Color("#8df3ff"))
 
 func _panel(title: String, subtitle: String, action: String) -> void:
 	draw_rect(Rect2(38, 390, 644, 440), Color("#101e2b", 0.93))
