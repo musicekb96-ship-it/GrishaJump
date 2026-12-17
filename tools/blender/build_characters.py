@@ -154,7 +154,11 @@ def uv(name, loc, scale, material, bone, groups, segments=32, rings=20):
 def capsule(name, a, b, radius, material, bone, groups, width=None):
     mid=(Vector(a)+Vector(b))*0.5
     direction=Vector(b)-Vector(a)
-    o=uv(name,mid,(width or radius,radius,direction.length*0.5+radius),material,bone,groups)
+    # Build the capsule around its own local origin. Rotating a mesh whose
+    # vertices already contain world-space coordinates swings it around
+    # scene origin and visibly detaches sleeves/forearms from the shoulders.
+    o=uv(name,(0,0,0),(width or radius,radius,direction.length*0.5+radius),material,bone,groups)
+    o.location=mid
     o.rotation_mode='QUATERNION'
     o.rotation_quaternion=Vector((0,0,1)).rotation_difference(direction.normalized())
     return o
@@ -541,7 +545,9 @@ def make_rig(name, chaser=False):
         # no longer exposes the legacy Action.fcurves collection. Blender's
         # default keyframe interpolation is BEZIER, so no legacy pass is needed.
         action.use_fake_user=True
-    arm.animation_data.action=bpy.data.actions.get(name+"_Run")
+    # Keep the exported model preview in a neutral pose; gameplay selects
+    # Run explicitly when a new run begins.
+    arm.animation_data.action=bpy.data.actions.get(name+"_Idle")
     bpy.ops.object.select_all(action='DESELECT'); arm.select_set(True)
     for o in bpy.context.scene.objects:
         if o != arm: o.select_set(True)
