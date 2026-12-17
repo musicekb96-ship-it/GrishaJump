@@ -231,7 +231,6 @@ func _input(event: InputEvent) -> void:
 		elif event.keycode == KEY_M:
 			music_enabled = not music_enabled
 			if is_instance_valid(music_player):
-				if is_instance_valid(music_player):
 				music_player.stream_paused = not music_enabled
 			_save_progress()
 		elif event.keycode == KEY_N:
@@ -302,7 +301,8 @@ func _input(event: InputEvent) -> void:
 				menu_page = "quests"
 			elif not started and Rect2(110.0, 630.0, 240.0, 48.0).has_point(touch_pos):
 				music_enabled = not music_enabled
-				music_player.stream_paused = not music_enabled
+				if is_instance_valid(music_player):
+					music_player.stream_paused = not music_enabled
 				_save_progress()
 			elif not started and Rect2(370.0, 630.0, 240.0, 48.0).has_point(touch_pos):
 				sfx_enabled = not sfx_enabled
