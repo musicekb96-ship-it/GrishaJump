@@ -47,7 +47,10 @@ func _run_asset_checks() -> void:
 		else:
 			var available := animator.get_animation_list()
 			print("%s animation clips: %s" % [character.name, str(available)])
-			for clip in REQUIRED_CLIPS:
+			var clips_to_check: Array[String] = REQUIRED_CLIPS.duplicate()
+			if character.name == "Pursuer":
+				clips_to_check.append("Chase")
+			for clip in clips_to_check:
 				var full_name: String = character.prefix + clip
 				if not animator.has_animation(full_name):
 					failures.append("%s missing animation %s" % [character.name, full_name])
