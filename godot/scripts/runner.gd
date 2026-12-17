@@ -697,6 +697,40 @@ func _make_coin() -> Node3D:
 	root.add_child(star)
 	return root
 
+func _play_pickup_sound(kind: String) -> void:
+	# Short synthesized UI/gameplay chime; no external copyrighted audio asset required.
+	var sample_rate := 22050
+	var duration := 0.16 if kind == "coin" else 0.28
+	var sample_count := int(sample_rate * duration)
+	var samples := PackedByteArray()
+	samples.resize(sample_count * 2)
+	var start_frequency := 880.0
+	var end_frequency := 1320.0
+	if kind == "magnet":
+		start_frequency = 440.0
+		end_frequency = 740.0
+	elif kind == "jet":
+		start_frequency = 260.0
+		end_frequency = 980.0
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		var progress := float(i) / float(sample_count)
+		var frequency := lerpf(start_frequency, end_frequency, progress)
+		var envelope := (1.0 - progress) * minf(1.0, progress * 18.0)
+		var wave := sin(TAU * frequency * t) * envelope * 0.34
+		samples.encode_s16(i * 2, int(clampf(wave, -1.0, 1.0) * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.data = samples
+	var audio := AudioStreamPlayer.new()
+	audio.stream = stream
+	audio.volume_db = -7.0
+	add_child(audio)
+	audio.finished.connect(audio.queue_free)
+	audio.play()
+
 func _spawn_pickup_burst(world_position: Vector3, tint: Color) -> void:
 	var burst := GPUParticles3D.new()
 	burst.name = "PickupBurst"
@@ -830,15 +864,18 @@ func _process(delta: float) -> void:
 					jet_time = 6.0
 					_play_character_clip(player_animator, "JetpackFlight")
 					_spawn_pickup_burst(item.global_position, Color(1.0, 0.38, 0.06))
+					_play_pickup_sound("jet")
 				else:
 					magnet_time = 8.0
 					_spawn_pickup_burst(item.global_position, Color(0.12, 0.78, 1.0))
+					_play_pickup_sound("magnet")
 				world_items.erase(item)
 				item.queue_free()
 			elif item.has_meta("coin"):
 				coins += 1
 				_play_character_clip(player_animator, "CoinPickup")
 				_spawn_pickup_burst(item.global_position, Color(1.0, 0.78, 0.12))
+				_play_pickup_sound("coin")
 				world_items.erase(item)
 				item.queue_free()
 			elif jet_time <= 0.0 and ladder_time <= 0.0:
