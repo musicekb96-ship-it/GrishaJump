@@ -1450,11 +1450,10 @@ func _physics_process(delta: float) -> void:
 		vertical = lerpf(vertical, 1.4, 1.0 - exp(-8.5 * delta))
 		jump_velocity = 0.0
 	elif landing_time > 0.0:
+		# Keep the landing pose alive for its full recovery window; the root is already
+		# grounded, while the rig and body squash blend back into the run cycle.
 		landing_time = maxf(0.0, landing_time - delta)
 		vertical = lerpf(vertical, 0.0, 1.0 - exp(-15.0 * delta))
-		if vertical < 0.018:
-			vertical = 0.0
-			landing_time = 0.0
 	elif vertical > 0.0 or jump_velocity > 0.0:
 		var next_vertical := vertical + jump_velocity * delta
 		jump_velocity -= 18.0 * delta
