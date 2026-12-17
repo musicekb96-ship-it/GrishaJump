@@ -34,13 +34,29 @@ BROW=mat("Brows | dark", (0.075,0.038,0.022),0,0.8)
 MOUTH=mat("Mouth | natural shadow", (0.22,0.075,0.055),0,0.65)
 
 def uv(name, loc, scale, material, bone, groups, segments=24, rings=16):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=rings, location=loc)
-    o=bpy.context.object; o.name=name; o.scale=scale
+    # Soft tailored volume instead of the old primitive-ball silhouette.
+    # A multi-segment bevel gives shoulders, hands, shoes and facial forms
+    # broad readable planes with rounded transitions at runner-camera distance.
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc)
+    o=bpy.context.object
+    o.name=name
+    o.dimensions=(scale[0]*2.0, scale[1]*2.0, scale[2]*2.0)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     o.data.materials.append(material)
-    for p in o.data.polygons: p.use_smooth=True
-    vg=o.vertex_groups.new(name=bone); vg.add(list(range(len(o.data.vertices))),1.0,'REPLACE')
-    mod=o.modifiers.new("Smooth subdivision","SUBSURF"); mod.levels=1; mod.render_levels=1
+    bevel=o.modifiers.new("Anatomical soft bevel","BEVEL")
+    bevel.width=max(0.008,min(scale)*0.42)
+    bevel.segments=5
+    bevel.limit_method='ANGLE'
+    bevel.angle_limit=math.radians(25.0)
+    bevel.profile=0.5
+    bevel.harden_normals=True
+    for p in o.data.polygons:
+        p.use_smooth=True
+    vg=o.vertex_groups.new(name=bone)
+    vg.add(list(range(len(o.data.vertices))),1.0,'REPLACE')
+    smooth=o.modifiers.new("Silhouette smoothing","SUBSURF")
+    smooth.levels=1
+    smooth.render_levels=1
     return o
 
 def capsule(name, a, b, radius, material, bone, groups, width=None):
