@@ -62,6 +62,7 @@ func _run_sideview_tests() -> void:
 	if str(game.get("menu_page")) != "worlds":
 		failures.append("world selector unexpectedly navigated from the old incorrect Back hitbox")
 	game.set("menu_page", "home")
+	game.set("started", false)
 	var pause_rect: Rect2 = game.call("_pause_button_rect")
 	var pause_screen_position := pause_rect.position * game_scale
 	if pause_screen_position.distance_to(Vector2(game_view.x - 74.0, 15.0)) > 0.1:
