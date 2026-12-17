@@ -41,16 +41,47 @@ func _run_scene_smoke_test() -> void:
 		game.queue_free()
 		quit(1)
 		return
-	var scenery_segments: Array = game.get("scenery_segments")
-	if scenery_segments.size() != 3:
-		push_error("RUNNER_SMOKE_TEST: container-port scenery loop must contain three segments")
+	var dynamic_track_root := game.get("dynamic_track_root") as Node3D
+	var static_environment_root := game.get("static_environment_root") as Node3D
+	if dynamic_track_root == null or static_environment_root == null:
+		push_error("RUNNER_SMOKE_TEST: DynamicTrack or StaticEnvironment root is missing")
 		game.queue_free()
 		quit(1)
 		return
-	var scenery_start_z := float(scenery_segments[0].position.z)
-	game.call("_advance_scrolling_scenery", 0.05)
-	if float(scenery_segments[0].position.z) <= scenery_start_z:
-		push_error("RUNNER_SMOKE_TEST: port scenery did not scroll with the runner")
+	var track_segments: Array = game.get("track_segments")
+	var scenery_segments: Array = game.get("scenery_segments")
+	if track_segments.size() != 3 or scenery_segments.size() != 3:
+		push_error("RUNNER_SMOKE_TEST: track and fixed scenery must each contain three authored segments")
+		game.queue_free()
+		quit(1)
+		return
+	for track_segment in track_segments:
+		if track_segment.get_parent() != dynamic_track_root:
+			push_error("RUNNER_SMOKE_TEST: a moving track segment escaped DynamicTrack")
+			game.queue_free()
+			quit(1)
+			return
+	for scenery_segment in scenery_segments:
+		if scenery_segment.get_parent() != static_environment_root:
+			push_error("RUNNER_SMOKE_TEST: fixed scenery was attached outside StaticEnvironment")
+			game.queue_free()
+			quit(1)
+			return
+	var track_start_z := float(track_segments[0].position.z)
+	var fixed_scenery_start_z := float(scenery_segments[0].position.z)
+	game.call("_advance_track", 0.05)
+	if float(track_segments[0].position.z) <= track_start_z:
+		push_error("RUNNER_SMOKE_TEST: DynamicTrack did not advance")
+		game.queue_free()
+		quit(1)
+		return
+	if not is_equal_approx(float(scenery_segments[0].position.z), fixed_scenery_start_z):
+		push_error("RUNNER_SMOKE_TEST: StaticEnvironment moved with DynamicTrack")
+		game.queue_free()
+		quit(1)
+		return
+	if static_environment_root.find_children("StaticFreightWagon_*", "Node3D", true, false).size() < 4:
+		push_error("RUNNER_SMOKE_TEST: fixed rail yard freight wagons are missing")
 		game.queue_free()
 		quit(1)
 		return
