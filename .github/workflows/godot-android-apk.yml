@@ -5,6 +5,7 @@ on:
     branches: [ 'godot-3d-prototype' ]
     paths:
       - 'godot/**'
+      - 'tools/blender/**'
       - '.github/workflows/godot-android-apk.yml'
   workflow_dispatch:
 
