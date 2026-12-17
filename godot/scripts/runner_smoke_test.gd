@@ -50,8 +50,8 @@ func _run_scene_smoke_test() -> void:
 		return
 	var track_segments: Array = game.get("track_segments")
 	var scenery_segments: Array = game.get("scenery_segments")
-	if track_segments.size() != 3 or scenery_segments.size() != 3:
-		push_error("RUNNER_SMOKE_TEST: track and fixed scenery must each contain three authored segments")
+	if track_segments.size() != 3 or scenery_segments.size() != 6:
+		push_error("RUNNER_SMOKE_TEST: dynamic track must contain three segments and fixed scenery must contain six authored segments")
 		game.queue_free()
 		quit(1)
 		return

@@ -830,7 +830,7 @@ func _cycle_quality_profile() -> void:
 	_save_progress()
 
 func _apply_quality_profile(profile: String) -> void:
-	quality_profile = profile if profile in ["low", "medium", "high"] else "medium"
+	quality_profile = profile if profile in ["low", "medium", "high"] else "high"
 	var viewport := get_viewport()
 	match quality_profile:
 		"low":
@@ -839,8 +839,10 @@ func _apply_quality_profile(profile: String) -> void:
 			world_environment.fog_density = 0.012
 			sun_light.shadow_enabled = false
 			pickup_particle_amount = 10
-			if jet_trail != null:
-				jet_trail.amount = 18
+			if jet_trail_left != null:
+				jet_trail_left.amount = 18
+			if jet_trail_right != null:
+				jet_trail_right.amount = 18
 		"medium":
 			viewport.msaa_3d = Viewport.MSAA_2X
 			world_environment.glow_enabled = true
@@ -848,8 +850,10 @@ func _apply_quality_profile(profile: String) -> void:
 			world_environment.fog_density = 0.009
 			sun_light.shadow_enabled = true
 			pickup_particle_amount = 16
-			if jet_trail != null:
-				jet_trail.amount = 26
+			if jet_trail_left != null:
+				jet_trail_left.amount = 26
+			if jet_trail_right != null:
+				jet_trail_right.amount = 26
 		"high":
 			viewport.msaa_3d = Viewport.MSAA_4X
 			world_environment.glow_enabled = true
@@ -857,8 +861,10 @@ func _apply_quality_profile(profile: String) -> void:
 			world_environment.fog_density = 0.008
 			sun_light.shadow_enabled = true
 			pickup_particle_amount = 22
-			if jet_trail != null:
-				jet_trail.amount = 34
+			if jet_trail_left != null:
+				jet_trail_left.amount = 34
+			if jet_trail_right != null:
+				jet_trail_right.amount = 34
 	_update_quality_button_labels()
 
 func _update_quality_button_labels() -> void:
@@ -942,7 +948,7 @@ func _start_game() -> void:
 	game_hud.visible = true
 	game_started = true
 
-func _reset_run_state() -> void:
+func _reset_run_state(spawn_items: bool = true) -> void:
 	score = 0
 	score_fraction = 0.0
 	coins = 0
@@ -982,7 +988,8 @@ func _reset_run_state() -> void:
 		if is_instance_valid(item):
 			item.queue_free()
 	world_items.clear()
-	_spawn_initial_items()
+	if spawn_items:
+		_spawn_initial_items()
 	# Every new run must begin in the running state, not inherit the previous
 	# run's fall, stumble, jetpack or game-over animation.
 	_play_character_clip(player_animator, "Run")
@@ -1018,7 +1025,7 @@ func _return_to_menu() -> void:
 	for child in get_children():
 		if child.has_meta("debris_fragment") or child.name == "PickupBurst":
 			child.queue_free()
-	_reset_run_state()
+	_reset_run_state(false)
 	_show_main_menu()
 
 func _quit_game() -> void:
@@ -1410,6 +1417,7 @@ func _make_thruster_particles(parent: Node3D, local_position: Vector3, tint: Col
 	core_material.emission_energy_multiplier = 4.0
 	core_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	core_mesh.material = core_material
+	particles.draw_passes = 2
 	particles.draw_pass_2 = core_mesh
 	parent.add_child(particles)
 	return particles
