@@ -303,9 +303,9 @@ func _draw_grisha() -> void:
 	var head_y := py - (139.0 if slide <= 0.0 else 72.0) + bob
 	var torso_y := py - (108.0 if slide <= 0.0 else 53.0) + bob
 	# Backpack and hoodie silhouette
-	draw_rect(Rect2(PLAYER_X - 48, torso_y - 4, 25, 48), Color("#c95d2e"), 7.0)
-	draw_rect(Rect2(PLAYER_X - 33, torso_y - 18, 68, 65), Color("#eeeae0"), 13.0)
-	draw_rect(Rect2(PLAYER_X - 26, torso_y - 4, 54, 40), Color("#293b4b"), 7.0)
+	draw_rect(Rect2(PLAYER_X - 48, torso_y - 4, 25, 48), Color("#c95d2e"))
+	draw_rect(Rect2(PLAYER_X - 33, torso_y - 18, 68, 65), Color("#eeeae0"))
+	draw_rect(Rect2(PLAYER_X - 26, torso_y - 4, 54, 40), Color("#293b4b"))
 	# Animated arms
 	draw_line(Vector2(PLAYER_X - 25, torso_y), Vector2(PLAYER_X - 44 - leg_swing * .35, torso_y + 29), Color("#e9b68e"), 12.0)
 	draw_line(Vector2(PLAYER_X + 25, torso_y), Vector2(PLAYER_X + 42 + leg_swing * .35, torso_y + 26), Color("#e9b68e"), 12.0)
@@ -316,8 +316,8 @@ func _draw_grisha() -> void:
 	draw_line(Vector2(PLAYER_X + 24 - leg_swing, py - 9), Vector2(PLAYER_X + 43 - leg_swing, py - 5), Color("#f17a35"), 12.0)
 	# Face, cap and orange headphones
 	draw_circle(Vector2(PLAYER_X, head_y), 34.0, Color("#edbd96"))
-	draw_rect(Rect2(PLAYER_X - 34, head_y - 33, 68, 17), Color("#263542"), 7.0)
-	draw_rect(Rect2(PLAYER_X - 39, head_y - 20, 78, 8), Color("#e97832"), 4.0)
+	draw_rect(Rect2(PLAYER_X - 34, head_y - 33, 68, 17), Color("#263542"))
+	draw_rect(Rect2(PLAYER_X - 39, head_y - 20, 78, 8), Color("#e97832"))
 	draw_circle(Vector2(PLAYER_X - 35, head_y + 2), 11.0, Color("#f28a36"))
 	draw_circle(Vector2(PLAYER_X + 35, head_y + 2), 11.0, Color("#f28a36"))
 	draw_circle(Vector2(PLAYER_X - 11, head_y + 2), 3.0, Color("#29313b"))
@@ -325,17 +325,17 @@ func _draw_grisha() -> void:
 	draw_arc(Vector2(PLAYER_X, head_y + 11), 10.0, 0.15, PI - 0.15, 16, Color("#9b4e38"), 2.0)
 
 func _draw_hud() -> void:
-	draw_rect(Rect2(20, 22, 680, 100), Color("#142b3c", 0.88), 18.0)
+	draw_rect(Rect2(20, 22, 680, 100), Color("#142b3c", 0.88))
 	draw_string(ThemeDB.fallback_font, Vector2(42, 61), "ДИСТАНЦИЯ  %d м" % int(distance), HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
 	draw_string(ThemeDB.fallback_font, Vector2(42, 98), "МОНЕТЫ  %d" % coins_total, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#ffd15c"))
 	draw_string(ThemeDB.fallback_font, Vector2(675, 61), "РЕКОРД %d" % best, HORIZONTAL_ALIGNMENT_RIGHT, -1, 19, Color("#c8e7f6"))
 
 func _panel(title: String, subtitle: String, action: String) -> void:
-	draw_rect(Rect2(38, 390, 644, 440), Color("#101e2b", 0.93), 28.0)
-	draw_rect(Rect2(50, 402, 620, 416), Color("#263f52"), 22.0)
+	draw_rect(Rect2(38, 390, 644, 440), Color("#101e2b", 0.93))
+	draw_rect(Rect2(50, 402, 620, 416), Color("#263f52"))
 	draw_string(ThemeDB.fallback_font, Vector2(360, 500), title, HORIZONTAL_ALIGNMENT_CENTER, 590, 42, Color("#ffbd4a"))
 	var lines := subtitle.split("\n")
 	for i in range(lines.size()):
 		draw_string(ThemeDB.fallback_font, Vector2(360, 575 + i * 42), lines[i], HORIZONTAL_ALIGNMENT_CENTER, 590, 23, Color.WHITE)
-	draw_rect(Rect2(110, 710, 500, 70), Color("#e87932"), 18.0)
+	draw_rect(Rect2(110, 710, 500, 70), Color("#e87932"))
 	draw_string(ThemeDB.fallback_font, Vector2(360, 754), action, HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
