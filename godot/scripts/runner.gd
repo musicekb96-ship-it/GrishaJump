@@ -410,6 +410,11 @@ func _play_imported_run_animation(animator: AnimationPlayer, preferred_name: Str
 		push_warning(character_name + ": imported GLB contains no animation clips")
 		return
 	var selected_clip := preferred_name if animator.has_animation(preferred_name) else str(clips[0])
+	# GLB actions arrive as one-shot clips unless their loop mode is explicitly
+	# set in Godot. A runner must keep its locomotion cycle alive indefinitely.
+	var run_animation := animator.get_animation(selected_clip)
+	if run_animation != null:
+		run_animation.loop_mode = Animation.LOOP_LINEAR
 	animator.play(selected_clip)
 	print(character_name + " animation started: " + selected_clip + " | available: " + str(clips))
 
