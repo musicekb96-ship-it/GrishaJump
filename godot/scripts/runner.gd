@@ -969,6 +969,7 @@ func _destroy_obstacle(obstacle: Node3D) -> void:
 		fragment.apply_torque_impulse(Vector3(rng.randf_range(-1.8, 1.8), rng.randf_range(-1.8, 1.8), rng.randf_range(-1.8, 1.8)))
 		get_tree().create_timer(2.8).timeout.connect(fragment.queue_free)
 	_spawn_pickup_burst(impact_position, Color(1.0, 0.66, 0.24))
+	_play_pickup_sound("break")
 	camera_shake_time = 0.18
 	camera_shake_strength = 0.075
 
@@ -1030,13 +1031,16 @@ func _make_coin() -> Node3D:
 func _play_pickup_sound(kind: String) -> void:
 	# Short synthesized UI/gameplay chime; no external copyrighted audio asset required.
 	var sample_rate := 22050
-	var duration := 0.16 if kind == "coin" else 0.28
+	var duration := 0.24 if kind == "break" else (0.16 if kind == "coin" else 0.28)
 	var sample_count := int(sample_rate * duration)
 	var samples := PackedByteArray()
 	samples.resize(sample_count * 2)
 	var start_frequency := 880.0
 	var end_frequency := 1320.0
-	if kind == "magnet":
+	if kind == "break":
+		start_frequency = 170.0
+		end_frequency = 72.0
+	elif kind == "magnet":
 		start_frequency = 440.0
 		end_frequency = 740.0
 	elif kind == "jet":
