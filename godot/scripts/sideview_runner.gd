@@ -539,17 +539,20 @@ func _emit_burst(pos: Vector2, color: Color) -> void:
 		particles.append({"pos": pos, "vel": Vector2(cos(angle), sin(angle)) * rng.randf_range(90.0, 240.0), "life": rng.randf_range(0.25, 0.55), "color": color})
 
 func _draw_background() -> void:
-	draw_rect(Rect2(0, 0, W, H), Color("#72b5df"))
+	var sky := [Color("#72b5df"), Color("#e99b72"), Color("#91c7a2")][selected_world]
+	var skyline := [Color("#405d70"), Color("#735267"), Color("#557b65")][selected_world]
+	var midline := [Color("#526f7e"), Color("#9b6b68"), Color("#78a982")][selected_world]
+	draw_rect(Rect2(0, 0, W, H), sky)
 	draw_circle(Vector2(600, 145), 66, Color("#ffe4a0"))
 	for layer in range(3):
 		var y := 565.0 + layer * 90.0
 		for i in range(7):
 			var x := float(i) * 145.0 - fposmod(world_time * (12.0 + layer * 14.0), 145.0)
-			draw_rect(Rect2(x, y, 100, 430), [Color("#405d70"), Color("#526f7e"), Color("#314c5e")][layer])
+			draw_rect(Rect2(x, y, 100, 430), skyline if layer != 1 else midline)
 			draw_rect(Rect2(x + 12, y + 20, 76, 8), Color("#9fc1c9", 0.5))
 			for win in range(4):
 				draw_rect(Rect2(x + 18 + (win % 2) * 34, y + 50 + int(win / 2) * 65, 16, 24), Color("#f6c875", 0.65))
-	draw_rect(Rect2(0, 865, W, 145), Color("#52616a"))
+	draw_rect(Rect2(0, 865, W, 145), [Color("#52616a"), Color("#66565a"), Color("#526b55")][selected_world])
 	draw_rect(Rect2(0, 865, W, 8), Color("#d5dce0"))
 
 func _draw_ground() -> void:
