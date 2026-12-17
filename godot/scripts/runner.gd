@@ -727,35 +727,49 @@ func _spawn_initial_items() -> void:
 		_spawn_pattern(-12.0 - i * 10.0)
 
 func _spawn_pattern(z: float) -> void:
-	var obstacle_lane := rng.randi_range(0, 2)
-	var kind := rng.randi_range(0, 5)
-	var obstacle := _make_obstacle(kind)
-	obstacle.position = Vector3(LANES[obstacle_lane], 0, z)
-	add_child(obstacle)
-	world_items.append(obstacle)
-	for i in range(3):
-		var coin := _make_coin()
-		coin.position = Vector3(LANES[(obstacle_lane + i + 1) % 3], 1.2, z - 2.4 - i * 2.0)
-		add_child(coin)
-		world_items.append(coin)
-	# The obstacle always occupies one lane only. Bonus objects are placed in
-	# one of the two open lanes so a reward never lures the player into a hazard.
+	# Most waves block one lane. Harder waves block two lanes at the same
+	# distance, always preserving one completely open route through the yard.
+	var blocked_lanes: Array[int] = _roll_blocked_lanes()
+	for obstacle_lane in blocked_lanes:
+		var obstacle := _make_obstacle(rng.randi_range(0, 5))
+		obstacle.position = Vector3(LANES[obstacle_lane], 0, z)
+		add_child(obstacle)
+		world_items.append(obstacle)
+
 	var safe_lanes: Array[int] = []
 	for candidate_lane in range(3):
-		if candidate_lane != obstacle_lane:
+		if not blocked_lanes.has(candidate_lane):
 			safe_lanes.append(candidate_lane)
+
+	# Coins trace the guaranteed route, never the face of an obstacle.
+	var coin_lane: int = safe_lanes[0]
+	for i in range(3):
+		var coin := _make_coin()
+		coin.position = Vector3(LANES[coin_lane], 1.2, z - 2.4 - i * 2.0)
+		add_child(coin)
+		world_items.append(coin)
+
 	if rng.randf() < 0.20:
 		var roll := rng.randf()
 		var pickup_kind := "board" if roll < 0.18 else ("jet" if roll < 0.59 else "magnet")
 		var pickup := _make_pickup(pickup_kind)
-		pickup.position = Vector3(LANES[safe_lanes[rng.randi_range(0, safe_lanes.size() - 1)]], 1.3, z - 7.0)
+		pickup.position = Vector3(LANES[safe_lanes[0]], 1.3, z - 7.0)
 		add_child(pickup)
 		world_items.append(pickup)
 	elif rng.randf() < 0.12:
 		var ladder := _make_ladder_rig()
-		ladder.position = Vector3(LANES[safe_lanes[rng.randi_range(0, safe_lanes.size() - 1)]], 0, z - 8.0)
+		ladder.position = Vector3(LANES[safe_lanes[0]], 0, z - 8.0)
 		add_child(ladder)
 		world_items.append(ladder)
+
+func _roll_blocked_lanes() -> Array[int]:
+	var blocked: Array[int] = []
+	var blocked_count := 2 if rng.randf() < 0.28 else 1
+	while blocked.size() < blocked_count:
+		var candidate := rng.randi_range(0, 2)
+		if not blocked.has(candidate):
+			blocked.append(candidate)
+	return blocked
 
 func _make_obstacle(kind: int) -> Node3D:
 	var root := Node3D.new()
