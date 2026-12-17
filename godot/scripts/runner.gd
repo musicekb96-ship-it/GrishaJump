@@ -51,7 +51,7 @@ var chaser_arms: Array[Node3D] = []
 var chaser_legs: Array[Node3D] = []
 var track_segments: Array[Node3D] = []
 const TRACK_SEGMENT_LENGTH := 40.0
-const TRACK_SEGMENT_COUNT := 4
+const TRACK_SEGMENT_COUNT := 3
 
 func _ready() -> void:
 	rng.randomize()
@@ -131,8 +131,6 @@ func _build_track_segments() -> void:
 				segment.add_child(_box(Vector3(x, -0.15, float(z)), Vector3(0.42, 0.055, 0.5), Color(0.25, 0.28, 0.30), 0.72))
 				for side in [-1.0, 1.0]:
 					segment.add_child(_box(Vector3(x + side * 0.16, -0.105, float(z) - 0.12), Vector3(0.12, 0.07, 0.12), Color(0.48, 0.52, 0.55), 0.82))
-					var bolt := _part(segment, Vector3(x + side * 0.14, -0.065, float(z) + 0.13), Vector3(0.075, 0.075, 0.075), Color(0.72, 0.75, 0.78), true)
-					bolt.material_override = _mat(Color(0.72, 0.75, 0.78), 0.9, 0.28)
 		# Low-poly ballast stones fill the bed between sleepers for a less sterile track.
 		for stone_index in range(12):
 			var stone := _part(segment, Vector3(rng.randf_range(-4.2, 4.2), -0.19, rng.randf_range(-19.0, 19.0)), Vector3(rng.randf_range(0.10, 0.24), rng.randf_range(0.06, 0.13), rng.randf_range(0.12, 0.28)), Color(0.34, 0.36, 0.37), true)
