@@ -112,6 +112,7 @@ func _process(delta: float) -> void:
 	if started and not paused and not dead:
 		run_time += delta
 		distance += SPEED * delta / 100.0
+		var current_speed := minf(760.0, SPEED + distance * 1.15)
 		spawn_clock -= delta
 		coin_clock -= delta
 		bonus_clock -= delta
@@ -127,11 +128,11 @@ func _process(delta: float) -> void:
 			_spawn_coins()
 			coin_clock = rng.randf_range(1.25, 1.9)
 		for i in range(obstacles.size() - 1, -1, -1):
-			obstacles[i].x -= SPEED * delta
+			obstacles[i].x -= current_speed * delta
 			if obstacles[i].x < -140.0:
 				obstacles.remove_at(i)
 		for i in range(bonuses.size() - 1, -1, -1):
-			bonuses[i].x -= SPEED * delta
+			bonuses[i].x -= current_speed * delta
 			if bonuses[i].x < -60.0:
 				bonuses.remove_at(i)
 		for i in range(particles.size() - 1, -1, -1):
@@ -141,7 +142,7 @@ func _process(delta: float) -> void:
 			if particles[i].life <= 0.0:
 				particles.remove_at(i)
 		for i in range(coins.size() - 1, -1, -1):
-			coins[i].x -= SPEED * delta
+			coins[i].x -= current_speed * delta
 			if coins[i].x < -50.0:
 				coins.remove_at(i)
 		if jetpack_time > 0.0:
@@ -228,7 +229,7 @@ func _start() -> void:
 	bonus_clock = 5.0
 
 func _spawn_obstacle() -> void:
-	obstacles.append({"x": 820.0, "kind": rng.randi_range(0, 2)})
+	obstacles.append({"x": 820.0, "kind": rng.randi_range(0, 2), "hp": 1, "shake": 0.0})
 
 func _spawn_bonus() -> void:
 	var kind := rng.randi_range(0, 2)
@@ -258,15 +259,21 @@ func _check_hits() -> void:
 		for i in range(coins.size()):
 			if coins[i].distance_to(Vector2(PLAYER_X, py - 100.0)) < 300.0:
 				coins[i] = coins[i].move_toward(Vector2(PLAYER_X, py - 100.0), 520.0 * get_process_delta_time())
-	for ob in obstacles:
+	for i in range(obstacles.size() - 1, -1, -1):
+		var ob: Dictionary = obstacles[i]
 		var height := [105.0, 72.0, 145.0][ob.kind]
 		var r := Rect2(ob.x - 39.0, GROUND - height, 78.0, height)
 		if p.intersects(r):
+			if ob.kind == 0:
+				_emit_crate_break(Vector2(ob.x, GROUND - height * 0.5))
+				obstacles.remove_at(i)
+				_play_sfx("hit")
+				continue
 			if shield_charges > 0:
 				shield_charges -= 1
 				_emit_burst(Vector2(ob.x, GROUND - height * 0.5), Color("#8dffbd"))
-				obstacles.erase(ob)
-				return
+				obstacles.remove_at(i)
+				continue
 			_end_run()
 			return
 	for i in range(coins.size() - 1, -1, -1):
@@ -327,6 +334,13 @@ func _draw_bonus(b: Dictionary) -> void:
 	var glyphs := ["M", "S", "J"]
 	draw_string(ThemeDB.fallback_font, pos + Vector2(-9, 9), glyphs[b.kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#142b3c"))
 
+func _emit_crate_break(pos: Vector2) -> void:
+	var wood := Color("#b97843")
+	for i in range(18):
+		var angle := rng.randf_range(0.0, TAU)
+		var speed := rng.randf_range(120.0, 360.0)
+		particles.append({"pos": pos, "vel": Vector2(cos(angle), sin(angle)) * speed, "life": rng.randf_range(0.35, 0.85), "color": wood if i % 3 else Color("#e8bd83")})
+
 func _emit_burst(pos: Vector2, color: Color) -> void:
 	for i in range(12):
 		var angle := TAU * float(i) / 12.0
@@ -375,7 +389,7 @@ func _draw_obstacle(ob: Dictionary) -> void:
 		draw_rect(Rect2(x - 72, GROUND - 145, 144, 22), Color("#d74e38"))
 
 func _draw_grisha() -> void:
-	var phase := run_time * 13.0
+	var phase := run_time * (13.0 + minf(distance * 0.015, 5.0))
 	var bob := sin(phase * 2.0) * (3.0 if py >= GROUND - 1.0 else 1.0)
 	var leg_swing := sin(phase) * (23.0 if slide <= 0.0 else 5.0)
 	var head_y := py - (139.0 if slide <= 0.0 else 72.0) + bob
