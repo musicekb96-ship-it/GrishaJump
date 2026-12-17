@@ -186,9 +186,9 @@ def make_rig(name, chaser=False):
     bones={}
     # Keep both arms outside the torso silhouette so they read clearly from
     # the rear chase camera and have room for a full running swing.
-    arm_inner=0.50 if not chaser else 0.60
-    arm_outer=0.78 if not chaser else 0.90
-    arm_wrist=0.90 if not chaser else 1.02
+    arm_inner=0.47 if not chaser else 0.56
+    arm_outer=0.74 if not chaser else 0.86
+    arm_wrist=0.86 if not chaser else 0.98
     specs=[
       ("root",(0,0,0),(0,0,0.95),None),
       ("spine",(0,0,0.95),(0,0,1.55),"root"),
@@ -330,10 +330,10 @@ def make_rig(name, chaser=False):
             thigh_bone = "thigh.L" if side<0 else "thigh.R"
             shin_bone = "shin.L" if side<0 else "shin.R"
             # Sleeves sit beyond the torso edge, leaving a clear human arm silhouette.
-            part_rigid("Rounded shoulder cap",(side*arm_inner,0.0,1.68),(0.13,0.15,0.15),HOOD,upper_bone)
-            limb("Hoodie upper sleeve",(side*arm_inner,0.0,1.67),(side*arm_outer,0.0,1.35),0.125,HOOD,upper_bone)
-            limb("Hoodie forearm",(side*arm_outer,0.29,1.35),(side*arm_wrist,0.0,1.08),0.105,HOOD,lower_bone)
-            part_rigid("Wrist cuff",(side*arm_wrist,0.0,1.075),(0.12,0.13,0.06),STRIPE,lower_bone)
+            part_rigid("Rounded shoulder cap",(side*arm_inner,0.0,1.68),(0.11,0.13,0.13),HOOD,upper_bone)
+            limb("Hoodie upper sleeve",(side*arm_inner,0.0,1.67),(side*arm_outer,0.0,1.35),0.105,HOOD,upper_bone)
+            limb("Hoodie forearm",(side*arm_outer,0.29,1.35),(side*arm_wrist,0.0,1.08),0.095,HOOD,lower_bone)
+            part_rigid("Wrist cuff",(side*arm_wrist,0.0,1.075),(0.105,0.115,0.055),STRIPE,lower_bone)
             # Continuous trouser volumes overlap at the knee and ankle for a solid readable run silhouette.
             part("Upper trouser leg",(side*0.17,0.005,0.73),(0.235,0.225,0.43),PANTS,thigh_bone)
             part("Lower trouser leg",(side*0.18,-0.005,0.34),(0.205,0.205,0.34),PANTS,shin_bone)
@@ -342,7 +342,7 @@ def make_rig(name, chaser=False):
             part("Cargo pocket flap",(side*0.30,-0.085,0.82),(0.08,0.025,0.045),STRIPE,thigh_bone)
             part("Ankle cuff",(side*0.18,-0.015,0.17),(0.20,0.22,0.075),STRIPE,shin_bone)
             hand_bone = "lower_arm.L" if side<0 else "lower_arm.R"
-            part_rigid("Hand",(side*arm_wrist,0.0,1.04),(0.095,0.085,0.11),SKIN,hand_bone)
+            part_rigid("Hand",(side*arm_wrist,0.0,1.04),(0.085,0.075,0.095),SKIN,hand_bone)
             # Individual fingers and thumb improve the silhouette at gameplay camera distance.
             for finger_index in range(4):
                 finger_x = side*(arm_wrist-0.07 + finger_index*0.045)
@@ -374,10 +374,10 @@ def make_rig(name, chaser=False):
             lower_bone = "lower_arm.L" if side<0 else "lower_arm.R"
             thigh_bone = "thigh.L" if side<0 else "thigh.R"
             shin_bone = "shin.L" if side<0 else "shin.R"
-            part_rigid("Rounded jacket shoulder",(side*arm_inner,0.0,1.68),(0.14,0.16,0.16),DARK,upper_bone)
-            limb("Pursuer upper sleeve",(side*arm_inner,0.29,1.68),(side*arm_outer,0.0,1.32),0.14,DARK,upper_bone)
-            limb("Pursuer forearm",(side*arm_outer,0.29,1.32),(side*arm_wrist,0.29,1.06),0.11,DARK,lower_bone)
-            part_rigid("Reflective sleeve cuff",(side*arm_wrist,0.28,1.075),(0.13,0.14,0.06),YELLOW,lower_bone)
+            part_rigid("Rounded jacket shoulder",(side*arm_inner,0.0,1.68),(0.12,0.14,0.14),DARK,upper_bone)
+            limb("Pursuer upper sleeve",(side*arm_inner,0.29,1.68),(side*arm_outer,0.0,1.32),0.12,DARK,upper_bone)
+            limb("Pursuer forearm",(side*arm_outer,0.29,1.32),(side*arm_wrist,0.29,1.06),0.095,DARK,lower_bone)
+            part_rigid("Reflective sleeve cuff",(side*arm_wrist,0.28,1.075),(0.115,0.125,0.055),YELLOW,lower_bone)
             part("Upper work trouser",(side*0.19,0.005,0.72),(0.25,0.24,0.44),DARK,thigh_bone)
             part("Lower work trouser",(side*0.20,-0.005,0.34),(0.22,0.22,0.36),DARK,shin_bone)
             part("Work knee pad",(side*0.20,-0.22,0.58),(0.18,0.04,0.16),YELLOW,thigh_bone)
