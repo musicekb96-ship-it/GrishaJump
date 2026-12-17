@@ -69,22 +69,38 @@ func _run_scene_smoke_test() -> void:
 			return
 	var track_start_z := float(track_segments[0].position.z)
 	var fixed_scenery_start_z := float(scenery_segments[0].position.z)
-	game.call("_advance_track", 0.05)
+	var fixed_root_transform := static_environment_root.global_transform
+	var fixed_wagons := static_environment_root.find_children("StaticFreightWagon_*", "Node3D", true, false)
+	if fixed_wagons.size() != 8:
+		push_error("RUNNER_SMOKE_TEST: rail yard must contain exactly eight fixed freight wagons")
+		game.queue_free()
+		quit(1)
+		return
+	var wagon_start_positions: Array[Vector3] = []
+	for wagon in fixed_wagons:
+		if wagon.get_parent() != static_environment_root:
+			push_error("RUNNER_SMOKE_TEST: a freight wagon escaped StaticEnvironment")
+			game.queue_free()
+			quit(1)
+			return
+		wagon_start_positions.append(wagon.global_position)
+	game.call("_advance_track", 2.5)
 	if float(track_segments[0].position.z) <= track_start_z:
 		push_error("RUNNER_SMOKE_TEST: DynamicTrack did not advance")
 		game.queue_free()
 		quit(1)
 		return
-	if not is_equal_approx(float(scenery_segments[0].position.z), fixed_scenery_start_z):
+	if not is_equal_approx(float(scenery_segments[0].position.z), fixed_scenery_start_z) or not static_environment_root.global_transform.is_equal_approx(fixed_root_transform):
 		push_error("RUNNER_SMOKE_TEST: StaticEnvironment moved with DynamicTrack")
 		game.queue_free()
 		quit(1)
 		return
-	if static_environment_root.find_children("StaticFreightWagon_*", "Node3D", true, false).size() < 4:
-		push_error("RUNNER_SMOKE_TEST: fixed rail yard freight wagons are missing")
-		game.queue_free()
-		quit(1)
-		return
+	for wagon_index in range(fixed_wagons.size()):
+		if not fixed_wagons[wagon_index].global_position.is_equal_approx(wagon_start_positions[wagon_index]):
+			push_error("RUNNER_SMOKE_TEST: a freight wagon moved with DynamicTrack")
+			game.queue_free()
+			quit(1)
+			return
 	if not game.has_method("_start_game"):
 		push_error("RUNNER_SMOKE_TEST: game start method missing")
 		game.queue_free()
