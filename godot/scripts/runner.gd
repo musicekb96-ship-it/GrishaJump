@@ -170,7 +170,7 @@ func _build_track_segments() -> void:
 
 func _build_scrolling_scenery() -> void:
 	scenery_segments.clear()
-	for segment_index in range(3):
+	for segment_index in range(6):
 		var segment := Node3D.new()
 		segment.name = "ContainerPortScenery_%d" % segment_index
 		segment.position.z = 5.0 - float(segment_index) * SCENERY_SEGMENT_LENGTH
