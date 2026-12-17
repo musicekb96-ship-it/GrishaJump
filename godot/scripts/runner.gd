@@ -14,6 +14,8 @@ var animation_lock_time := 0.0
 var slide_time := 0.0
 var jet_time := 0.0
 var magnet_time := 0.0
+var board_time := 0.0
+var board_visual: Node3D
 var ladder_time := 0.0
 var score := 0
 var score_fraction := 0.0
@@ -361,6 +363,11 @@ func _build_player() -> void:
 	_play_imported_run_animation(player_animator, "Grisha_Run", "Grisha")
 	jet_trail = _make_thruster_particles(player, Vector3(0, -0.55, 0.30), Color(1.0, 0.34, 0.045), 34)
 	jet_trail.emitting = false
+	board_visual = _make_hoverboard_visual()
+	board_visual.name = "HoverboardVisual"
+	board_visual.position = Vector3(0, -0.13, 0.10)
+	board_visual.visible = false
+	player.add_child(board_visual)
 	magnet_field = Node3D.new()
 	magnet_field.name = "MagnetField"
 	magnet_field.position = Vector3(0, 0.9, 0)
@@ -673,6 +680,9 @@ func _reset_run_state() -> void:
 	animation_lock_time = 0.0
 	jet_time = 0.0
 	magnet_time = 0.0
+	board_time = 0.0
+	if board_visual != null:
+		board_visual.visible = false
 	ladder_time = 0.0
 	lane = 1
 	target_x = LANES[1]
@@ -734,8 +744,10 @@ func _spawn_pattern(z: float) -> void:
 	for candidate_lane in range(3):
 		if candidate_lane != obstacle_lane:
 			safe_lanes.append(candidate_lane)
-	if rng.randf() < 0.16:
-		var pickup := _make_pickup("jet" if rng.randf() < 0.5 else "magnet")
+	if rng.randf() < 0.20:
+		var roll := rng.randf()
+		var pickup_kind := "board" if roll < 0.18 else ("jet" if roll < 0.59 else "magnet")
+		var pickup := _make_pickup(pickup_kind)
 		pickup.position = Vector3(LANES[safe_lanes[rng.randi_range(0, safe_lanes.size() - 1)]], 1.3, z - 7.0)
 		add_child(pickup)
 		world_items.append(pickup)
@@ -946,10 +958,44 @@ func _make_thruster_particles(parent: Node3D, local_position: Vector3, tint: Col
 	parent.add_child(particles)
 	return particles
 
+func _make_hoverboard_visual() -> Node3D:
+	var root := Node3D.new()
+	var deck := _part(root, Vector3(0, 0, 0), Vector3(0.82, 0.10, 1.48), Color(0.08, 0.72, 0.95), false)
+	deck.material_override = _mat(Color(0.08, 0.72, 0.95), 0.48, 0.24)
+	var nose := _part(root, Vector3(0, 0.015, -0.62), Vector3(0.62, 0.08, 0.22), Color(1.0, 0.48, 0.08), false)
+	nose.material_override = _mat(Color(1.0, 0.48, 0.08), 0.28, 0.28)
+	for x in [-0.29, 0.29]:
+		var wheel := MeshInstance3D.new()
+		var wheel_mesh := CylinderMesh.new()
+		wheel_mesh.top_radius = 0.105
+		wheel_mesh.bottom_radius = 0.105
+		wheel_mesh.height = 0.11
+		wheel.mesh = wheel_mesh
+		wheel.position = Vector3(x, -0.09, 0.35)
+		wheel.rotation_degrees.z = 90
+		wheel.material_override = _mat(Color(0.035, 0.045, 0.06), 0.05, 0.78)
+		root.add_child(wheel)
+	return root
+
 func _make_pickup(kind: String) -> Node3D:
 	var root := Node3D.new()
 	root.set_meta("pickup", kind)
-	if kind == "magnet":
+	if kind == "board":
+		var deck := _part(root, Vector3(0, 0, 0), Vector3(0.62, 0.12, 1.05), Color(0.05, 0.72, 0.96), false)
+		deck.material_override = _mat(Color(0.05, 0.72, 0.96), 0.5, 0.22)
+		_part(root, Vector3(0, 0.09, -0.30), Vector3(0.42, 0.035, 0.22), Color(1.0, 0.52, 0.08), false)
+		for x in [-0.24, 0.24]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.09
+			wheel_mesh.bottom_radius = 0.09
+			wheel_mesh.height = 0.10
+			wheel.mesh = wheel_mesh
+			wheel.position = Vector3(x, -0.10, 0.25)
+			wheel.rotation_degrees.z = 90
+			wheel.material_override = _mat(Color(0.04, 0.05, 0.07), 0.02, 0.8)
+			root.add_child(wheel)
+	elif kind == "magnet":
 		var ring := MeshInstance3D.new()
 		var torus := TorusMesh.new()
 		torus.inner_radius = 0.20
@@ -1014,7 +1060,12 @@ func _process(delta: float) -> void:
 				item.queue_free()
 			elif item.has_meta("pickup"):
 				var type: String = item.get_meta("pickup")
-				if type == "jet":
+				if type == "board":
+					board_time = 12.0
+					board_visual.visible = true
+					_spawn_pickup_burst(item.global_position, Color(0.05, 0.78, 1.0))
+					_play_pickup_sound("board")
+				elif type == "jet":
 					jet_time = 6.0
 					_play_character_clip(player_animator, "JetpackFlight")
 					_spawn_pickup_burst(item.global_position, Color(1.0, 0.38, 0.06))
@@ -1037,7 +1088,15 @@ func _process(delta: float) -> void:
 				var failed_jump := required_action == "jump" and vertical < 0.95
 				var failed_slide := required_action == "slide" and slide_time <= 0.0
 				if failed_jump or failed_slide:
-					_finish_run()
+					if board_time > 0.0:
+						board_time = 0.0
+						board_visual.visible = false
+						_spawn_pickup_burst(player.global_position, Color(0.05, 0.78, 1.0))
+						_play_pickup_sound("board")
+						world_items.erase(item)
+						item.queue_free()
+					else:
+						_finish_run()
 	if magnet_time > 0.0:
 		magnet_time = maxf(0.0, magnet_time - delta)
 		for item in world_items:
@@ -1045,6 +1104,9 @@ func _process(delta: float) -> void:
 				item.position.x = lerpf(item.position.x, player.position.x, delta * 2.2)
 	if jet_time > 0.0:
 		jet_time = maxf(0.0, jet_time - delta)
+	if board_time > 0.0:
+		board_time = maxf(0.0, board_time - delta)
+		board_visual.visible = board_time > 0.0
 	if jet_trail != null:
 		jet_trail.emitting = jet_time > 0.0
 	if magnet_field != null:
@@ -1104,6 +1166,8 @@ func _update_hud() -> void:
 			active_powerups.append("РАНЕЦ  %.1fс" % jet_time)
 		if magnet_time > 0.0:
 			active_powerups.append("МАГНИТ  %.1fс" % magnet_time)
+		if board_time > 0.0:
+			active_powerups.append("ХОВЕРБОРД  %.1fс" % board_time)
 		if ladder_time > 0.0:
 			active_powerups.append("ПОДЪЁМ  %.1fс" % ladder_time)
 		hud_power_label.text = "\n".join(active_powerups)
