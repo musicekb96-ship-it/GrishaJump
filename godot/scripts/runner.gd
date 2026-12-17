@@ -125,6 +125,14 @@ func _build_world() -> void:
 	_add_lift(-7.5, -68.0, 0.8)
 	_add_gantry_crane(0.0, -31.0, 1.0)
 	_add_gantry_crane(0.0, -66.0, 0.78)
+	# Expanded container-terminal skyline: stacked cargo, service lanes and a second loading bay.
+	_add_container(-9.0, -24.0, 0.78, Color(0.72, 0.27, 0.12))
+	_add_container(9.0, -36.0, 0.78, Color(0.08, 0.27, 0.42))
+	_add_container(-9.0, -54.0, 0.72, Color(0.16, 0.38, 0.30))
+	_add_container(9.0, -69.0, 0.72, Color(0.62, 0.35, 0.12))
+	_add_pipe_bundle(-6.8, -78.0)
+	_add_pallet_stack(6.7, -82.0)
+	_add_gantry_crane(0.0, -96.0, 0.66)
 	_add_yard_lights()
 
 func _build_track_segments() -> void:
@@ -437,11 +445,11 @@ func _play_character_clip(animator: AnimationPlayer, clip_name: String, fallback
 	var full_name := prefix + clip_name
 	if animator.has_animation(full_name):
 		if animator.current_animation != full_name:
-			animator.play(full_name, 0.10)
+			animator.play(full_name, 0.16)
 	elif animator.has_animation(prefix + fallback):
 		var fallback_name := prefix + fallback
 		if animator.current_animation != fallback_name:
-			animator.play(fallback_name, 0.10)
+			animator.play(fallback_name, 0.16)
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
@@ -1234,6 +1242,10 @@ func _process(delta: float) -> void:
 				item.position.x = lerpf(item.position.x, player.position.x, delta * 2.2)
 	if jet_time > 0.0:
 		jet_time = maxf(0.0, jet_time - delta)
+		if jet_time <= 0.0:
+			# Ease out of powered flight with a small downward velocity instead of freezing mid-air.
+			jump_velocity = -1.6
+			_play_character_clip(player_animator, "Airborne")
 	if board_time > 0.0:
 		board_time = maxf(0.0, board_time - delta)
 		board_visual.visible = board_time > 0.0
@@ -1252,10 +1264,19 @@ func _process(delta: float) -> void:
 		magnet_field.visible = magnet_time > 0.0
 		if magnet_time > 0.0:
 			magnet_field.rotation.y += delta * 2.8
-	player.position.x = lerpf(player.position.x, target_x, delta * 12.0)
-	chaser.position.x = lerpf(chaser.position.x, player.position.x, delta * 2.0)
-	chaser.position.z = lerpf(chaser.position.z, 8.0 if game_over else 9.0, delta * 2.0)
-	camera.position.x = lerpf(camera.position.x, player.position.x * 0.18, delta * 3.0)
+	var lane_blend := 1.0 - exp(-14.0 * delta)
+	player.position.x = lerpf(player.position.x, target_x, lane_blend)
+	chaser.position.x = lerpf(chaser.position.x, player.position.x, 1.0 - exp(-3.2 * delta))
+	chaser.position.z = lerpf(chaser.position.z, 8.0 if game_over else 9.0, 1.0 - exp(-3.0 * delta))
+	camera.position.x = lerpf(camera.position.x, player.position.x * 0.18, 1.0 - exp(-4.2 * delta))
+	if camera_shake_time > 0.0:
+		camera_shake_time = maxf(0.0, camera_shake_time - delta)
+		var shake_fade := camera_shake_time / 0.18
+		camera.position.y = 5.2 + sin(run_time * 78.0) * camera_shake_strength * shake_fade
+		camera.rotation_degrees.z = sin(run_time * 64.0) * camera_shake_strength * 18.0 * shake_fade
+	else:
+		camera.position.y = lerpf(camera.position.y, 5.2, 1.0 - exp(-9.0 * delta))
+		camera.rotation_degrees.z = lerpf(camera.rotation_degrees.z, 0.0, 1.0 - exp(-9.0 * delta))
 	_animate_runners()
 	_update_hud()
 
