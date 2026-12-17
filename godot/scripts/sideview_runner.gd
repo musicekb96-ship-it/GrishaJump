@@ -88,6 +88,9 @@ func _exit_tree() -> void:
 	_rounded_box_cache.clear()
 
 func _setup_audio() -> void:
+	# Headless CI has no audio output; avoid creating playback resources there.
+	if DisplayServer.get_name() == "headless":
+		return
 	music_player = AudioStreamPlayer.new()
 	add_child(music_player)
 	music_player.stream = _make_music()
@@ -227,7 +230,9 @@ func _input(event: InputEvent) -> void:
 			paused = not paused
 		elif event.keycode == KEY_M:
 			music_enabled = not music_enabled
-			music_player.stream_paused = not music_enabled
+			if is_instance_valid(music_player):
+				if is_instance_valid(music_player):
+				music_player.stream_paused = not music_enabled
 			_save_progress()
 		elif event.keycode == KEY_N:
 			sfx_enabled = not sfx_enabled
