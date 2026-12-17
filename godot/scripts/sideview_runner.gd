@@ -16,6 +16,7 @@ var run_time := 0.0
 var world_time := 0.0
 var distance := 0.0
 var coins_total := 0
+var wallet_coins := 0
 var best := 0
 var started := false
 var paused := false
@@ -329,6 +330,8 @@ func _check_hits() -> void:
 		if p.grow(20.0).has_point(coins[i]):
 			coins.remove_at(i)
 			coins_total += 1
+			wallet_coins += 1
+			_save_progress()
 			_play_sfx("coin")
 
 func _end_run() -> void:
@@ -337,14 +340,19 @@ func _end_run() -> void:
 	var score := int(distance)
 	if score > best:
 		best = score
-		var cfg := ConfigFile.new()
-		cfg.set_value("progress", "best", best)
-		cfg.save("user://grisha_jump.cfg")
+	_save_progress()
+
+func _save_progress() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("progress", "best", best)
+	cfg.set_value("progress", "wallet_coins", wallet_coins)
+	cfg.save("user://grisha_jump.cfg")
 
 func _load_best() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load("user://grisha_jump.cfg") == OK:
 		best = int(cfg.get_value("progress", "best", 0))
+		wallet_coins = int(cfg.get_value("progress", "wallet_coins", 0))
 
 func _draw() -> void:
 	var view := get_viewport_rect().size
@@ -479,7 +487,8 @@ func _draw_grisha() -> void:
 func _draw_hud() -> void:
 	draw_rect(Rect2(20, 22, 680, 100), Color("#142b3c", 0.88))
 	draw_string(ThemeDB.fallback_font, Vector2(42, 61), "ДИСТАНЦИЯ  %d м" % int(distance), HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
-	draw_string(ThemeDB.fallback_font, Vector2(42, 98), "МОНЕТЫ  %d" % coins_total, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#ffd15c"))
+	draw_string(ThemeDB.fallback_font, Vector2(42, 98), "ЗА ЗАБЕГ  %d" % coins_total, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#ffd15c"))
+	draw_string(ThemeDB.fallback_font, Vector2(310, 98), "БАНК  %d" % wallet_coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#ffe39a"))
 	draw_string(ThemeDB.fallback_font, Vector2(675, 61), "РЕКОРД %d" % best, HORIZONTAL_ALIGNMENT_RIGHT, -1, 19, Color("#c8e7f6"))
 	if started and not dead:
 		var pause_rect := _pause_button_rect()
