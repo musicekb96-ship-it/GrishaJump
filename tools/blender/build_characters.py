@@ -46,7 +46,7 @@ def capsule(name, a, b, radius, material, bone, groups, width=None):
     o.rotation_quaternion=Vector((0,0,1)).rotation_difference(direction.normalized())
     return o
 
-def text_obj(body, loc, size, material, rotation=(math.pi/2,0,0)):
+def text_obj(body, loc, size, material, rotation=(-math.pi/2,0,0)):
     cu=bpy.data.curves.new("Embossed lettering","FONT"); cu.body=body; cu.align_x='CENTER'; cu.align_y='CENTER'
     cu.size=size; cu.extrude=0.006; cu.bevel_depth=0.0015; cu.bevel_resolution=2
     o=bpy.data.objects.new(body,cu); bpy.context.collection.objects.link(o); o.location=loc; o.rotation_euler=rotation; o.data.materials.append(material)
