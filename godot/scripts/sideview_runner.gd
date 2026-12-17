@@ -618,39 +618,99 @@ func _draw_background() -> void:
 	var skyline: Color = skyline_colors[world]
 	var midline: Color = midline_colors[world]
 	draw_rect(Rect2(0, 0, W, H), sky)
-	draw_circle(Vector2(600, 145), 66, Color("#ffe4a0"))
-	if world == 3:
-		for i in range(3):
-			var cx := 130.0 + i * 260.0 - fposmod(world_time * 18.0, 260.0)
-			draw_line(Vector2(cx, 570), Vector2(cx, 245), Color("#6a5140"), 9)
-			draw_line(Vector2(cx - 65, 285), Vector2(cx + 105, 285), Color("#6a5140"), 8)
-			draw_line(Vector2(cx + 70, 285), Vector2(cx + 70, 390), Color("#e7a34d"), 4)
-			draw_line(Vector2(cx - 65, 285), Vector2(cx - 65, 390), Color("#e7a34d"), 4)
-		draw_rect(Rect2(0, 700, W, 18), Color("#e6b56f"))
-	elif world == 4:
+	draw_circle(Vector2(590, 150), 92, Color("#fff0bd", 0.12))
+	draw_circle(Vector2(590, 150), 62, Color("#ffe4a0"))
+	draw_circle(Vector2(590, 150), 48, Color("#fff0c4", 0.45))
+	for i in range(8):
+		var far_x := float(i) * 112.0 - fposmod(world_time * 7.0, 896.0)
+		var far_h := 105.0 + float((i * 37) % 95)
+		draw_rect(Rect2(far_x, 760.0 - far_h, 118.0, far_h), skyline.darkened(0.18))
+	if world == 0:
+		# Terminal: arched glass roof, station pillars and a moving train.
 		for i in range(5):
-			var cx := float(i) * 190.0 - fposmod(world_time * 24.0, 190.0)
-			draw_rect(Rect2(cx, 625, 150, 100), Color("#2d7183"))
+			var x := float(i) * 190.0 - fposmod(world_time * 13.0, 950.0)
+			draw_line(Vector2(x, 570), Vector2(x + 95, 190), Color("#344f63", 0.7), 12)
+			draw_line(Vector2(x + 95, 190), Vector2(x + 190, 570), Color("#344f63", 0.7), 12)
+			draw_line(Vector2(x + 95, 190), Vector2(x + 95, 570), Color("#8ab6c9", 0.35), 3)
+		draw_rect(Rect2(0, 590, W, 172), Color("#d9e3e5", 0.22))
+		var train_x := -fposmod(world_time * 34.0, 1050.0)
+		for car in range(4):
+			var tx := train_x + car * 270.0
+			draw_rect(Rect2(tx, 625, 286, 128), Color("#d9e0e3"))
+			draw_rect(Rect2(tx, 625, 286, 30), Color("#b83d3d"))
+			draw_rect(Rect2(tx + 12, 671, 262, 7), Color("#a83a42"))
+			for win in range(5):
+				draw_rect(Rect2(tx + 18 + win * 51, 665, 39, 43), Color("#314c61"))
+				draw_rect(Rect2(tx + 22 + win * 51, 669, 31, 34), Color("#9ec5d3", 0.72))
+			draw_circle(Vector2(tx + 35, 750), 10, Color("#263744"))
+			draw_circle(Vector2(tx + 248, 750), 10, Color("#263744"))
+		for i in range(5):
+			var px := float(i) * 175.0 - fposmod(world_time * 15.0, 875.0)
+			draw_rect(Rect2(px, 480, 18, 290), Color("#435d6c"))
+			draw_rect(Rect2(px - 25, 475, 68, 13), Color("#e3bd78"))
+	elif world == 1:
+		# City: layered shopfronts, apartment blocks and lit windows.
+		for layer in range(3):
+			var y := 500.0 + layer * 72.0
+			for i in range(8):
+				var x := float(i) * 138.0 - fposmod(world_time * (10.0 + layer * 12.0), 1104.0)
+				var h := 250.0 + float((i * 29) % 150)
+				draw_rect(Rect2(x, y, 122, h), skyline if layer != 1 else midline)
+				draw_rect(Rect2(x + 8, y + 20, 106, 34), Color("#f0ad72", 0.75))
+				for win in range(6):
+					draw_rect(Rect2(x + 15 + (win % 3) * 32, y + 72 + int(win / 3) * 58, 18, 30), Color("#ffe0a0", 0.72))
+				if layer == 0:
+					draw_rect(Rect2(x + 12, y + 180, 96, 44), Color("#6a3940"))
+					draw_rect(Rect2(x + 18, y + 188, 84, 9), Color("#f5d5a1"))
+	elif world == 2:
+		# Park: rolling tree line, trunks and benches.
+		for i in range(9):
+			var x := float(i) * 112.0 - fposmod(world_time * 20.0, 1008.0)
+			var crown_y := 470.0 + float((i * 23) % 70)
+			draw_rect(Rect2(x + 43, crown_y + 65, 17, 205), Color("#684f3a"))
+			draw_circle(Vector2(x + 52, crown_y + 38), 62, Color("#3f805d"))
+			draw_circle(Vector2(x + 22, crown_y + 68), 42, Color("#5b9b69"))
+			draw_circle(Vector2(x + 82, crown_y + 70), 43, Color("#347450"))
+			draw_circle(Vector2(x + 31, crown_y + 25), 7, Color("#a8d88d", 0.7))
+		for i in range(3):
+			var bx := float(i) * 310.0 - fposmod(world_time * 24.0, 930.0)
+			draw_rect(Rect2(bx, 770, 112, 12), Color("#9c633c"))
+			draw_rect(Rect2(bx + 8, 782, 9, 40), Color("#594735"))
+			draw_rect(Rect2(bx + 95, 782, 9, 40), Color("#594735"))
+	elif world == 3:
+		# Construction: tower cranes, cables and stacked materials.
+		for i in range(3):
+			var cx := 130.0 + i * 260.0 - fposmod(world_time * 18.0, 780.0)
+			draw_line(Vector2(cx, 690), Vector2(cx, 245), Color("#6a5140"), 10)
+			draw_line(Vector2(cx - 65, 285), Vector2(cx + 105, 285), Color("#6a5140"), 9)
+			draw_line(Vector2(cx + 70, 285), Vector2(cx + 70, 420), Color("#e7a34d"), 4)
+			draw_line(Vector2(cx - 65, 285), Vector2(cx - 65, 390), Color("#e7a34d"), 4)
+			draw_rect(Rect2(cx - 125, 690, 90, 75), Color("#b97843"))
+			draw_rect(Rect2(cx - 115, 702, 70, 8), Color("#e6bc7c"))
+	elif world == 4:
+		# Port: container stacks, gantry cranes and a slow ship silhouette.
+		for i in range(5):
+			var cx := float(i) * 190.0 - fposmod(world_time * 24.0, 950.0)
+			draw_rect(Rect2(cx, 625, 150, 125), Color("#2d7183"))
 			draw_rect(Rect2(cx + 8, 638, 134, 12), Color("#8ac5c8"))
+			for seam in range(1, 4):
+				draw_line(Vector2(cx + seam * 36, 645), Vector2(cx + seam * 36, 745), Color("#174e63"), 3)
 			draw_line(Vector2(cx + 75, 625), Vector2(cx + 75, 420), Color("#35596b"), 7)
 			draw_line(Vector2(cx + 75, 420), Vector2(cx + 145, 420), Color("#35596b"), 7)
+			draw_line(Vector2(cx + 145, 420), Vector2(cx + 145, 520), Color("#e4a64b"), 4)
+		draw_colored_polygon(PackedVector2Array([Vector2(420, 600), Vector2(680, 600), Vector2(635, 650), Vector2(455, 650)]), Color("#294b62"))
 	elif world == 5:
+		# Mountains: layered peaks, snow caps and pine silhouettes.
 		for i in range(5):
-			var cx := float(i) * 210.0 - fposmod(world_time * 10.0, 210.0)
-			draw_colored_polygon(PackedVector2Array([Vector2(cx - 110, 760), Vector2(cx, 390 + (i % 2) * 65), Vector2(cx + 125, 760)]), Color("#7089a1"))
-			draw_colored_polygon(PackedVector2Array([Vector2(cx - 35, 510 + (i % 2) * 65), Vector2(cx, 390 + (i % 2) * 65), Vector2(cx + 40, 515 + (i % 2) * 65)]), Color("#edf4f5"))
-			draw_line(Vector2(cx + 135, 760), Vector2(cx + 135, 650), Color("#315b48"), 10)
-			draw_line(Vector2(cx + 135, 690), Vector2(cx + 100, 720), Color("#315b48"), 7)
-			draw_line(Vector2(cx + 135, 690), Vector2(cx + 170, 720), Color("#315b48"), 7)
-	else:
-		for layer in range(3):
-			var y := 565.0 + layer * 90.0
-			for i in range(7):
-				var x := float(i) * 145.0 - fposmod(world_time * (12.0 + layer * 14.0), 145.0)
-				draw_rect(Rect2(x, y, 100, 430), skyline if layer != 1 else midline)
-				draw_rect(Rect2(x + 12, y + 20, 76, 8), Color("#9fc1c9", 0.5))
-				for win in range(4):
-					draw_rect(Rect2(x + 18 + (win % 2) * 34, y + 50 + int(win / 2) * 65, 16, 24), Color("#f6c875", 0.65))
+			var cx := float(i) * 210.0 - fposmod(world_time * 10.0, 1050.0)
+			var peak_y := 390.0 + float((i % 2) * 65)
+			draw_colored_polygon(PackedVector2Array([Vector2(cx - 130, 780), Vector2(cx, peak_y), Vector2(cx + 145, 780)]), Color("#7089a1"))
+			draw_colored_polygon(PackedVector2Array([Vector2(cx - 35, peak_y + 125), Vector2(cx, peak_y), Vector2(cx + 42, peak_y + 132)]), Color("#edf4f5"))
+			for pine in range(2):
+				var px := cx + 120.0 + pine * 38.0
+				draw_line(Vector2(px, 770), Vector2(px, 650), Color("#315b48"), 9)
+				draw_colored_polygon(PackedVector2Array([Vector2(px - 28, 710), Vector2(px, 625), Vector2(px + 28, 710)]), Color("#356e56"))
+	draw_rect(Rect2(0, 790, W, 85), Color("#f4e3c2", 0.12))
 	draw_rect(Rect2(0, 865, W, 145), ground_colors[world])
 	draw_rect(Rect2(0, 865, W, 8), Color("#d5dce0"))
 
