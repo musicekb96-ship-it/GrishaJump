@@ -82,11 +82,13 @@ jobs:
             tar -xf blender-4.2.3-linux-x64.tar.xz
             BLENDER_BIN="./blender-4.2.3-linux-x64/blender"
           else
-            echo "Official Blender CDN unavailable; installing Ubuntu Blender package fallback"
+            echo "Official Blender CDN unavailable; installing Ubuntu Blender with its NumPy exporter dependency"
             sudo apt-get update
-            sudo apt-get install -y blender
+            sudo apt-get install -y blender python3-numpy
             BLENDER_BIN="$(command -v blender)"
+            export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
           fi
+          "$BLENDER_BIN" -b --python-expr "import numpy; print('BLENDER_NUMPY_OK', numpy.__version__)"
           "$BLENDER_BIN" -b --python tools/blender/build_characters.py
           test -s godot/assets/characters/grisha.glb
           test -s godot/assets/characters/pursuer.glb
