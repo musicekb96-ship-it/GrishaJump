@@ -44,6 +44,10 @@ var menu_page := "home"
 var upgrade_coin_level := 0
 var upgrade_shield_level := 0
 var upgrade_magnet_level := 0
+var selected_world := 0
+var lifetime_distance := 0
+var lifetime_coins := 0
+var quest_rewards := [false, false, false]
 
 func _ready() -> void:
 	rng.randomize()
@@ -142,6 +146,7 @@ func _process(delta: float) -> void:
 		for i in range(obstacles.size() - 1, -1, -1):
 			obstacles[i].x -= current_speed * delta
 			if obstacles[i].x < -140.0:
+				lifetime_distance += 1
 				obstacles.remove_at(i)
 		for i in range(bonuses.size() - 1, -1, -1):
 			bonuses[i].x -= current_speed * delta
@@ -194,7 +199,21 @@ func _input(event: InputEvent) -> void:
 		if paused:
 			_handle_pause_tap(touch_pos)
 		elif not started or dead:
-			if not dead and menu_page == "upgrades" and Rect2(110.0, 765.0, 500.0, 62.0).has_point(touch_pos):
+			if not dead and menu_page == "worlds" and Rect2(100.0, 515.0, 520.0, 80.0).has_point(touch_pos):
+				_select_world(0)
+			elif not dead and menu_page == "worlds" and Rect2(100.0, 610.0, 520.0, 80.0).has_point(touch_pos):
+				_select_world(1)
+			elif not dead and menu_page == "worlds" and Rect2(100.0, 705.0, 520.0, 80.0).has_point(touch_pos):
+				_select_world(2)
+			elif not dead and menu_page in ["worlds", "quests"] and Rect2(110.0, 805.0, 500.0, 58.0).has_point(touch_pos):
+				menu_page = "home"
+			elif not dead and menu_page == "quests" and Rect2(110.0, 520.0, 500.0, 65.0).has_point(touch_pos):
+				_claim_quest(0)
+			elif not dead and menu_page == "quests" and Rect2(110.0, 610.0, 500.0, 65.0).has_point(touch_pos):
+				_claim_quest(1)
+			elif not dead and menu_page == "quests" and Rect2(110.0, 700.0, 500.0, 65.0).has_point(touch_pos):
+				_claim_quest(2)
+			elif not dead and menu_page == "upgrades" and Rect2(110.0, 765.0, 500.0, 62.0).has_point(touch_pos):
 				menu_page = "home"
 			elif not dead and menu_page == "upgrades" and Rect2(90.0, 520.0, 540.0, 65.0).has_point(touch_pos):
 				_buy_upgrade(0)
@@ -204,8 +223,12 @@ func _input(event: InputEvent) -> void:
 				_buy_upgrade(2)
 			elif not dead and menu_page == "home" and Rect2(110.0, 710.0, 500.0, 70.0).has_point(touch_pos):
 				_start()
-			elif not dead and menu_page == "home" and Rect2(110.0, 790.0, 500.0, 58.0).has_point(touch_pos):
+			elif not dead and menu_page == "home" and Rect2(110.0, 790.0, 240.0, 58.0).has_point(touch_pos):
 				menu_page = "upgrades"
+			elif not dead and menu_page == "home" and Rect2(370.0, 790.0, 240.0, 58.0).has_point(touch_pos):
+				menu_page = "worlds"
+			elif not dead and menu_page == "home" and Rect2(110.0, 855.0, 500.0, 48.0).has_point(touch_pos):
+				menu_page = "quests"
 			elif not started and Rect2(110.0, 630.0, 240.0, 48.0).has_point(touch_pos):
 				music_enabled = not music_enabled
 				music_player.stream_paused = not music_enabled
@@ -230,7 +253,21 @@ func _input(event: InputEvent) -> void:
 		elif paused:
 			_handle_pause_tap(mouse_pos)
 		elif not started or dead:
-			if not dead and menu_page == "upgrades" and Rect2(110.0, 765.0, 500.0, 62.0).has_point(mouse_pos):
+			if not dead and menu_page == "worlds" and Rect2(100.0, 515.0, 520.0, 80.0).has_point(mouse_pos):
+				_select_world(0)
+			elif not dead and menu_page == "worlds" and Rect2(100.0, 610.0, 520.0, 80.0).has_point(mouse_pos):
+				_select_world(1)
+			elif not dead and menu_page == "worlds" and Rect2(100.0, 705.0, 520.0, 80.0).has_point(mouse_pos):
+				_select_world(2)
+			elif not dead and menu_page in ["worlds", "quests"] and Rect2(110.0, 805.0, 500.0, 58.0).has_point(mouse_pos):
+				menu_page = "home"
+			elif not dead and menu_page == "quests" and Rect2(110.0, 520.0, 500.0, 65.0).has_point(mouse_pos):
+				_claim_quest(0)
+			elif not dead and menu_page == "quests" and Rect2(110.0, 610.0, 500.0, 65.0).has_point(mouse_pos):
+				_claim_quest(1)
+			elif not dead and menu_page == "quests" and Rect2(110.0, 700.0, 500.0, 65.0).has_point(mouse_pos):
+				_claim_quest(2)
+			elif not dead and menu_page == "upgrades" and Rect2(110.0, 765.0, 500.0, 62.0).has_point(mouse_pos):
 				menu_page = "home"
 			elif not dead and menu_page == "upgrades" and Rect2(90.0, 520.0, 540.0, 65.0).has_point(mouse_pos):
 				_buy_upgrade(0)
@@ -240,8 +277,12 @@ func _input(event: InputEvent) -> void:
 				_buy_upgrade(2)
 			elif not dead and menu_page == "home" and Rect2(110.0, 710.0, 500.0, 70.0).has_point(mouse_pos):
 				_start()
-			elif not dead and menu_page == "home" and Rect2(110.0, 790.0, 500.0, 58.0).has_point(mouse_pos):
+			elif not dead and menu_page == "home" and Rect2(110.0, 790.0, 240.0, 58.0).has_point(mouse_pos):
 				menu_page = "upgrades"
+			elif not dead and menu_page == "home" and Rect2(370.0, 790.0, 240.0, 58.0).has_point(mouse_pos):
+				menu_page = "worlds"
+			elif not dead and menu_page == "home" and Rect2(110.0, 855.0, 500.0, 48.0).has_point(mouse_pos):
+				menu_page = "quests"
 			elif not started and Rect2(110.0, 625.0, 240.0, 58.0).has_point(mouse_pos):
 				music_enabled = not music_enabled
 				music_player.stream_paused = not music_enabled
@@ -395,7 +436,9 @@ func _check_hits() -> void:
 			coins.remove_at(i)
 			var gained := (2 if double_coin_time > 0.0 else 1) + upgrade_coin_level
 			coins_total += gained
+			lifetime_coins += gained
 			wallet_coins += gained
+			_check_quest_rewards()
 			_save_progress()
 			_play_sfx("coin")
 
@@ -414,6 +457,11 @@ func _save_progress() -> void:
 	cfg.set_value("upgrades", "coin", upgrade_coin_level)
 	cfg.set_value("upgrades", "shield", upgrade_shield_level)
 	cfg.set_value("upgrades", "magnet", upgrade_magnet_level)
+	cfg.set_value("world", "selected", selected_world)
+	cfg.set_value("stats", "lifetime_distance", lifetime_distance)
+	cfg.set_value("stats", "lifetime_coins", lifetime_coins)
+	for i in range(3):
+		cfg.set_value("quests", "reward_%d" % i, quest_rewards[i])
 	cfg.save("user://grisha_jump.cfg")
 
 func _load_best() -> void:
@@ -424,6 +472,11 @@ func _load_best() -> void:
 		upgrade_coin_level = int(cfg.get_value("upgrades", "coin", 0))
 		upgrade_shield_level = int(cfg.get_value("upgrades", "shield", 0))
 		upgrade_magnet_level = int(cfg.get_value("upgrades", "magnet", 0))
+		selected_world = int(cfg.get_value("world", "selected", 0))
+		lifetime_distance = int(cfg.get_value("stats", "lifetime_distance", 0))
+		lifetime_coins = int(cfg.get_value("stats", "lifetime_coins", 0))
+		for i in range(3):
+			quest_rewards[i] = bool(cfg.get_value("quests", "reward_%d" % i, false))
 
 func _draw() -> void:
 	var view := get_viewport_rect().size
@@ -443,10 +496,11 @@ func _draw() -> void:
 	_draw_grisha()
 	_draw_hud()
 	if not started:
-		if menu_page == "upgrades":
-			_draw_upgrades_menu()
-		else:
-			_draw_main_menu()
+		match menu_page:
+			"upgrades": _draw_upgrades_menu()
+			"worlds": _draw_worlds_menu()
+			"quests": _draw_quests_menu()
+			_: _draw_main_menu()
 	elif paused:
 		_draw_pause_panel()
 	elif dead:
@@ -595,6 +649,60 @@ func _draw_main_menu() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(360, 754), "ИГРАТЬ", HORIZONTAL_ALIGNMENT_CENTER, 470, 24, Color.WHITE)
 	draw_rect(Rect2(110, 790, 500, 58), Color("#38566b"), true, 12.0)
 	draw_string(ThemeDB.fallback_font, Vector2(360, 827), "УЛУЧШЕНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
+
+func _draw_worlds_menu() -> void:
+	draw_rect(Rect2(38, 365, 644, 540), Color("#101e2b", 0.96))
+	draw_rect(Rect2(50, 377, 620, 516), Color("#263f52"))
+	draw_string(ThemeDB.fallback_font, Vector2(360, 455), "ВЫБОР МИРА", HORIZONTAL_ALIGNMENT_CENTER, 590, 38, Color("#ffbd4a"))
+	var names := ["ЖЕЛЕЗНОДОРОЖНЫЙ ТЕРМИНАЛ", "ГОРОДСКИЕ УЛИЦЫ", "ЗЕЛЁНЫЙ ПАРК"]
+	var unlocks := [0, 1500, 3000]
+	for i in range(3):
+		var y := 515.0 + i * 95.0
+		var open := best >= unlocks[i]
+		var label := names[i] + ("  •  ВЫБРАН" if selected_world == i else ("  •  ОТКРЫТ" if open else "  •  РЕКОРД %d м" % unlocks[i]))
+		draw_rect(Rect2(100, y, 520, 80), Color("#e87932") if selected_world == i else Color("#38566b"), true, 10.0)
+		draw_string(ThemeDB.fallback_font, Vector2(360, y + 47), label, HORIZONTAL_ALIGNMENT_CENTER, 490, 17, Color.WHITE if open else Color("#aab7c0"))
+	draw_rect(Rect2(110, 805, 500, 58), Color("#38566b"), true, 12.0)
+	draw_string(ThemeDB.fallback_font, Vector2(360, 842), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
+
+func _select_world(index: int) -> void:
+	var thresholds := [0, 1500, 3000]
+	if best < thresholds[index]:
+		return
+	selected_world = index
+	_save_progress()
+
+func _draw_quests_menu() -> void:
+	draw_rect(Rect2(38, 365, 644, 540), Color("#101e2b", 0.96))
+	draw_rect(Rect2(50, 377, 620, 516), Color("#263f52"))
+	draw_string(ThemeDB.fallback_font, Vector2(360, 455), "ЗАДАНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 590, 38, Color("#ffbd4a"))
+	var labels := ["ПРОБЕЖАТЬ 5000 м", "СОБРАТЬ 100 МОНЕТ", "ПРЕОДОЛЕТЬ 50 ПРЕПЯТСТВИЙ"]
+	var progress := [mini(lifetime_distance, 5000), mini(lifetime_coins, 100), mini(lifetime_distance, 50)]
+	var targets := [5000, 100, 50]
+	for i in range(3):
+		var y := 520.0 + i * 90.0
+		var done := progress[i] >= targets[i]
+		draw_rect(Rect2(110, y, 500, 65), Color("#38566b"), true, 10.0)
+		draw_string(ThemeDB.fallback_font, Vector2(130, y + 25), labels[i], HORIZONTAL_ALIGNMENT_LEFT, 460, 17, Color.WHITE)
+		draw_string(ThemeDB.fallback_font, Vector2(130, y + 49), "%d/%d   •   %s" % [progress[i], targets[i], ("НАГРАДА ПОЛУЧЕНА" if quest_rewards[i] else ("ЗАБРАТЬ 100 МОНЕТ" if done else "В ПРОЦЕССЕ"))], HORIZONTAL_ALIGNMENT_LEFT, 460, 15, Color("#ffd15c"))
+	draw_rect(Rect2(110, 805, 500, 58), Color("#38566b"), true, 12.0)
+	draw_string(ThemeDB.fallback_font, Vector2(360, 842), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
+
+func _claim_quest(index: int) -> void:
+	var progress := [lifetime_distance, lifetime_coins, lifetime_distance]
+	var targets := [5000, 100, 50]
+	if progress[index] < targets[index] or quest_rewards[index]:
+		return
+	quest_rewards[index] = true
+	wallet_coins += 100
+	_save_progress()
+
+func _check_quest_rewards() -> void:
+	for i in range(3):
+		var progress := [lifetime_distance, lifetime_coins, lifetime_distance]
+		var targets := [5000, 100, 50]
+		if progress[i] >= targets[i] and not quest_rewards[i]:
+			pass
 
 func _draw_upgrades_menu() -> void:
 	draw_rect(Rect2(38, 365, 644, 540), Color("#101e2b", 0.96))
