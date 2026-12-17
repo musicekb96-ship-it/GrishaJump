@@ -30,7 +30,7 @@ func _run_sideview_tests() -> void:
 		if cards.size() != 4:
 			failures.append("HUD did not create four metric cards on viewport %s" % test_view)
 		else:
-			var pause_left := test_view.x - 74.0
+			var pause_left: float = test_view.x - 74.0
 			for card in cards:
 				if card.position.x < 0.0 or card.end.x > pause_left - 0.1:
 					failures.append("HUD card is outside the safe width on viewport %s" % test_view)
