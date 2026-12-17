@@ -17,17 +17,24 @@ func _run_sideview_tests() -> void:
 	game.set_physics_process(false)
 
 	var failures: Array[String] = []
+	if int(ProjectSettings.get_setting("display/window/size/viewport_width", 0)) != 1280 or int(ProjectSettings.get_setting("display/window/size/viewport_height", 0)) != 720:
+		failures.append("project viewport is not landscape 1280x720")
+	if int(ProjectSettings.get_setting("display/window/handheld/orientation", -1)) != 0:
+		failures.append("Android handheld orientation is not landscape")
 
 	if bool(game.get("started")):
 		failures.append("game must open in the main menu")
 
+	var game_view := game.get_viewport_rect().size
+	var game_scale := Vector2(game_view.x / 720.0, game_view.y / 1100.0)
+	var play_screen_position := Vector2(360.0, 745.0) * game_scale
 	var play_touch_down := InputEventScreenTouch.new()
 	play_touch_down.pressed = true
-	play_touch_down.position = Vector2(360.0, 745.0)
+	play_touch_down.position = play_screen_position
 	game.call("_input", play_touch_down)
 	var play_touch_up := InputEventScreenTouch.new()
 	play_touch_up.pressed = false
-	play_touch_up.position = Vector2(360.0, 745.0)
+	play_touch_up.position = play_screen_position
 	game.call("_input", play_touch_up)
 	if not bool(game.get("started")) or float(game.get("slide")) > 0.0 or int(game.get("jumps")) != 2:
 		failures.append("releasing the Play button was incorrectly interpreted as a gameplay swipe")
