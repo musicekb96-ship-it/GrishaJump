@@ -947,19 +947,25 @@ func _draw_obstacle(ob: Dictionary) -> void:
 		draw_line(Vector2(x - 8, GROUND - 65), Vector2(x + 18, GROUND - 45), Color("#dce8ee"), 6)
 	_restore_world_transform()
 
+func _run_animation_blend() -> float:
+	if not started or dead:
+		return 0.0
+	return 1.0 - clampf((GROUND - py) / 210.0, 0.0, 1.0)
+
 func _draw_grisha() -> void:
 	var phase := run_time * (13.0 + minf(distance * 0.015, 5.0))
 	var airborne := clampf((GROUND - py) / 210.0, 0.0, 1.0)
-	var running := 1.0 - airborne
+	var running := _run_animation_blend()
 	var sliding := 1.0 if slide > 0.0 else 0.0
 	var squash := sin((1.0 - landing_time / 0.18) * PI) * 0.16 if landing_time > 0.0 else 0.0
 	var idle_breath := sin(world_time * 2.1) * 2.2 if not started and not dead else 0.0
 	var bob := sin(phase * 2.0) * 3.0 * running + idle_breath
 	var leg_swing := sin(phase) * 25.0 * running
 	var knee_lift := maxf(0.0, sin(phase + PI * 0.5)) * 18.0 * running
-	var arm_lift := airborne * 34.0
-	var lean := -airborne * 7.0 - sliding * 18.0
-	var head_y := py - lerpf(139.0, 72.0, sliding) + bob + squash * 12.0
+	var death_pose := 1.0 if dead else 0.0
+	var arm_lift := airborne * 34.0 + death_pose * 42.0
+	var lean := -airborne * 7.0 - sliding * 18.0 + death_pose * 10.0
+	var head_y := py - lerpf(139.0, 72.0, sliding) + bob + squash * 12.0 + death_pose * 7.0
 	var outfit: Color = [Color("#293b4b"), Color("#164b62"), Color("#27563b"), Color("#8a5a16")][selected_skin]
 	var cap: Color = [Color("#263542"), Color("#123d59"), Color("#1e4a32"), Color("#5c3c12")][selected_skin]
 	var accent: Color = [Color("#e97832"), Color("#49d9f5"), Color("#69d18c"), Color("#ffd15c")][selected_skin]
@@ -992,7 +998,7 @@ func _draw_grisha() -> void:
 	_draw_circle(right_hand, 7.0, Color("#edbd96"))
 	# Knees and trainers have a distinct airborne tuck.
 	var left_knee := Vector2(PLAYER_X - 19.0 + leg_swing, py - 48.0 - knee_lift - airborne * 10.0)
-	var right_knee := Vector2(PLAYER_X + 19.0 - leg_swing, py - 48.0 - maxf(0.0, sin(phase + PI * 1.5)) * 18.0 - airborne * 22.0)
+	var right_knee := Vector2(PLAYER_X + 19.0 - leg_swing, py - 48.0 - maxf(0.0, sin(phase + PI * 1.5)) * 18.0 * running - airborne * 22.0)
 	var left_foot := Vector2(left_knee.x + 12.0 + leg_swing * 0.22, py - 8.0 - airborne * 28.0)
 	var right_foot := Vector2(right_knee.x - 8.0 - leg_swing * 0.22, py - 8.0 - airborne * 13.0)
 	draw_line(Vector2(PLAYER_X - 15, py - 55 + bob), left_knee, Color("#263443"), 15.0)
