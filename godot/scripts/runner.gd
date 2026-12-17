@@ -247,7 +247,7 @@ func _add_static_freight_wagon(center_x: float, center_z: float, side: float, wa
 	# Underframe and two bogies with visible wheelsets.
 	for bogie_z in [-4.25, 4.25]:
 		_part(wagon, Vector3(0.0, 0.48, bogie_z), Vector3(2.65, 0.34, 2.0), Color(0.15, 0.18, 0.21), false)
-		for wheel_x in [-1.18, 1.18]:
+		for wheel_x in [-0.72, 0.72]:
 			for wheel_z in [bogie_z - 0.62, bogie_z + 0.62]:
 				var wheel := MeshInstance3D.new()
 				var wheel_mesh := CylinderMesh.new()
