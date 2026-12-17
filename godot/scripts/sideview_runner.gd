@@ -610,7 +610,9 @@ func _check_hits() -> void:
 			return
 	for i in range(coins.size() - 1, -1, -1):
 		if p.grow(20.0).has_point(coins[i]):
+			var picked_position := coins[i]
 			coins.remove_at(i)
+			_emit_coin_pickup(picked_position)
 			var gained := (2 if double_coin_time > 0.0 else 1) + upgrade_coin_level
 			coins_total += gained
 			coin_pop_time = 0.24
@@ -730,6 +732,13 @@ func _emit_burst(pos: Vector2, color: Color) -> void:
 	for i in range(12):
 		var angle := TAU * float(i) / 12.0
 		particles.append({"pos": pos, "vel": Vector2(cos(angle), sin(angle)) * rng.randf_range(90.0, 240.0), "life": rng.randf_range(0.25, 0.55), "color": color})
+
+func _emit_coin_pickup(pos: Vector2) -> void:
+	for i in range(8):
+		var angle := TAU * float(i) / 8.0
+		var speed := rng.randf_range(110.0, 220.0)
+		var sparkle := Color("#fff0a8") if i % 2 == 0 else Color("#ffd15c")
+		particles.append({"pos": pos, "vel": Vector2(cos(angle), sin(angle)) * speed, "life": rng.randf_range(0.22, 0.4), "color": sparkle})
 
 func _draw_background() -> void:
 	var skies := [Color("#72b5df"), Color("#e99b72"), Color("#91c7a2"), Color("#c7a17b"), Color("#77b9c9"), Color("#9bb6d1")]
@@ -877,8 +886,16 @@ func _draw_ground() -> void:
 
 func _draw_coin(p: Vector2) -> void:
 	var pulse := 1.0 + sin(world_time * 7.0 + p.x) * 0.08
-	_draw_circle(p, 20.0 * pulse, Color("#ffb928"))
-	_draw_circle(p, 14.0 * pulse, Color("#ffe77a"))
+	var spin := maxf(0.18, absf(cos(world_time * 7.5 + p.x * 0.018)))
+	var center := _active_draw_offset + p * _active_draw_scale
+	var coin_scale := _active_draw_scale * Vector2(spin, 1.0)
+	draw_set_transform(center, 0.0, coin_scale)
+	draw_circle(Vector2.ZERO, 24.0 * pulse, Color("#ffcf55", 0.16))
+	draw_circle(Vector2.ZERO, 20.0 * pulse, Color("#b96d16"))
+	draw_circle(Vector2.ZERO, 17.0 * pulse, Color("#ffb928"))
+	draw_circle(Vector2.ZERO, 13.0 * pulse, Color("#ffe77a"))
+	draw_arc(Vector2.ZERO, 17.0 * pulse, 0.0, TAU, 32, Color("#fff3b1"), 2.0)
+	draw_set_transform(_active_draw_offset, 0.0, _active_draw_scale)
 	_draw_text(ThemeDB.fallback_font, p + Vector2(-7, 7), "★", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#bd741b"))
 
 func _draw_obstacle(ob: Dictionary) -> void:
