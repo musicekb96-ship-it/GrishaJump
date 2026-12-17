@@ -7,6 +7,12 @@ on:
       - 'godot/**'
       - 'tools/blender/**'
       - '.github/workflows/godot-android-apk.yml'
+  pull_request:
+    branches: [ 'godot-3d-prototype' ]
+    paths:
+      - 'godot/**'
+      - 'tools/blender/**'
+      - '.github/workflows/godot-android-apk.yml'
   workflow_dispatch:
 
 permissions:
