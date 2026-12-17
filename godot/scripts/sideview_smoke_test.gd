@@ -24,7 +24,8 @@ func _run_sideview_tests() -> void:
 	for test_view in [Vector2(1280.0, 720.0), Vector2(1440.0, 720.0), Vector2(1560.0, 720.0), Vector2(1600.0, 720.0)]:
 		var test_scale: Vector2 = game.call("_responsive_scale", test_view)
 		var logical_touch := Vector2(360.0, 745.0)
-		if (game.call("_screen_to_game_for_view", logical_touch * test_scale, test_view).distance_to(logical_touch) > 0.01:
+		var mapped_touch: Vector2 = game.call("_screen_to_game_for_view", logical_touch * test_scale, test_view)
+		if mapped_touch.distance_to(logical_touch) > 0.01:
 			failures.append("touch mapping did not round-trip on viewport %s" % test_view)
 		var cards: Array = game.call("_hud_card_rects", test_view)
 		if cards.size() != 4:
@@ -39,7 +40,7 @@ func _run_sideview_tests() -> void:
 		failures.append("game must open in the main menu")
 
 	var game_view: Vector2 = game.get_viewport_rect().size
-	var game_scale := Vector2(game_view.x / 720.0, game_view.y / 1100.0)
+	var game_scale: Vector2 = game.call("_responsive_scale", game_view)
 	var play_screen_position := Vector2(360.0, 745.0) * game_scale
 	var play_touch_down := InputEventScreenTouch.new()
 	play_touch_down.pressed = true
