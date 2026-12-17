@@ -678,14 +678,20 @@ func _spawn_pattern(z: float) -> void:
 		coin.position = Vector3(LANES[(obstacle_lane + i + 1) % 3], 1.2, z - 2.4 - i * 2.0)
 		add_child(coin)
 		world_items.append(coin)
+	# The obstacle always occupies one lane only. Bonus objects are placed in
+	# one of the two open lanes so a reward never lures the player into a hazard.
+	var safe_lanes: Array[int] = []
+	for candidate_lane in range(3):
+		if candidate_lane != obstacle_lane:
+			safe_lanes.append(candidate_lane)
 	if rng.randf() < 0.16:
 		var pickup := _make_pickup("jet" if rng.randf() < 0.5 else "magnet")
-		pickup.position = Vector3(LANES[rng.randi_range(0, 2)], 1.3, z - 7.0)
+		pickup.position = Vector3(LANES[safe_lanes[rng.randi_range(0, safe_lanes.size() - 1)]], 1.3, z - 7.0)
 		add_child(pickup)
 		world_items.append(pickup)
 	elif rng.randf() < 0.12:
 		var ladder := _make_ladder_rig()
-		ladder.position = Vector3(LANES[rng.randi_range(0, 2)], 0, z - 8.0)
+		ladder.position = Vector3(LANES[safe_lanes[rng.randi_range(0, safe_lanes.size() - 1)]], 0, z - 8.0)
 		add_child(ladder)
 		world_items.append(ladder)
 
@@ -710,6 +716,13 @@ func _make_obstacle(kind: int) -> Node3D:
 		_part(root, Vector3(0, 1.65, 0), Vector3(2.1, 0.28, 0.42), Color(0.35, 0.38, 0.40))
 		for x in [-0.92, 0.92]:
 			_part(root, Vector3(x, 0.95, 0), Vector3(0.14, 1.9, 0.14), Color(0.65, 0.68, 0.7))
+	# Reflective hazard stripes and a warning lamp make the required action
+	# readable from a distance before the player reaches the obstacle.
+	for x in [-0.72, 0.0, 0.72]:
+		var warning := _part(root, Vector3(x, 1.98 if kind == 2 else 1.16, 0.24), Vector3(0.32, 0.10, 0.055), Color(1.0, 0.78, 0.12), false)
+		warning.material_override = _mat(Color(1.0, 0.78, 0.12), 0.12, 0.3)
+	var beacon := _part(root, Vector3(0.0, 2.12 if kind == 2 else 1.28, -0.02), Vector3(0.18, 0.18, 0.18), Color(1.0, 0.20, 0.045), true)
+	beacon.material_override = _mat(Color(1.0, 0.20, 0.045), 0.1, 0.2)
 	return root
 
 func _make_ladder_rig() -> Node3D:
