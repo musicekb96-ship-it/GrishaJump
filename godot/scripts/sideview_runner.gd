@@ -197,8 +197,10 @@ func _input(event: InputEvent) -> void:
 		elif event.keycode == KEY_M:
 			music_enabled = not music_enabled
 			music_player.stream_paused = not music_enabled
+			_save_progress()
 		elif event.keycode == KEY_N:
 			sfx_enabled = not sfx_enabled
+				_save_progress()
 		elif event.keycode == KEY_ENTER and (not started or dead):
 			_start()
 	if event is InputEventScreenTouch and event.pressed:
@@ -264,6 +266,7 @@ func _input(event: InputEvent) -> void:
 				music_player.stream_paused = not music_enabled
 			elif not started and Rect2(370.0, 630.0, 240.0, 48.0).has_point(touch_pos):
 				sfx_enabled = not sfx_enabled
+				_save_progress()
 			else:
 				_start()
 		else:
@@ -338,6 +341,7 @@ func _input(event: InputEvent) -> void:
 				music_player.stream_paused = not music_enabled
 			elif not started and Rect2(370.0, 625.0, 240.0, 58.0).has_point(mouse_pos):
 				sfx_enabled = not sfx_enabled
+				_save_progress()
 			else:
 				_start()
 		else:
@@ -519,6 +523,8 @@ func _save_progress() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("progress", "best", best)
 	cfg.set_value("progress", "wallet_coins", wallet_coins)
+	cfg.set_value("audio", "music_enabled", music_enabled)
+	cfg.set_value("audio", "sfx_enabled", sfx_enabled)
 	cfg.set_value("upgrades", "coin", upgrade_coin_level)
 	cfg.set_value("upgrades", "shield", upgrade_shield_level)
 	cfg.set_value("upgrades", "magnet", upgrade_magnet_level)
@@ -538,6 +544,10 @@ func _load_best() -> void:
 	if cfg.load("user://grisha_jump.cfg") == OK:
 		best = int(cfg.get_value("progress", "best", 0))
 		wallet_coins = int(cfg.get_value("progress", "wallet_coins", 0))
+		music_enabled = bool(cfg.get_value("audio", "music_enabled", true))
+		sfx_enabled = bool(cfg.get_value("audio", "sfx_enabled", true))
+		if is_instance_valid(music_player):
+			music_player.stream_paused = not music_enabled
 		upgrade_coin_level = int(cfg.get_value("upgrades", "coin", 0))
 		upgrade_shield_level = int(cfg.get_value("upgrades", "shield", 0))
 		upgrade_magnet_level = int(cfg.get_value("upgrades", "magnet", 0))
