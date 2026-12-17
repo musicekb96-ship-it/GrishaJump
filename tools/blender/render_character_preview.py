@@ -34,7 +34,7 @@ area((-4,-5,7),1100,6,(1.0,.73,.48)); area((4,-1,5),900,5,(.35,.58,1.0)); area((
 # Camera framing
 bpy.ops.object.camera_add(location=(0,8.8,3.2)); cam=bpy.context.object; cam.rotation_euler=(Vector((0,0,1.15))-cam.location).to_track_quat('-Z','Y').to_euler(); cam.data.lens=52; bpy.context.scene.camera=cam
 scene=bpy.context.scene; scene.render.engine='CYCLES'; scene.cycles.samples=24; scene.cycles.device='CPU'
-scene.render.resolution_x=1200; scene.render.resolution_y=1200; scene.render.resolution_percentage=100
+scene.render.resolution_x=1400; scene.render.resolution_y=1400; scene.render.resolution_percentage=100
 scene.world.color=(.12,.16,.22)
 scene.view_settings.view_transform='AgX'
 scene.render.image_settings.file_format='PNG'; scene.render.filepath=OUT
