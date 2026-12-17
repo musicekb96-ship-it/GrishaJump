@@ -3,12 +3,19 @@ config_version=5
 [application]
 config/icon="res://icon.svg"
 config/name="GRISHA JUMP"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/sideview_main.tscn"
 
 [display]
 window/size/viewport_width=720
 window/size/viewport_height=1280
 window/handheld/orientation=1
+window/stretch/mode="canvas_items"
+
+[input]
+ui_accept={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":32)]
+}
 
 [rendering]
 textures/vram_compression/import_etc2_astc=true
