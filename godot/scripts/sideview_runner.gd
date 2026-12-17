@@ -331,8 +331,6 @@ func _input(event: InputEvent) -> void:
 				_select_skin(2)
 			elif not dead and menu_page == "skins" and Rect2(100.0, 785.0, 520.0, 75.0).has_point(touch_pos):
 				_select_skin(3)
-			elif not dead and menu_page == "worlds" and Rect2(110.0, 805.0, 500.0, 58.0).has_point(touch_pos):
-				menu_page = "home"
 			elif not dead and menu_page in ["quests", "skins"] and Rect2(110.0, 875.0, 500.0, 55.0).has_point(touch_pos):
 				menu_page = "home"
 			elif not dead and menu_page == "quests" and Rect2(110.0, 520.0, 500.0, 65.0).has_point(touch_pos):
@@ -412,8 +410,6 @@ func _input(event: InputEvent) -> void:
 				_select_skin(2)
 			elif not dead and menu_page == "skins" and Rect2(100.0, 785.0, 520.0, 75.0).has_point(mouse_pos):
 				_select_skin(3)
-			elif not dead and menu_page == "worlds" and Rect2(110.0, 805.0, 500.0, 58.0).has_point(mouse_pos):
-				menu_page = "home"
 			elif not dead and menu_page in ["quests", "skins"] and Rect2(110.0, 875.0, 500.0, 55.0).has_point(mouse_pos):
 				menu_page = "home"
 			elif not dead and menu_page == "quests" and Rect2(110.0, 520.0, 500.0, 65.0).has_point(mouse_pos):
