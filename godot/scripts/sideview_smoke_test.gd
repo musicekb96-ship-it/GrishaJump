@@ -98,11 +98,17 @@ func _run_sideview_tests() -> void:
 	game.call("_check_hits")
 	if int(game.get("wallet_coins")) != wallet_before_coin + 1:
 		failures.append("coin pickup did not increase the persistent wallet")
+	if float(game.get("coin_pop_time")) <= 0.0:
+		failures.append("coin pickup did not trigger the HUD counter animation")
 
 	game.set("best", 8000)
 	game.call("_select_world", 5)
 	if int(game.get("selected_world")) != 5:
 		failures.append("highest world did not unlock at the required best distance")
+	game.set("distance", 9000.0)
+	game.call("_end_run")
+	if int(game.get("best")) != 9000 or float(game.get("record_flash_time")) <= 0.0:
+		failures.append("new distance record did not trigger the record celebration")
 
 	game.set("lifetime_distance", 5000.0)
 	game.set("lifetime_coins", 100)
@@ -138,7 +144,7 @@ func _run_sideview_tests() -> void:
 	if saved.load("user://grisha_jump.cfg") != OK:
 		failures.append("progress save file could not be reopened")
 	else:
-		if int(saved.get_value("progress", "best", -1)) != 8000:
+		if int(saved.get_value("progress", "best", -1)) != 9000:
 			failures.append("best distance was not saved")
 		if int(saved.get_value("progress", "wallet_coins", -1)) != 0:
 			failures.append("wallet balance was not saved")
