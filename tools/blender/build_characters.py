@@ -131,26 +131,52 @@ def make_rig(name, chaser=False):
                 vg=obj.vertex_groups.new(name="chest"); vg.add(list(range(len(obj.data.vertices))),1.0,'REPLACE')
                 md=obj.modifiers.new("Deform | "+name,"ARMATURE"); md.object=arm
 
-    # Authored looping run cycle, alternating arm/leg swing.
-    scene=bpy.context.scene; scene.frame_start=1; scene.frame_end=24
-    for frame in (1,7,13,19,25):
-        phase=(frame-1)/24.0*math.tau
-        for bn,sign in (("upper_arm.L",-1),("lower_arm.L",-1),("upper_arm.R",1),("lower_arm.R",1)):
-            p=arm.pose.bones[bn]; p.rotation_mode='XYZ'; p.rotation_euler.x=sign*0.38*math.sin(phase)
-            p.keyframe_insert(data_path="rotation_euler",frame=frame,group="Run")
-        for bn,sign in (("thigh.L",1),("thigh.R",-1),("shin.L",1),("shin.R",-1)):
-            p=arm.pose.bones[bn]; p.rotation_mode='XYZ'; p.rotation_euler.x=sign*0.48*math.sin(phase+(0.35 if 'shin' in bn else 0))
-            p.keyframe_insert(data_path="rotation_euler",frame=frame,group="Run")
-    if arm.animation_data and arm.animation_data.action:
-        arm.animation_data.action.name=name+"_Run"
-        for fc in arm.animation_data.action.fcurves:
-            for kp in fc.keyframe_points: kp.interpolation='BEZIER'
+    # Export a named animation library, not just a single run loop.
+    scene=bpy.context.scene
+    scene.frame_start=1
+    scene.frame_end=24
+    arm.animation_data_create()
+    clip_specs=[
+      ("Run",0.48,0.38,0.0,0.0),
+      ("LaneChange",0.32,0.25,0.32,0.0),
+      ("JumpTakeoff",0.18,0.20,0.0,-0.48),
+      ("Airborne",0.12,0.16,0.0,-0.18),
+      ("Landing",0.22,0.14,0.0,0.34),
+      ("Slide",0.06,0.08,0.0,0.68),
+      ("Stumble",0.42,0.30,0.24,0.25),
+      ("JetpackFlight",0.10,0.16,0.0,-0.62),
+      ("CoinPickup",0.20,0.24,0.0,-0.28),
+      ("GameOverFall",0.34,0.18,0.0,0.82)]
+    for clip_name,leg_amp,arm_amp,lean_amp,body_tilt in clip_specs:
+        action=bpy.data.actions.new(name=name+"_"+clip_name)
+        arm.animation_data.action=action
+        for frame in (1,7,13,19,25):
+            phase=(frame-1)/24.0*math.tau
+            envelope=math.sin(phase)
+            for bn,sign in (("upper_arm.L",-1),("lower_arm.L",-1),("upper_arm.R",1),("lower_arm.R",1)):
+                pose=arm.pose.bones[bn]; pose.rotation_mode='XYZ'
+                pose.rotation_euler.x=sign*arm_amp*envelope
+                pose.rotation_euler.z=sign*lean_amp
+                pose.keyframe_insert(data_path="rotation_euler",frame=frame,group=clip_name)
+            for bn,sign in (("thigh.L",1),("thigh.R",-1),("shin.L",1),("shin.R",-1)):
+                pose=arm.pose.bones[bn]; pose.rotation_mode='XYZ'
+                pose.rotation_euler.x=sign*leg_amp*envelope+(body_tilt if 'thigh' in bn else body_tilt*0.45)
+                pose.keyframe_insert(data_path="rotation_euler",frame=frame,group=clip_name)
+            spine=arm.pose.bones["spine"]
+            spine.rotation_mode='XYZ'
+            spine.rotation_euler.x=body_tilt*0.35
+            spine.keyframe_insert(data_path="rotation_euler",frame=frame,group=clip_name)
+        for fc in action.fcurves:
+            for kp in fc.keyframe_points:
+                kp.interpolation='BEZIER'
+        action.use_fake_user=True
+    arm.animation_data.action=bpy.data.actions.get(name+"_Run")
     bpy.ops.object.select_all(action='DESELECT'); arm.select_set(True)
     for o in bpy.context.scene.objects:
         if o != arm: o.select_set(True)
     bpy.context.view_layer.objects.active=arm
     path=os.path.join(OUT, name.lower()+".glb")
-    bpy.ops.export_scene.gltf(filepath=path,export_format='GLB',use_selection=True,export_animations=True,export_skins=True,export_apply=True)
+    bpy.ops.export_scene.gltf(filepath=path,export_format='GLB',use_selection=True,export_animations=True,export_skins=True,export_apply=True,export_animation_mode='ACTIONS')
     print("EXPORTED",path)
 
 make_rig("Grisha",False)
