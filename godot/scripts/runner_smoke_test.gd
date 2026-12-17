@@ -129,6 +129,33 @@ func _run_scene_smoke_test() -> void:
 		game.queue_free()
 		quit(1)
 		return
+
+	# Coin pickup must keep its authored reaction long enough to be visible.
+	game.call("_play_coin_pickup_feedback", (game.get("player") as Node3D).global_position)
+	if player_animator.current_animation != "Grisha_CoinPickup" or float(game.get("animation_lock_time")) <= 0.0:
+		push_error("RUNNER_SMOKE_TEST: coin pickup animation was not protected from immediate Run/Airborne override")
+		game.queue_free()
+		quit(1)
+		return
+	game.set("animation_lock_time", 0.0)
+	game.call("_play_character_clip", player_animator, "Run")
+	# Hoverboard crash protection must consume one hit and play the Stumble clip.
+	game.set("board_time", 12.0)
+	var board_visual_test: Node3D = game.get("board_visual")
+	board_visual_test.visible = true
+	game.call("_trigger_hoverboard_hit", (game.get("player") as Node3D).global_position)
+	if float(game.get("board_time")) != 0.0 or board_visual_test.visible:
+		push_error("RUNNER_SMOKE_TEST: hoverboard did not consume its protection on impact")
+		game.queue_free()
+		quit(1)
+		return
+	if player_animator.current_animation != "Grisha_Stumble" or float(game.get("animation_lock_time")) <= 0.0:
+		push_error("RUNNER_SMOKE_TEST: hoverboard impact did not play the Stumble reaction")
+		game.queue_free()
+		quit(1)
+		return
+	game.set("animation_lock_time", 0.0)
+	game.call("_play_character_clip", player_animator, "Run")
 	# Advance each imported locomotion clip beyond one full duration. It must
 	# remain selected and wrap its playback position instead of stopping.
 	for entry in [
