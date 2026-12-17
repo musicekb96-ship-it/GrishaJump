@@ -58,6 +58,8 @@ var _draw_scale := Vector2.ONE
 var _draw_offset := Vector2.ZERO
 var _active_draw_scale := Vector2.ONE
 var _active_draw_offset := Vector2.ZERO
+var coin_pop_time := 0.0
+var record_flash_time := 0.0
 
 
 func _set_world_transform() -> void:
@@ -212,6 +214,8 @@ func _play_sfx(key: String) -> void:
 func _process(delta: float) -> void:
 	world_time += delta
 	landing_time = maxf(0.0, landing_time - delta)
+	coin_pop_time = maxf(0.0, coin_pop_time - delta)
+	record_flash_time = maxf(0.0, record_flash_time - delta)
 	if started and not paused and not dead:
 		run_time += delta
 		distance += SPEED * delta / 100.0
@@ -606,6 +610,7 @@ func _check_hits() -> void:
 			coins.remove_at(i)
 			var gained := (2 if double_coin_time > 0.0 else 1) + upgrade_coin_level
 			coins_total += gained
+			coin_pop_time = 0.24
 			lifetime_coins += gained
 			wallet_coins += gained
 			_check_quest_rewards()
@@ -618,6 +623,7 @@ func _end_run() -> void:
 	var score := int(distance)
 	if score > best:
 		best = score
+		record_flash_time = 2.2
 	_save_progress()
 
 func _save_progress() -> void:
@@ -1023,9 +1029,13 @@ func _draw_hud() -> void:
 	var values := ["%d м" % int(distance), str(coins_total), str(wallet_coins), "%d м" % best]
 	for i in range(rects.size()):
 		var rect := rects[i]
-		_draw_rounded_rect(rect, Color("#142b3c", 0.9), 10.0)
+		var card_color := Color("#6a5122", 0.94) if i == 1 and coin_pop_time > 0.0 else Color("#142b3c", 0.9)
+		_draw_rounded_rect(rect, card_color, 10.0)
 		draw_string(ThemeDB.fallback_font, Vector2(rect.position.x + 12.0, 34.0), labels[i], HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 20.0, 13, Color("#b9d1df"))
-		draw_string(ThemeDB.fallback_font, Vector2(rect.position.x + 12.0, 62.0), values[i], HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 20.0, 23, Color("#ffd15c") if i == 1 else Color.WHITE)
+		var value_size := 23
+		if i == 1 and coin_pop_time > 0.0:
+			value_size += int(sin((1.0 - coin_pop_time / 0.24) * PI) * 6.0)
+		draw_string(ThemeDB.fallback_font, Vector2(rect.position.x + 12.0, 62.0), values[i], HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 20.0, value_size, Color("#ffd15c") if i == 1 else Color.WHITE)
 	if started and not dead:
 		var pause_rect := Rect2(view.x - 58.0 - 16.0, 15.0, 58.0, 56.0)
 		_draw_rounded_rect(pause_rect, Color("#e87932"), 10.0)
@@ -1185,7 +1195,9 @@ func _draw_pause_panel() -> void:
 func _draw_result_panel() -> void:
 	draw_rect(Rect2(38, 365, 644, 510), Color("#101e2b", 0.96))
 	draw_rect(Rect2(50, 377, 620, 486), Color("#263f52"))
-	_draw_text(ThemeDB.fallback_font, Vector2(360, 470), "ЗАБЕГ ОКОНЧЕН", HORIZONTAL_ALIGNMENT_CENTER, 590, 40, Color("#ffbd4a"))
+	var result_title := "НОВЫЙ РЕКОРД!" if record_flash_time > 0.0 else "ЗАБЕГ ОКОНЧЕН"
+	var result_color := Color("#ffe36b") if record_flash_time > 0.0 else Color("#ffbd4a")
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 470), result_title, HORIZONTAL_ALIGNMENT_CENTER, 590, 40, result_color)
 	_draw_text(ThemeDB.fallback_font, Vector2(360, 535), "ДИСТАНЦИЯ   %d м" % int(distance), HORIZONTAL_ALIGNMENT_CENTER, 570, 27, Color.WHITE)
 	_draw_text(ThemeDB.fallback_font, Vector2(360, 580), "СОБРАНО МОНЕТ   %d" % coins_total, HORIZONTAL_ALIGNMENT_CENTER, 570, 24, Color("#ffd15c"))
 	_draw_text(ThemeDB.fallback_font, Vector2(360, 620), "ЛУЧШИЙ РЕЗУЛЬТАТ   %d м" % best, HORIZONTAL_ALIGNMENT_CENTER, 570, 22, Color("#8df3ff"))
