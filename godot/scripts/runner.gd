@@ -668,7 +668,7 @@ func _spawn_initial_items() -> void:
 
 func _spawn_pattern(z: float) -> void:
 	var obstacle_lane := rng.randi_range(0, 2)
-	var kind := rng.randi_range(0, 2)
+	var kind := rng.randi_range(0, 5)
 	var obstacle := _make_obstacle(kind)
 	obstacle.position = Vector3(LANES[obstacle_lane], 0, z)
 	add_child(obstacle)
@@ -710,12 +710,43 @@ func _make_obstacle(kind: int) -> Node3D:
 		_part(root, Vector3(0, 0.55, 0), Vector3(2.1, 1.1, 0.35), Color(0.9, 0.23, 0.08))
 		for x in [-0.7, 0.0, 0.7]:
 			_part(root, Vector3(x, 0.55, 0.2), Vector3(0.45, 1.0, 0.08), Color(1.0, 0.85, 0.16))
-	else:
+	elif kind == 2:
 		# Overhead clearance bar: slide underneath; jumping does not help.
 		root.set_meta("required_action", "slide")
 		_part(root, Vector3(0, 1.65, 0), Vector3(2.1, 0.28, 0.42), Color(0.35, 0.38, 0.40))
 		for x in [-0.92, 0.92]:
 			_part(root, Vector3(x, 0.95, 0), Vector3(0.14, 1.9, 0.14), Color(0.65, 0.68, 0.7))
+	elif kind == 3:
+		# Bundled industrial pipes on a low steel cradle; jump over the bundle.
+		root.set_meta("required_action", "jump")
+		_part(root, Vector3(0, 0.48, 0), Vector3(2.0, 0.18, 0.82), Color(0.22, 0.27, 0.30))
+		for row in range(2):
+			for col in range(4):
+				var pipe := MeshInstance3D.new()
+				var pipe_mesh := CylinderMesh.new()
+				pipe_mesh.top_radius = 0.19
+				pipe_mesh.bottom_radius = 0.19
+				pipe_mesh.height = 1.85
+				pipe.mesh = pipe_mesh
+				pipe.rotation_degrees.z = 90
+				pipe.position = Vector3(float(col) * 0.34 - 0.51, 0.68 + float(row) * 0.34, 0.0)
+				pipe.material_override = _mat(Color(0.40 + float(col) * 0.035, 0.46, 0.50), 0.78, 0.28)
+				root.add_child(pipe)
+	elif kind == 4:
+		# Low concrete cable-protection block with a reflective top edge.
+		root.set_meta("required_action", "jump")
+		_part(root, Vector3(0, 0.58, 0), Vector3(2.05, 1.16, 0.92), Color(0.42, 0.45, 0.46))
+		_part(root, Vector3(0, 1.18, 0), Vector3(2.08, 0.08, 0.96), Color(0.88, 0.68, 0.16))
+		for x in [-0.72, -0.24, 0.24, 0.72]:
+			_part(root, Vector3(x, 0.62, 0.48), Vector3(0.20, 0.46, 0.035), Color(0.95, 0.82, 0.28))
+	else:
+		# Hanging chain curtain: low clearance, requiring a slide.
+		root.set_meta("required_action", "slide")
+		_part(root, Vector3(0, 2.0, 0), Vector3(2.0, 0.18, 0.24), Color(0.24, 0.29, 0.33))
+		for x in [-0.82, -0.41, 0.0, 0.41, 0.82]:
+			for y in range(5):
+				var link := _part(root, Vector3(x, 1.78 - float(y) * 0.27, 0.0), Vector3(0.055, 0.25, 0.055), Color(0.62, 0.66, 0.68), true)
+				link.rotation_degrees.z = 18.0 if y % 2 == 0 else -18.0
 	# Reflective hazard stripes and a warning lamp make the required action
 	# readable from a distance before the player reaches the obstacle.
 	for x in [-0.72, 0.0, 0.72]:
