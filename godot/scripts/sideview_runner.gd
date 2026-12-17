@@ -80,14 +80,14 @@ func _draw_text(font: Font, pos: Vector2, value: String, alignment: HorizontalAl
 	draw_string(font, screen_pos, value, alignment, screen_width, font_size, color)
 	draw_set_transform(_active_draw_offset, 0.0, _active_draw_scale)
 
-func _draw_circle(pos: Vector2, radius: float, color: Color) -> void:
+func __draw_circle(pos: Vector2, radius: float, color: Color) -> void:
 	var screen_pos := _active_draw_offset + pos * _active_draw_scale
 	var screen_radius := radius * minf(_active_draw_scale.x, _active_draw_scale.y)
 	draw_set_transform(Vector2.ZERO)
 	draw_circle(screen_pos, screen_radius, color)
 	draw_set_transform(_active_draw_offset, 0.0, _active_draw_scale)
 
-func _draw_arc(center: Vector2, radius: float, start_angle: float, end_angle: float, point_count: int, color: Color, width: float = -1.0) -> void:
+func __draw_arc(center: Vector2, radius: float, start_angle: float, end_angle: float, point_count: int, color: Color, width: float = -1.0) -> void:
 	var screen_center := _active_draw_offset + center * _active_draw_scale
 	var screen_radius := radius * minf(_active_draw_scale.x, _active_draw_scale.y)
 	var screen_width := width * minf(_active_draw_scale.x, _active_draw_scale.y)
@@ -659,7 +659,7 @@ func _draw() -> void:
 	for b in bonuses:
 		_draw_bonus(b)
 	for particle in particles:
-		_draw_circle(particle.pos, maxf(1.5, 6.0 * particle.life), particle.color)
+		__draw_circle(particle.pos, maxf(1.5, 6.0 * particle.life), particle.color)
 	for ob in obstacles:
 		_draw_obstacle(ob)
 	_set_local_uniform_transform(PLAYER_X)
@@ -679,7 +679,7 @@ func _draw() -> void:
 	elif dead:
 		_draw_result_panel()
 	if shield_charges > 0:
-		_draw_arc(Vector2(PLAYER_X, py - 80.0), 72.0, 0.0, TAU, 48, Color("#8dffbd"), 5.0)
+		__draw_arc(Vector2(PLAYER_X, py - 80.0), 72.0, 0.0, TAU, 48, Color("#8dffbd"), 5.0)
 	if jetpack_time > 0.0:
 		draw_colored_polygon(PackedVector2Array([Vector2(PLAYER_X-18, py-30), Vector2(PLAYER_X+18, py-30), Vector2(PLAYER_X, py+35)]), Color("#ff9b45", 0.85))
 	if hoverboard_time > 0.0:
@@ -690,10 +690,10 @@ func _draw() -> void:
 func _draw_bonus(b: Dictionary) -> void:
 	var pos := Vector2(b.x, b.y + sin(world_time * 4.0 + b.phase) * 12.0)
 	var colors := [Color("#55dfff"), Color("#8dff9b"), Color("#ff9b45"), Color("#b78cff"), Color("#ffd15c"), Color("#ff7b9b")]
-	draw_circle(pos, 27.0, Color("#142b3c", 0.85))
-	draw_circle(pos, 22.0, colors[b.kind])
+	_draw_circle(pos, 27.0, Color("#142b3c", 0.85))
+	_draw_circle(pos, 22.0, colors[b.kind])
 	var glyphs := ["M", "S", "J", "H", "2X", "+1"]
-	draw_string(ThemeDB.fallback_font, pos + Vector2(-9, 9), glyphs[b.kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#142b3c"))
+	_draw_text(ThemeDB.fallback_font, pos + Vector2(-9, 9), glyphs[b.kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#142b3c"))
 
 func _emit_crate_break(pos: Vector2) -> void:
 	var wood := Color("#b97843")
@@ -717,9 +717,9 @@ func _draw_background() -> void:
 	var skyline: Color = skyline_colors[world]
 	var midline: Color = midline_colors[world]
 	draw_rect(Rect2(0, 0, W, H), sky)
-	draw_circle(Vector2(590, 150), 92, Color("#fff0bd", 0.12))
-	draw_circle(Vector2(590, 150), 62, Color("#ffe4a0"))
-	draw_circle(Vector2(590, 150), 48, Color("#fff0c4", 0.45))
+	_draw_circle(Vector2(590, 150), 92, Color("#fff0bd", 0.12))
+	_draw_circle(Vector2(590, 150), 62, Color("#ffe4a0"))
+	_draw_circle(Vector2(590, 150), 48, Color("#fff0c4", 0.45))
 	for i in range(8):
 		var far_x := float(i) * 112.0 - fposmod(world_time * 7.0, 896.0)
 		var far_h := 105.0 + float((i * 37) % 95)
@@ -741,8 +741,8 @@ func _draw_background() -> void:
 			for win in range(5):
 				draw_rect(Rect2(tx + 18 + win * 51, 665, 39, 43), Color("#314c61"))
 				draw_rect(Rect2(tx + 22 + win * 51, 669, 31, 34), Color("#9ec5d3", 0.72))
-			draw_circle(Vector2(tx + 35, 750), 10, Color("#263744"))
-			draw_circle(Vector2(tx + 248, 750), 10, Color("#263744"))
+			_draw_circle(Vector2(tx + 35, 750), 10, Color("#263744"))
+			_draw_circle(Vector2(tx + 248, 750), 10, Color("#263744"))
 		for i in range(5):
 			var px := float(i) * 175.0 - fposmod(world_time * 15.0, 875.0)
 			draw_rect(Rect2(px, 480, 18, 290), Color("#435d6c"))
@@ -767,10 +767,10 @@ func _draw_background() -> void:
 			var x := float(i) * 112.0 - fposmod(world_time * 20.0, 1008.0)
 			var crown_y := 470.0 + float((i * 23) % 70)
 			draw_rect(Rect2(x + 43, crown_y + 65, 17, 205), Color("#684f3a"))
-			draw_circle(Vector2(x + 52, crown_y + 38), 62, Color("#3f805d"))
-			draw_circle(Vector2(x + 22, crown_y + 68), 42, Color("#5b9b69"))
-			draw_circle(Vector2(x + 82, crown_y + 70), 43, Color("#347450"))
-			draw_circle(Vector2(x + 31, crown_y + 25), 7, Color("#a8d88d", 0.7))
+			_draw_circle(Vector2(x + 52, crown_y + 38), 62, Color("#3f805d"))
+			_draw_circle(Vector2(x + 22, crown_y + 68), 42, Color("#5b9b69"))
+			_draw_circle(Vector2(x + 82, crown_y + 70), 43, Color("#347450"))
+			_draw_circle(Vector2(x + 31, crown_y + 25), 7, Color("#a8d88d", 0.7))
 		for i in range(3):
 			var bx := float(i) * 310.0 - fposmod(world_time * 24.0, 930.0)
 			draw_rect(Rect2(bx, 770, 112, 12), Color("#9c633c"))
@@ -823,9 +823,9 @@ func _draw_ground() -> void:
 
 func _draw_coin(p: Vector2) -> void:
 	var pulse := 1.0 + sin(world_time * 7.0 + p.x) * 0.08
-	draw_circle(p, 20.0 * pulse, Color("#ffb928"))
-	draw_circle(p, 14.0 * pulse, Color("#ffe77a"))
-	draw_string(ThemeDB.fallback_font, p + Vector2(-7, 7), "★", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#bd741b"))
+	_draw_circle(p, 20.0 * pulse, Color("#ffb928"))
+	_draw_circle(p, 14.0 * pulse, Color("#ffe77a"))
+	_draw_text(ThemeDB.fallback_font, p + Vector2(-7, 7), "★", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#bd741b"))
 
 func _draw_obstacle(ob: Dictionary) -> void:
 	var x: float = ob.x
@@ -894,8 +894,8 @@ func _draw_grisha() -> void:
 	var right_hand := Vector2(torso_x + 45.0 + arm_swing * 0.45, torso_y + 25.0 - arm_lift + sliding * 5.0)
 	draw_line(Vector2(torso_x - 25, torso_y + 3), left_hand, Color("#edbd96"), 12.0)
 	draw_line(Vector2(torso_x + 25, torso_y + 3), right_hand, Color("#edbd96"), 12.0)
-	draw_circle(left_hand, 7.0, Color("#edbd96"))
-	draw_circle(right_hand, 7.0, Color("#edbd96"))
+	_draw_circle(left_hand, 7.0, Color("#edbd96"))
+	_draw_circle(right_hand, 7.0, Color("#edbd96"))
 	# Knees and trainers have a distinct airborne tuck.
 	var left_knee := Vector2(PLAYER_X - 19.0 + leg_swing, py - 48.0 - knee_lift - airborne * 10.0)
 	var right_knee := Vector2(PLAYER_X + 19.0 - leg_swing, py - 48.0 - maxf(0.0, sin(phase + PI * 1.5)) * 18.0 - airborne * 22.0)
@@ -908,19 +908,19 @@ func _draw_grisha() -> void:
 	draw_line(left_foot, left_foot + Vector2(20, 2), Color("#f17a35"), 12.0)
 	draw_line(right_foot, right_foot + Vector2(20, 2), Color("#f17a35"), 12.0)
 	# Face, cap and headphones.
-	draw_circle(Vector2(PLAYER_X + lean * 0.4, head_y), 34.0, Color("#edbd96"))
+	_draw_circle(Vector2(PLAYER_X + lean * 0.4, head_y), 34.0, Color("#edbd96"))
 	draw_rect(Rect2(PLAYER_X - 34 + lean * 0.4, head_y - 33, 68, 17), cap)
 	draw_rect(Rect2(PLAYER_X - 39 + lean * 0.4, head_y - 20, 78, 8), accent)
-	draw_circle(Vector2(PLAYER_X - 35 + lean * 0.4, head_y + 2), 11.0, Color("#f28a36"))
-	draw_circle(Vector2(PLAYER_X + 35 + lean * 0.4, head_y + 2), 11.0, Color("#f28a36"))
-	draw_circle(Vector2(PLAYER_X - 11 + lean * 0.4, head_y + 2), 3.0, Color("#29313b"))
-	draw_circle(Vector2(PLAYER_X + 11 + lean * 0.4, head_y + 2), 3.0, Color("#29313b"))
-	draw_arc(Vector2(PLAYER_X + lean * 0.4, head_y + 11), 10.0, 0.15, PI - 0.15, 16, Color("#9b4e38"), 2.0)
+	_draw_circle(Vector2(PLAYER_X - 35 + lean * 0.4, head_y + 2), 11.0, Color("#f28a36"))
+	_draw_circle(Vector2(PLAYER_X + 35 + lean * 0.4, head_y + 2), 11.0, Color("#f28a36"))
+	_draw_circle(Vector2(PLAYER_X - 11 + lean * 0.4, head_y + 2), 3.0, Color("#29313b"))
+	_draw_circle(Vector2(PLAYER_X + 11 + lean * 0.4, head_y + 2), 3.0, Color("#29313b"))
+	_draw_arc(Vector2(PLAYER_X + lean * 0.4, head_y + 11), 10.0, 0.15, PI - 0.15, 16, Color("#9b4e38"), 2.0)
 	if airborne > 0.05:
-		draw_arc(Vector2(PLAYER_X, head_y - 2.0), 47.0, PI + 0.15, TAU - 0.15, 24, Color("#d9f4ff", 0.75), 3.0)
+		_draw_arc(Vector2(PLAYER_X, head_y - 2.0), 47.0, PI + 0.15, TAU - 0.15, 24, Color("#d9f4ff", 0.75), 3.0)
 	if slide > 0.0:
-		draw_circle(Vector2(PLAYER_X - 45, GROUND - 8), 13.0, Color("#d6e0e5", 0.28))
-		draw_circle(Vector2(PLAYER_X - 65, GROUND - 4), 8.0, Color("#d6e0e5", 0.18))
+		_draw_circle(Vector2(PLAYER_X - 45, GROUND - 8), 13.0, Color("#d6e0e5", 0.28))
+		_draw_circle(Vector2(PLAYER_X - 65, GROUND - 4), 8.0, Color("#d6e0e5", 0.18))
 
 func _emit_landing_dust() -> void:
 	for i in range(10):
@@ -956,28 +956,28 @@ func _draw_hud() -> void:
 func _draw_main_menu() -> void:
 	draw_rect(Rect2(38, 390, 644, 500), Color("#101e2b", 0.94))
 	draw_rect(Rect2(50, 402, 620, 476), Color("#263f52"))
-	draw_string(ThemeDB.fallback_font, Vector2(360, 500), "GRISHA JUMP", HORIZONTAL_ALIGNMENT_CENTER, 590, 46, Color("#ffbd4a"))
-	draw_string(ThemeDB.fallback_font, Vector2(360, 560), "БЕСКОНЕЧНЫЙ ЗАБЕГ", HORIZONTAL_ALIGNMENT_CENTER, 590, 23, Color.WHITE)
-	draw_string(ThemeDB.fallback_font, Vector2(360, 605), "РЕКОРД %d м   •   МОНЕТЫ %d" % [best, wallet_coins], HORIZONTAL_ALIGNMENT_CENTER, 590, 20, Color("#8df3ff"))
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 500), "GRISHA JUMP", HORIZONTAL_ALIGNMENT_CENTER, 590, 46, Color("#ffbd4a"))
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 560), "БЕСКОНЕЧНЫЙ ЗАБЕГ", HORIZONTAL_ALIGNMENT_CENTER, 590, 23, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 605), "РЕКОРД %d м   •   МОНЕТЫ %d" % [best, wallet_coins], HORIZONTAL_ALIGNMENT_CENTER, 590, 20, Color("#8df3ff"))
 	_draw_rounded_rect(Rect2(110, 630, 240, 48), Color("#38566b"), 9.0)
-	draw_string(ThemeDB.fallback_font, Vector2(230, 661), "МУЗЫКА: %s" % ("ВКЛ" if music_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 16, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(230, 661), "МУЗЫКА: %s" % ("ВКЛ" if music_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 16, Color.WHITE)
 	_draw_rounded_rect(Rect2(370, 630, 240, 48), Color("#38566b"), 9.0)
-	draw_string(ThemeDB.fallback_font, Vector2(490, 661), "ЭФФЕКТЫ: %s" % ("ВКЛ" if sfx_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 16, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(490, 661), "ЭФФЕКТЫ: %s" % ("ВКЛ" if sfx_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 16, Color.WHITE)
 	_draw_rounded_rect(Rect2(110, 710, 500, 70), Color("#e87932"), 12.0)
-	draw_string(ThemeDB.fallback_font, Vector2(360, 754), "ИГРАТЬ", HORIZONTAL_ALIGNMENT_CENTER, 470, 24, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 754), "ИГРАТЬ", HORIZONTAL_ALIGNMENT_CENTER, 470, 24, Color.WHITE)
 	_draw_rounded_rect(Rect2(110, 790, 240, 58), Color("#38566b"), 12.0)
-	draw_string(ThemeDB.fallback_font, Vector2(230, 827), "УЛУЧШЕНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 220, 18, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(230, 827), "УЛУЧШЕНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 220, 18, Color.WHITE)
 	_draw_rounded_rect(Rect2(370, 790, 240, 58), Color("#38566b"), 12.0)
-	draw_string(ThemeDB.fallback_font, Vector2(490, 827), "МИРЫ", HORIZONTAL_ALIGNMENT_CENTER, 220, 18, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(490, 827), "МИРЫ", HORIZONTAL_ALIGNMENT_CENTER, 220, 18, Color.WHITE)
 	_draw_rounded_rect(Rect2(110, 855, 240, 48), Color("#38566b"), 9.0)
-	draw_string(ThemeDB.fallback_font, Vector2(230, 886), "ГЕРОЙ", HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(230, 886), "ГЕРОЙ", HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color.WHITE)
 	_draw_rounded_rect(Rect2(370, 855, 240, 48), Color("#38566b"), 9.0)
-	draw_string(ThemeDB.fallback_font, Vector2(490, 886), "ЗАДАНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(490, 886), "ЗАДАНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color.WHITE)
 
 func _draw_worlds_menu() -> void:
 	draw_rect(Rect2(38, 365, 644, 540), Color("#101e2b", 0.96))
 	draw_rect(Rect2(50, 377, 620, 516), Color("#263f52"))
-	draw_string(ThemeDB.fallback_font, Vector2(360, 455), "ВЫБОР МИРА", HORIZONTAL_ALIGNMENT_CENTER, 590, 38, Color("#ffbd4a"))
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 455), "ВЫБОР МИРА", HORIZONTAL_ALIGNMENT_CENTER, 590, 38, Color("#ffbd4a"))
 	var names := ["ТЕРМИНАЛ", "ГОРОД", "ПАРК", "СТРОЙКА", "ПОРТ", "ГОРЫ"]
 	var unlocks := [0, 1500, 3000, 4500, 6000, 8000]
 	for i in range(6):
@@ -987,9 +987,9 @@ func _draw_worlds_menu() -> void:
 		var open: bool = best >= unlocks[i]
 		var label: String = names[i] + "\\n" + ("ВЫБРАН" if selected_world == i else ("ОТКРЫТ" if open else "РЕКОРД %d м" % unlocks[i]))
 		_draw_rounded_rect(rect, Color("#e87932") if selected_world == i else Color("#38566b"), 10.0)
-		draw_string(ThemeDB.fallback_font, rect.position + Vector2(135, 39), label, HORIZONTAL_ALIGNMENT_CENTER, 250, 17, Color.WHITE if open else Color("#aab7c0"))
+		_draw_text(ThemeDB.fallback_font, rect.position + Vector2(135, 39), label, HORIZONTAL_ALIGNMENT_CENTER, 250, 17, Color.WHITE if open else Color("#aab7c0"))
 	_draw_rounded_rect(Rect2(110, 850, 500, 55), Color("#38566b"), 10.0)
-	draw_string(ThemeDB.fallback_font, Vector2(360, 885), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 19, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 885), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 19, Color.WHITE)
 
 func _select_world(index: int) -> void:
 	var thresholds := [0, 1500, 3000, 4500, 6000, 8000]
@@ -1001,18 +1001,18 @@ func _select_world(index: int) -> void:
 func _draw_skins_menu() -> void:
 	draw_rect(Rect2(38, 365, 644, 570), Color("#101e2b", 0.96))
 	draw_rect(Rect2(50, 377, 620, 546), Color("#263f52"))
-	draw_string(ThemeDB.fallback_font, Vector2(360, 455), "ГЕРОЙ И ОБРАЗЫ", HORIZONTAL_ALIGNMENT_CENTER, 590, 36, Color("#ffbd4a"))
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 455), "ГЕРОЙ И ОБРАЗЫ", HORIZONTAL_ALIGNMENT_CENTER, 590, 36, Color("#ffbd4a"))
 	var names := ["ОРИГИНАЛ", "НЕОНОВЫЙ БЕГУН", "ПАРКОВЫЙ СТИЛЬ", "ЗОЛОТОЙ ЧЕМПИОН"]
 	var prices := [0, 150, 300, 500]
 	var swatches := [Color("#e97832"), Color("#49d9f5"), Color("#69d18c"), Color("#ffd15c")]
 	for i in range(4):
 		var y := 515.0 + i * 90.0
 		_draw_rounded_rect(Rect2(100, y, 520, 75), swatches[i].darkened(0.55), 10.0)
-		draw_circle(Vector2(140, y + 37), 19.0, swatches[i])
+		_draw_circle(Vector2(140, y + 37), 19.0, swatches[i])
 		var state := "ВЫБРАН" if selected_skin == i else ("ИСПОЛЬЗОВАТЬ" if unlocked_skins[i] else "КУПИТЬ %d" % prices[i])
-		draw_string(ThemeDB.fallback_font, Vector2(180, y + 44), names[i] + "  •  " + state, HORIZONTAL_ALIGNMENT_LEFT, 420, 17, Color.WHITE)
+		_draw_text(ThemeDB.fallback_font, Vector2(180, y + 44), names[i] + "  •  " + state, HORIZONTAL_ALIGNMENT_LEFT, 420, 17, Color.WHITE)
 	_draw_rounded_rect(Rect2(110, 875, 500, 55), Color("#38566b"), 10.0)
-	draw_string(ThemeDB.fallback_font, Vector2(360, 910), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 19, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 910), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 19, Color.WHITE)
 
 func _select_skin(index: int) -> void:
 	var prices := [0, 150, 300, 500]
@@ -1027,7 +1027,7 @@ func _select_skin(index: int) -> void:
 func _draw_quests_menu() -> void:
 	draw_rect(Rect2(38, 365, 644, 540), Color("#101e2b", 0.96))
 	draw_rect(Rect2(50, 377, 620, 516), Color("#263f52"))
-	draw_string(ThemeDB.fallback_font, Vector2(360, 455), "ЗАДАНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 590, 38, Color("#ffbd4a"))
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 455), "ЗАДАНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 590, 38, Color("#ffbd4a"))
 	var labels := ["ПРОБЕЖАТЬ 5000 м", "СОБРАТЬ 100 МОНЕТ", "ПРЕОДОЛЕТЬ 50 ПРЕПЯТСТВИЙ"]
 	var progress := [mini(int(lifetime_distance), 5000), mini(lifetime_coins, 100), mini(obstacles_dodged, 50)]
 	var targets := [5000, 100, 50]
@@ -1035,10 +1035,10 @@ func _draw_quests_menu() -> void:
 		var y := 520.0 + i * 90.0
 		var done: bool = progress[i] >= targets[i]
 		_draw_rounded_rect(Rect2(110, y, 500, 65), Color("#38566b"), 10.0)
-		draw_string(ThemeDB.fallback_font, Vector2(130, y + 25), labels[i], HORIZONTAL_ALIGNMENT_LEFT, 460, 17, Color.WHITE)
-		draw_string(ThemeDB.fallback_font, Vector2(130, y + 49), "%d/%d   •   %s" % [progress[i], targets[i], ("НАГРАДА ПОЛУЧЕНА" if quest_rewards[i] else ("ЗАБРАТЬ 100 МОНЕТ" if done else "В ПРОЦЕССЕ"))], HORIZONTAL_ALIGNMENT_LEFT, 460, 15, Color("#ffd15c"))
+		_draw_text(ThemeDB.fallback_font, Vector2(130, y + 25), labels[i], HORIZONTAL_ALIGNMENT_LEFT, 460, 17, Color.WHITE)
+		_draw_text(ThemeDB.fallback_font, Vector2(130, y + 49), "%d/%d   •   %s" % [progress[i], targets[i], ("НАГРАДА ПОЛУЧЕНА" if quest_rewards[i] else ("ЗАБРАТЬ 100 МОНЕТ" if done else "В ПРОЦЕССЕ"))], HORIZONTAL_ALIGNMENT_LEFT, 460, 15, Color("#ffd15c"))
 	_draw_rounded_rect(Rect2(110, 805, 500, 58), Color("#38566b"), 12.0)
-	draw_string(ThemeDB.fallback_font, Vector2(360, 842), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 842), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
 
 func _claim_quest(index: int) -> void:
 	var progress := [int(lifetime_distance), lifetime_coins, obstacles_dodged]
@@ -1059,18 +1059,18 @@ func _check_quest_rewards() -> void:
 func _draw_upgrades_menu() -> void:
 	draw_rect(Rect2(38, 365, 644, 540), Color("#101e2b", 0.96))
 	draw_rect(Rect2(50, 377, 620, 516), Color("#263f52"))
-	draw_string(ThemeDB.fallback_font, Vector2(360, 455), "УЛУЧШЕНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 590, 38, Color("#ffbd4a"))
-	draw_string(ThemeDB.fallback_font, Vector2(360, 495), "КОШЕЛЁК: %d МОНЕТ" % wallet_coins, HORIZONTAL_ALIGNMENT_CENTER, 570, 20, Color("#ffe39a"))
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 455), "УЛУЧШЕНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 590, 38, Color("#ffbd4a"))
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 495), "КОШЕЛЁК: %d МОНЕТ" % wallet_coins, HORIZONTAL_ALIGNMENT_CENTER, 570, 20, Color("#ffe39a"))
 	var names := ["БОНУС МОНЕТ  +1 ЗА ПОДБОР", "СТАРТОВЫЙ ЩИТ  +1 ЗАРЯД", "МАГНИТ  +2 СЕКУНДЫ"]
 	var levels := [upgrade_coin_level, upgrade_shield_level, upgrade_magnet_level]
 	for i in range(3):
 		var y := 520.0 + i * 80.0
 		var price: int = 50 * (levels[i] + 1)
 		_draw_rounded_rect(Rect2(90, y, 540, 62), Color("#38566b"), 10.0)
-		draw_string(ThemeDB.fallback_font, Vector2(112, y + 25), names[i], HORIZONTAL_ALIGNMENT_LEFT, 490, 17, Color.WHITE)
-		draw_string(ThemeDB.fallback_font, Vector2(112, y + 48), "УРОВЕНЬ %d/3   •   ЦЕНА %d" % [levels[i], price], HORIZONTAL_ALIGNMENT_LEFT, 490, 15, Color("#ffd15c"))
+		_draw_text(ThemeDB.fallback_font, Vector2(112, y + 25), names[i], HORIZONTAL_ALIGNMENT_LEFT, 490, 17, Color.WHITE)
+		_draw_text(ThemeDB.fallback_font, Vector2(112, y + 48), "УРОВЕНЬ %d/3   •   ЦЕНА %d" % [levels[i], price], HORIZONTAL_ALIGNMENT_LEFT, 490, 15, Color("#ffd15c"))
 	_draw_rounded_rect(Rect2(110, 765, 500, 62), Color("#e87932"), 12.0)
-	draw_string(ThemeDB.fallback_font, Vector2(360, 804), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 804), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
 
 func _buy_upgrade(kind: int) -> void:
 	var levels := [upgrade_coin_level, upgrade_shield_level, upgrade_magnet_level]
@@ -1091,35 +1091,35 @@ func _buy_upgrade(kind: int) -> void:
 func _draw_pause_panel() -> void:
 	draw_rect(Rect2(38, 350, 644, 520), Color("#101e2b", 0.96))
 	draw_rect(Rect2(50, 362, 620, 496), Color("#263f52"))
-	draw_string(ThemeDB.fallback_font, Vector2(360, 475), "ПАУЗА", HORIZONTAL_ALIGNMENT_CENTER, 590, 46, Color("#ffbd4a"))
-	draw_string(ThemeDB.fallback_font, Vector2(360, 525), "ЗАБЕГ ПРИОСТАНОВЛЕН", HORIZONTAL_ALIGNMENT_CENTER, 590, 22, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 475), "ПАУЗА", HORIZONTAL_ALIGNMENT_CENTER, 590, 46, Color("#ffbd4a"))
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 525), "ЗАБЕГ ПРИОСТАНОВЛЕН", HORIZONTAL_ALIGNMENT_CENTER, 590, 22, Color.WHITE)
 	var labels := ["ПРОДОЛЖИТЬ", "НАЧАТЬ ЗАНОВО", "В ГЛАВНОЕ МЕНЮ"]
 	var ys := [575.0, 660.0, 745.0]
 	for i in range(labels.size()):
 		_draw_rounded_rect(Rect2(130, ys[i], 460, 68 if i < 2 else 58), Color("#e87932") if i == 0 else Color("#38566b"), 12.0)
-		draw_string(ThemeDB.fallback_font, Vector2(360, ys[i] + 43), labels[i], HORIZONTAL_ALIGNMENT_CENTER, 430, 22, Color.WHITE)
+		_draw_text(ThemeDB.fallback_font, Vector2(360, ys[i] + 43), labels[i], HORIZONTAL_ALIGNMENT_CENTER, 430, 22, Color.WHITE)
 
 func _draw_result_panel() -> void:
 	draw_rect(Rect2(38, 365, 644, 510), Color("#101e2b", 0.96))
 	draw_rect(Rect2(50, 377, 620, 486), Color("#263f52"))
-	draw_string(ThemeDB.fallback_font, Vector2(360, 470), "ЗАБЕГ ОКОНЧЕН", HORIZONTAL_ALIGNMENT_CENTER, 590, 40, Color("#ffbd4a"))
-	draw_string(ThemeDB.fallback_font, Vector2(360, 535), "ДИСТАНЦИЯ   %d м" % int(distance), HORIZONTAL_ALIGNMENT_CENTER, 570, 27, Color.WHITE)
-	draw_string(ThemeDB.fallback_font, Vector2(360, 580), "СОБРАНО МОНЕТ   %d" % coins_total, HORIZONTAL_ALIGNMENT_CENTER, 570, 24, Color("#ffd15c"))
-	draw_string(ThemeDB.fallback_font, Vector2(360, 620), "ЛУЧШИЙ РЕЗУЛЬТАТ   %d м" % best, HORIZONTAL_ALIGNMENT_CENTER, 570, 22, Color("#8df3ff"))
-	draw_string(ThemeDB.fallback_font, Vector2(360, 660), "МОНЕТ В КОШЕЛЬКЕ   %d" % wallet_coins, HORIZONTAL_ALIGNMENT_CENTER, 570, 20, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 470), "ЗАБЕГ ОКОНЧЕН", HORIZONTAL_ALIGNMENT_CENTER, 590, 40, Color("#ffbd4a"))
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 535), "ДИСТАНЦИЯ   %d м" % int(distance), HORIZONTAL_ALIGNMENT_CENTER, 570, 27, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 580), "СОБРАНО МОНЕТ   %d" % coins_total, HORIZONTAL_ALIGNMENT_CENTER, 570, 24, Color("#ffd15c"))
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 620), "ЛУЧШИЙ РЕЗУЛЬТАТ   %d м" % best, HORIZONTAL_ALIGNMENT_CENTER, 570, 22, Color("#8df3ff"))
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 660), "МОНЕТ В КОШЕЛЬКЕ   %d" % wallet_coins, HORIZONTAL_ALIGNMENT_CENTER, 570, 20, Color.WHITE)
 	_draw_rounded_rect(Rect2(110, 735, 500, 70), Color("#e87932"), 12.0)
-	draw_string(ThemeDB.fallback_font, Vector2(360, 779), "КОСНИСЬ, ЧТОБЫ ПОВТОРИТЬ", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 779), "КОСНИСЬ, ЧТОБЫ ПОВТОРИТЬ", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
 
 func _panel(title: String, subtitle: String, action: String) -> void:
 	draw_rect(Rect2(38, 390, 644, 440), Color("#101e2b", 0.93))
 	draw_rect(Rect2(50, 402, 620, 416), Color("#263f52"))
-	draw_string(ThemeDB.fallback_font, Vector2(360, 500), title, HORIZONTAL_ALIGNMENT_CENTER, 590, 42, Color("#ffbd4a"))
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 500), title, HORIZONTAL_ALIGNMENT_CENTER, 590, 42, Color("#ffbd4a"))
 	var lines := subtitle.split("\n")
 	for i in range(lines.size()):
-		draw_string(ThemeDB.fallback_font, Vector2(360, 575 + i * 42), lines[i], HORIZONTAL_ALIGNMENT_CENTER, 590, 23, Color.WHITE)
+		_draw_text(ThemeDB.fallback_font, Vector2(360, 575 + i * 42), lines[i], HORIZONTAL_ALIGNMENT_CENTER, 590, 23, Color.WHITE)
 	_draw_rounded_rect(Rect2(110, 625, 240, 58), Color("#38566b"), 10.0)
-	draw_string(ThemeDB.fallback_font, Vector2(230, 661), "МУЗЫКА: %s" % ("ВКЛ" if music_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(230, 661), "МУЗЫКА: %s" % ("ВКЛ" if music_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color.WHITE)
 	_draw_rounded_rect(Rect2(370, 625, 240, 58), Color("#38566b"), 10.0)
-	draw_string(ThemeDB.fallback_font, Vector2(490, 661), "ЭФФЕКТЫ: %s" % ("ВКЛ" if sfx_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(490, 661), "ЭФФЕКТЫ: %s" % ("ВКЛ" if sfx_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color.WHITE)
 	_draw_rounded_rect(Rect2(110, 710, 500, 70), Color("#e87932"), 12.0)
-	draw_string(ThemeDB.fallback_font, Vector2(360, 754), action, HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
+	_draw_text(ThemeDB.fallback_font, Vector2(360, 754), action, HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
