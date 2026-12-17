@@ -168,6 +168,20 @@ func _add_container(x: float, z: float, scale_factor: float, paint: Color) -> vo
 	for y in [0.12, height - 0.12]:
 		_part(root, Vector3(0, y, 0), Vector3(width + 0.12, 0.13, length + 0.12), Color(0.20, 0.23, 0.25), false)
 	_text3d(root, "HUB LOGISTICS", Vector3(0, height * 0.60, -length * 0.12), 0.20, Color(0.88, 0.91, 0.92))
+	# Reinforced corner castings, locking hardware and weathered identification plates.
+	for end_z in [-length * 0.49, length * 0.49]:
+		for side_x in [-width * 0.49, width * 0.49]:
+			_part(root, Vector3(side_x, 0.10, end_z), Vector3(0.22, 0.20, 0.22), Color(0.27, 0.30, 0.32), false)
+			_part(root, Vector3(side_x, height - 0.10, end_z), Vector3(0.22, 0.20, 0.22), Color(0.27, 0.30, 0.32), false)
+	for side in [-1.0, 1.0]:
+		for rivet_row in range(8):
+			for end_offset in [-1.0, 1.0]:
+				var rivet := _part(root, Vector3(side * (width * 0.5 + 0.045), 0.22 + float(rivet_row) * 0.30, end_offset * (length * 0.43)), Vector3(0.055, 0.055, 0.055), Color(0.68, 0.70, 0.70), true)
+				rivet.material_override = _mat(Color(0.68, 0.70, 0.70), 0.82, 0.32)
+		# Small serial plate and safety label on the visible long side.
+		_part(root, Vector3(side * (width * 0.5 + 0.055), 0.42, -length * 0.20), Vector3(0.035, 0.30, 0.72), Color(0.82, 0.78, 0.62), false)
+		for stripe in range(4):
+			_part(root, Vector3(side * (width * 0.5 + 0.06), 0.30 + float(stripe) * 0.055, -length * 0.20), Vector3(0.025, 0.018, 0.60), Color(0.18, 0.20, 0.21), false)
 
 func _add_pipe_bundle(x: float, z: float) -> void:
 	var root := Node3D.new()
