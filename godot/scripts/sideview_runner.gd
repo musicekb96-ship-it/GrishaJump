@@ -80,8 +80,10 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(music_player):
 		music_player.stop()
+		music_player.stream = null
 	if is_instance_valid(sfx_player):
 		sfx_player.stop()
+		sfx_player.stream = null
 	sfx_streams.clear()
 	_rounded_box_cache.clear()
 
