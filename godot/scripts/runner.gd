@@ -279,14 +279,24 @@ func _add_multimesh_box(parent: Node3D, box_size: Vector3, color: Color, transfo
 	parent.add_child(instance)
 
 func _advance_track(delta: float) -> void:
-	var recycle_z := -INF
 	for segment in track_segments:
 		segment.position.z += current_speed * delta
-		recycle_z = maxf(recycle_z, segment.position.z)
-	for segment in track_segments:
-		if segment.position.z > 25.0:
-			segment.position.z = recycle_z - TRACK_SEGMENT_LENGTH
-			recycle_z = segment.position.z
+	# Recycle the frontmost segment behind the rearmost one. Repeating this
+	# preserves exact segment spacing even after a long frame or a hitch.
+	var recycle_guard := 0
+	while recycle_guard < TRACK_SEGMENT_COUNT * 4:
+		var front_segment: Node3D = null
+		var rear_z := INF
+		var front_z := 25.0
+		for segment in track_segments:
+			rear_z = minf(rear_z, segment.position.z)
+			if segment.position.z > front_z:
+				front_z = segment.position.z
+				front_segment = segment
+		if front_segment == null:
+			break
+		front_segment.position.z = rear_z - TRACK_SEGMENT_LENGTH
+		recycle_guard += 1
 
 func _add_container(x: float, z: float, scale_factor: float, paint: Color, parent: Node3D = null) -> Node3D:
 	var root := Node3D.new()
