@@ -332,7 +332,7 @@ def make_rig(name, chaser=False):
             # Sleeves sit beyond the torso edge, leaving a clear human arm silhouette.
             part_rigid("Rounded shoulder cap",(side*arm_inner,0.0,1.68),(0.11,0.13,0.13),HOOD,upper_bone)
             limb("Hoodie upper sleeve",(side*arm_inner,0.0,1.67),(side*arm_outer,0.0,1.35),0.105,HOOD,upper_bone)
-            limb("Hoodie forearm",(side*arm_outer,0.29,1.35),(side*arm_wrist,0.0,1.08),0.095,HOOD,lower_bone)
+            limb("Hoodie forearm",(side*arm_outer,0.0,1.35),(side*arm_wrist,0.0,1.08),0.095,HOOD,lower_bone)
             part_rigid("Wrist cuff",(side*arm_wrist,0.0,1.075),(0.105,0.115,0.055),STRIPE,lower_bone)
             # Continuous trouser volumes overlap at the knee and ankle for a solid readable run silhouette.
             part("Upper trouser leg",(side*0.17,0.005,0.73),(0.235,0.225,0.43),PANTS,thigh_bone)
@@ -376,14 +376,14 @@ def make_rig(name, chaser=False):
             shin_bone = "shin.L" if side<0 else "shin.R"
             part_rigid("Rounded jacket shoulder",(side*arm_inner,0.0,1.68),(0.12,0.14,0.14),DARK,upper_bone)
             limb("Pursuer upper sleeve",(side*arm_inner,0.29,1.68),(side*arm_outer,0.0,1.32),0.12,DARK,upper_bone)
-            limb("Pursuer forearm",(side*arm_outer,0.29,1.32),(side*arm_wrist,0.29,1.06),0.095,DARK,lower_bone)
-            part_rigid("Reflective sleeve cuff",(side*arm_wrist,0.28,1.075),(0.115,0.125,0.055),YELLOW,lower_bone)
+            limb("Pursuer forearm",(side*arm_outer,0.0,1.32),(side*arm_wrist,0.0,1.06),0.095,DARK,lower_bone)
+            part_rigid("Reflective sleeve cuff",(side*arm_wrist,0.0,1.075),(0.105,0.115,0.055),YELLOW,lower_bone)
             part("Upper work trouser",(side*0.19,0.005,0.72),(0.25,0.24,0.44),DARK,thigh_bone)
             part("Lower work trouser",(side*0.20,-0.005,0.34),(0.22,0.22,0.36),DARK,shin_bone)
             part("Work knee pad",(side*0.20,-0.22,0.58),(0.18,0.04,0.16),YELLOW,thigh_bone)
             part("Boot cuff",(side*0.20,-0.015,0.16),(0.22,0.23,0.08),YELLOW,shin_bone)
             hand_bone = "lower_arm.L" if side<0 else "lower_arm.R"
-            part_rigid("Hand",(side*arm_wrist,0.27,1.04),(0.10,0.09,0.11),SKIN,hand_bone)
+            part_rigid("Hand",(side*arm_wrist,0.0,1.04),(0.085,0.075,0.095),SKIN,hand_bone)
             for finger_index in range(4):
                 finger_x = side*(arm_wrist-0.065 + finger_index*0.048)
                 part_rigid("Work glove finger",(finger_x,0.0,0.99),(0.024,0.032,0.075),DARK,hand_bone)
