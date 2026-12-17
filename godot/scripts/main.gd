@@ -76,7 +76,7 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, name 
 func _build_track() -> void:
 	var floor_body := StaticBody3D.new()
 	floor_body.name = "TrackCollision"
-	floor_body.position = Vector3(65, -0.72, 0)
+	floor_body.position = Vector3(65, -0.25, 0)
 	var floor_shape := CollisionShape3D.new()
 	var floor_box := BoxShape3D.new()
 	floor_box.size = Vector3(TRACK_LENGTH, 0.5, 8)
@@ -104,7 +104,7 @@ func _build_track() -> void:
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Grisha"
-	player.position = Vector3(0, 1.1, 0)
+	player.position = Vector3(0, 0.0, 0)
 	add_child(player)
 
 	var skin := _mat(Color(0.91, 0.66, 0.46))
