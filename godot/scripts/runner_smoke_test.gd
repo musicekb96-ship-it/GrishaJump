@@ -102,7 +102,7 @@ func _run_scene_smoke_test() -> void:
 	game.call("_destroy_obstacle", breakable_obstacle)
 	var debris_count := 0
 	for child in game.get_children():
-		if child is RigidBody3D and child.name == "ObstacleDebris":
+		if child is RigidBody3D and bool(child.get_meta("debris_fragment", false)):
 			debris_count += 1
 	if debris_count != 12:
 		push_error("RUNNER_SMOKE_TEST: obstacle destruction did not spawn 12 physical fragments")
