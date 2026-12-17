@@ -883,6 +883,44 @@ func _make_obstacle(kind: int) -> Node3D:
 	beacon.material_override = _mat(Color(1.0, 0.20, 0.045), 0.1, 0.2)
 	return root
 
+func _destroy_obstacle(obstacle: Node3D) -> void:
+	var impact_position := obstacle.global_position + Vector3(0.0, 0.62, 0.0)
+	var obstacle_kind := int(obstacle.get_meta("obstacle_kind", 0))
+	var debris_color := Color(0.50, 0.32, 0.19)
+	if obstacle_kind == 1:
+		debris_color = Color(0.92, 0.28, 0.08)
+	elif obstacle_kind == 3:
+		debris_color = Color(0.42, 0.50, 0.55)
+	elif obstacle_kind == 4:
+		debris_color = Color(0.48, 0.50, 0.50)
+	for index in range(12):
+		var fragment := RigidBody3D.new()
+		fragment.name = "ObstacleDebris"
+		fragment.mass = rng.randf_range(0.18, 0.62)
+		fragment.linear_damp = 0.22
+		fragment.angular_damp = 0.18
+		var shard_size := Vector3(rng.randf_range(0.12, 0.34), rng.randf_range(0.10, 0.28), rng.randf_range(0.12, 0.32))
+		var shard_mesh := BoxMesh.new()
+		shard_mesh.size = shard_size
+		var shard_visual := MeshInstance3D.new()
+		shard_visual.mesh = shard_mesh
+		shard_visual.material_override = _mat(debris_color.darkened(rng.randf_range(0.0, 0.16)), 0.12, 0.78)
+		fragment.add_child(shard_visual)
+		var collision := CollisionShape3D.new()
+		var collision_shape := BoxShape3D.new()
+		collision_shape.size = shard_size
+		collision.shape = collision_shape
+		fragment.add_child(collision)
+		add_child(fragment)
+		fragment.global_position = impact_position + Vector3(rng.randf_range(-0.9, 0.9), rng.randf_range(-0.15, 0.8), rng.randf_range(-0.48, 0.48))
+		fragment.rotation = Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(0.0, TAU), rng.randf_range(-0.7, 0.7))
+		fragment.apply_central_impulse(Vector3(rng.randf_range(-3.8, 3.8), rng.randf_range(2.0, 5.2), rng.randf_range(-2.2, 2.2)))
+		fragment.apply_torque_impulse(Vector3(rng.randf_range(-1.8, 1.8), rng.randf_range(-1.8, 1.8), rng.randf_range(-1.8, 1.8)))
+		get_tree().create_timer(2.8).timeout.connect(fragment.queue_free)
+	_spawn_pickup_burst(impact_position, Color(1.0, 0.66, 0.24))
+	camera_shake_time = 0.18
+	camera_shake_strength = 0.075
+
 func _make_ladder_rig() -> Node3D:
 	var root := Node3D.new()
 	root.set_meta("ladder_entry", true)
@@ -1165,11 +1203,16 @@ func _process(delta: float) -> void:
 				_play_pickup_sound("coin")
 				world_items.erase(item)
 				item.queue_free()
-			elif jet_time <= 0.0 and ladder_time <= 0.0:
+			elif jet_time <= 0.0 and ladder_time <= 0.0 and item.has_meta("obstacle"):
 				var required_action: String = str(item.get_meta("required_action", "jump"))
-				var failed_jump := required_action == "jump" and vertical < 0.95
+				var successful_jump := required_action == "jump" and vertical >= 0.95
+				var failed_jump := required_action == "jump" and not successful_jump
 				var failed_slide := required_action == "slide" and slide_time <= 0.0
-				if failed_jump or failed_slide:
+				if successful_jump and bool(item.get_meta("destructible", false)):
+					_destroy_obstacle(item)
+					world_items.erase(item)
+					item.queue_free()
+				elif failed_jump or failed_slide:
 					if board_time > 0.0:
 						board_time = 0.0
 						board_visual.visible = false
