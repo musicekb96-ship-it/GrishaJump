@@ -77,6 +77,14 @@ func _ready() -> void:
 	set_process(true)
 	queue_redraw()
 
+func _exit_tree() -> void:
+	if is_instance_valid(music_player):
+		music_player.stop()
+	if is_instance_valid(sfx_player):
+		sfx_player.stop()
+	sfx_streams.clear()
+	_rounded_box_cache.clear()
+
 func _setup_audio() -> void:
 	music_player = AudioStreamPlayer.new()
 	add_child(music_player)
