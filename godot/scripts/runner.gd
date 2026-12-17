@@ -10,6 +10,16 @@ var lane := 1
 var target_x := 0.0
 var jump_velocity := 0.0
 var vertical := 0.0
+var jump_buffer_time := 0.0
+var coyote_time := 0.0
+var lane_velocity := 0.0
+var lane_bank := 0.0
+var player_visual: Node3D
+const JUMP_GRAVITY := 18.5
+const JUMP_LAUNCH_SPEED := 7.6
+const LANE_SPRING_STRENGTH := 72.0
+const LANE_SPRING_DAMPING := 17.0
+const LANE_MAX_SPEED := 10.0
 var animation_lock_time := 0.0
 var landing_time := 0.0
 var landing_strength := 0.0
@@ -511,6 +521,7 @@ func _build_player() -> void:
 		return
 	var model := character_scene.instantiate()
 	model.name = "GrishaRiggedModel"
+	player_visual = model
 	# Blender-authored characters face +Z after glTF axis conversion. The runner travels toward -Z.
 	# Turn the complete rig once so the face leads and the back lettering faces the chase camera.
 	model.rotation_degrees.y = 180.0
@@ -866,11 +877,10 @@ func _menu_button_style(color: Color) -> StyleBoxFlat:
 
 
 func _try_jump() -> void:
-	if vertical <= 0.05 and ladder_time <= 0.0 and jet_time <= 0.0:
-		jump_velocity = 7.0
-		landing_time = 0.0
-		animation_lock_time = 0.18
-		_play_character_clip(player_animator, "JumpTakeoff")
+	if ladder_time <= 0.0 and jet_time <= 0.0 and slide_time <= 0.0:
+		# A short input buffer makes jumps register even when the swipe lands
+		# a few milliseconds before the runner reaches the ground.
+		jump_buffer_time = 0.14
 
 func _try_slide() -> void:
 	slide_time = 0.8
@@ -920,6 +930,10 @@ func _reset_run_state() -> void:
 	spawn_clock = 0.0
 	vertical = 0.0
 	jump_velocity = 0.0
+	jump_buffer_time = 0.0
+	coyote_time = 0.0
+	lane_velocity = 0.0
+	lane_bank = 0.0
 	landing_time = 0.0
 	landing_strength = 0.0
 	camera_shake_time = 0.0
@@ -1485,11 +1499,6 @@ func _process(delta: float) -> void:
 		magnet_field.visible = magnet_time > 0.0
 		if magnet_time > 0.0:
 			magnet_field.rotation.y += delta * 2.8
-	var lane_blend := 1.0 - exp(-14.0 * delta)
-	player.position.x = lerpf(player.position.x, target_x, lane_blend)
-	chaser.position.x = lerpf(chaser.position.x, player.position.x, 1.0 - exp(-3.2 * delta))
-	chaser.position.z = lerpf(chaser.position.z, 8.0 if game_over else 9.0, 1.0 - exp(-3.0 * delta))
-	camera.position.x = lerpf(camera.position.x, player.position.x * 0.18, 1.0 - exp(-4.2 * delta))
 	if camera_shake_time > 0.0:
 		camera_shake_time = maxf(0.0, camera_shake_time - delta)
 		var shake_fade := camera_shake_time / 0.18
@@ -1604,7 +1613,7 @@ func _input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_LEFT: _change_lane(-1)
 			KEY_RIGHT: _change_lane(1)
-			KEY_SPACE: jump_velocity = 7.0
+			KEY_SPACE: _try_jump()
 
 var _touch_start := Vector2.ZERO
 var _touch_tracking := false
@@ -1628,6 +1637,37 @@ func _process_swipe(delta: Vector2) -> void:
 func _physics_process(delta: float) -> void:
 	if not game_started or game_over or paused:
 		return
+
+	# Lateral movement is simulated on the fixed physics clock. A damped
+	# spring gives lane changes acceleration and a clean settle without
+	# frame-rate-dependent lerp or abrupt snapping.
+	var lane_error := target_x - player.position.x
+	var lane_acceleration := lane_error * LANE_SPRING_STRENGTH - lane_velocity * LANE_SPRING_DAMPING
+	lane_velocity = clampf(lane_velocity + lane_acceleration * delta, -LANE_MAX_SPEED, LANE_MAX_SPEED)
+	player.position.x += lane_velocity * delta
+	if absf(lane_error) < 0.018 and absf(lane_velocity) < 0.12:
+		player.position.x = target_x
+		lane_velocity = 0.0
+	lane_bank = lerpf(lane_bank, clampf(-lane_velocity * 0.026, -0.22, 0.22), 1.0 - exp(-12.0 * delta))
+	if player_visual != null:
+		player_visual.rotation.z = lane_bank
+	chaser.position.x = lerpf(chaser.position.x, player.position.x, 1.0 - exp(-3.2 * delta))
+	chaser.position.z = lerpf(chaser.position.z, 8.0 if game_over else 9.0, 1.0 - exp(-3.0 * delta))
+	camera.position.x = lerpf(camera.position.x, player.position.x * 0.18, 1.0 - exp(-4.2 * delta))
+
+	jump_buffer_time = maxf(0.0, jump_buffer_time - delta)
+	if vertical <= 0.05 and jump_velocity <= 0.0 and ladder_time <= 0.0 and jet_time <= 0.0:
+		coyote_time = 0.10
+	else:
+		coyote_time = maxf(0.0, coyote_time - delta)
+	if jump_buffer_time > 0.0 and coyote_time > 0.0 and slide_time <= 0.0 and ladder_time <= 0.0 and jet_time <= 0.0:
+		jump_velocity = JUMP_LAUNCH_SPEED
+		jump_buffer_time = 0.0
+		coyote_time = 0.0
+		landing_time = 0.0
+		animation_lock_time = 0.18
+		_play_character_clip(player_animator, "JumpTakeoff")
+
 	if ladder_time > 0.0:
 		ladder_time = maxf(0.0, ladder_time - delta)
 		vertical = lerpf(vertical, 2.25 if ladder_time > 0.35 else 0.0, 1.0 - exp(-4.2 * delta))
@@ -1641,19 +1681,18 @@ func _physics_process(delta: float) -> void:
 		landing_time = maxf(0.0, landing_time - delta)
 		vertical = lerpf(vertical, 0.0, 1.0 - exp(-15.0 * delta))
 	elif vertical > 0.0 or jump_velocity > 0.0:
-		var next_vertical := vertical + jump_velocity * delta
-		jump_velocity -= 18.0 * delta
-		if next_vertical <= 0.0 and jump_velocity < 0.0:
-			landing_strength = clampf(absf(jump_velocity) / 10.0, 0.25, 1.0)
-			vertical = maxf(0.0, next_vertical)
+		# Semi-implicit integration is stable at the fixed 60 Hz physics rate.
+		jump_velocity -= JUMP_GRAVITY * delta
+		vertical += jump_velocity * delta
+		if vertical <= 0.0 and jump_velocity < 0.0:
+			landing_strength = clampf(absf(jump_velocity) / JUMP_LAUNCH_SPEED, 0.25, 1.0)
+			vertical = 0.0
 			jump_velocity = 0.0
-			landing_time = 0.16 + landing_strength * 0.08
+			landing_time = 0.18 + landing_strength * 0.10
 			animation_lock_time = landing_time
 			_play_character_clip(player_animator, "Landing")
-		else:
-			vertical = next_vertical
-			if vertical > 0.25 and animation_lock_time <= 0.0:
-				_play_character_clip(player_animator, "Airborne")
+		elif vertical > 0.25 and animation_lock_time <= 0.0:
+			_play_character_clip(player_animator, "Airborne")
 	player.position.y = vertical
 	if slide_time > 0.0:
 		slide_time = maxf(0.0, slide_time - delta)
