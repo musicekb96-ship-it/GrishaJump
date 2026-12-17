@@ -57,6 +57,8 @@ var player_legs: Array[Node3D] = []
 var chaser_arms: Array[Node3D] = []
 var chaser_legs: Array[Node3D] = []
 var track_segments: Array[Node3D] = []
+var scenery_segments: Array[Node3D] = []
+const SCENERY_SEGMENT_LENGTH := 54.0
 const TRACK_SEGMENT_LENGTH := 40.0
 const TRACK_SEGMENT_COUNT := 3
 
@@ -112,28 +114,7 @@ func _build_world() -> void:
 	add_child(sun)
 
 	_build_track_segments()
-
-	_add_container(-8.2, -12.0, 1.0, Color(0.10, 0.30, 0.43))
-	_add_container(8.2, -19.0, 1.0, Color(0.62, 0.22, 0.12))
-	_add_container(-8.2, -43.0, 0.82, Color(0.48, 0.50, 0.20))
-	_add_container(8.2, -49.0, 0.82, Color(0.12, 0.32, 0.28))
-	_add_pipe_bundle(-6.3, -34.0)
-	_add_pallet_stack(6.4, -39.0)
-	_add_crane(-7.0, -18.0, 1.0)
-	_add_lift(7.0, -28.0, 1.0)
-	_add_crane(7.5, -57.0, 0.75)
-	_add_lift(-7.5, -68.0, 0.8)
-	_add_gantry_crane(0.0, -31.0, 1.0)
-	_add_gantry_crane(0.0, -66.0, 0.78)
-	# Expanded container-terminal skyline: stacked cargo, service lanes and a second loading bay.
-	_add_container(-9.0, -24.0, 0.78, Color(0.72, 0.27, 0.12))
-	_add_container(9.0, -36.0, 0.78, Color(0.08, 0.27, 0.42))
-	_add_container(-9.0, -54.0, 0.72, Color(0.16, 0.38, 0.30))
-	_add_container(9.0, -69.0, 0.72, Color(0.62, 0.35, 0.12))
-	_add_pipe_bundle(-6.8, -78.0)
-	_add_pallet_stack(6.7, -82.0)
-	_add_gantry_crane(0.0, -96.0, 0.66)
-	_add_yard_lights()
+	_build_scrolling_scenery()
 
 func _build_track_segments() -> void:
 	track_segments.clear()
@@ -167,6 +148,61 @@ func _build_track_segments() -> void:
 			stone_transforms.append(Transform3D(stone_basis, Vector3(rng.randf_range(-4.2, 4.2), -0.19, rng.randf_range(-19.0, 19.0))))
 		_add_multimesh_box(segment, Vector3.ONE, Color(0.34, 0.36, 0.37), stone_transforms)
 
+func _build_scrolling_scenery() -> void:
+	scenery_segments.clear()
+	for segment_index in range(3):
+		var segment := Node3D.new()
+		segment.name = "ContainerPortScenery_%d" % segment_index
+		segment.position.z = 5.0 - float(segment_index) * SCENERY_SEGMENT_LENGTH
+		add_child(segment)
+		scenery_segments.append(segment)
+		var left_base := _add_container(-8.5, -12.0, 1.0, Color(0.08, 0.27, 0.42), segment)
+		var right_base := _add_container(8.5, -28.0, 1.0, Color(0.68, 0.24, 0.12), segment)
+		var left_top := _add_container(-8.5, -42.0, 0.78, Color(0.58, 0.38, 0.12), segment)
+		var right_top := _add_container(8.5, -44.0, 0.78, Color(0.10, 0.34, 0.29), segment)
+		left_top.position.y = 2.66
+		right_top.position.y = 2.66
+		# Moving gantry portal with braced legs, bridge, trolley and hazard lights.
+		for side in [-1.0, 1.0]:
+			_part(segment, Vector3(side * 8.9, 4.1, -25.0), Vector3(0.42, 8.2, 0.48), Color(0.82, 0.43, 0.10), false)
+			_part(segment, Vector3(side * 8.9, 0.35, -25.0), Vector3(1.4, 0.42, 1.8), Color(0.18, 0.22, 0.26), false)
+			var brace := _part(segment, Vector3(side * 6.7, 4.0, -25.0), Vector3(0.16, 7.0, 0.16), Color(0.22, 0.27, 0.30), false)
+			brace.rotation_degrees.z = side * 18.0
+			var warning := _part(segment, Vector3(side * 8.9, 8.35, -25.0), Vector3(0.25, 0.22, 0.25), Color(1.0, 0.20, 0.04), true)
+			warning.material_override = _mat(Color(1.0, 0.20, 0.04), 0.1, 0.2)
+		_part(segment, Vector3(0.0, 8.45, -25.0), Vector3(18.0, 0.62, 0.72), Color(0.78, 0.43, 0.12), false)
+		_part(segment, Vector3(0.0, 8.82, -25.0), Vector3(18.2, 0.12, 0.82), Color(0.18, 0.23, 0.28), false)
+		_part(segment, Vector3(0.6, 8.95, -25.0), Vector3(2.1, 0.32, 1.25), Color(0.18, 0.23, 0.28), false)
+		# Wet-yard floodlights and cable conduits move with the same scenery loop.
+		for side in [-1.0, 1.0]:
+			_part(segment, Vector3(side * 10.1, 4.0, -6.0), Vector3(0.12, 8.0, 0.12), Color(0.20, 0.24, 0.28), false)
+			var lamp := _part(segment, Vector3(side * 10.1, 8.1, -6.0), Vector3(0.92, 0.16, 0.32), Color(1.0, 0.78, 0.48), false)
+			lamp.material_override = _mat(Color(1.0, 0.72, 0.42), 0.05, 0.25)
+		# Pipe racks and timber cargo pallets break up repeated container silhouettes.
+		for pipe_index in range(3):
+			var pipe := MeshInstance3D.new()
+			var pipe_mesh := CylinderMesh.new()
+			pipe_mesh.top_radius = 0.15
+			pipe_mesh.bottom_radius = 0.15
+			pipe_mesh.height = 3.2
+			pipe.mesh = pipe_mesh
+			pipe.rotation_degrees.z = 90.0
+			pipe.position = Vector3(-6.4, 0.55 + float(pipe_index) * 0.34, -38.0)
+			pipe.material_override = _mat(Color(0.38, 0.46, 0.52), 0.76, 0.28)
+			segment.add_child(pipe)
+		for slat in range(5):
+			_part(segment, Vector3(6.5, 0.18 + float(slat) * 0.06, -40.0), Vector3(1.7, 0.07, 0.14), Color(0.48, 0.30, 0.16), false)
+
+func _advance_scrolling_scenery(delta: float) -> void:
+	var furthest_back := -INF
+	for segment in scenery_segments:
+		segment.position.z += current_speed * delta
+		furthest_back = minf(furthest_back, segment.position.z)
+	for segment in scenery_segments:
+		if segment.position.z > 28.0:
+			segment.position.z = furthest_back - SCENERY_SEGMENT_LENGTH
+			furthest_back = segment.position.z
+
 func _add_multimesh_box(parent: Node3D, box_size: Vector3, color: Color, transforms: Array[Transform3D], metallic: float = 0.05) -> void:
 	if transforms.is_empty():
 		return
@@ -194,11 +230,12 @@ func _advance_track(delta: float) -> void:
 			segment.position.z = recycle_z - TRACK_SEGMENT_LENGTH
 			recycle_z = segment.position.z
 
-func _add_container(x: float, z: float, scale_factor: float, paint: Color) -> void:
+func _add_container(x: float, z: float, scale_factor: float, paint: Color, parent: Node3D = null) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(x, 0.0, z)
 	root.scale = Vector3.ONE * scale_factor
-	add_child(root)
+	var container_parent: Node3D = self if parent == null else parent
+	container_parent.add_child(root)
 	var length := 6.1
 	var width := 2.45
 	var height := 2.65
@@ -231,6 +268,7 @@ func _add_container(x: float, z: float, scale_factor: float, paint: Color) -> vo
 		_part(root, Vector3(side * (width * 0.5 + 0.055), 0.42, -length * 0.20), Vector3(0.035, 0.30, 0.72), Color(0.82, 0.78, 0.62), false)
 		for stripe in range(4):
 			_part(root, Vector3(side * (width * 0.5 + 0.06), 0.30 + float(stripe) * 0.055, -length * 0.20), Vector3(0.025, 0.018, 0.60), Color(0.18, 0.20, 0.21), false)
+	return root
 
 func _add_pipe_bundle(x: float, z: float) -> void:
 	var root := Node3D.new()
@@ -1164,6 +1202,7 @@ func _process(delta: float) -> void:
 		fps_label.modulate = Color(0.55, 1.0, 0.62) if fps >= 55 else (Color(1.0, 0.78, 0.28) if fps >= 40 else Color(1.0, 0.38, 0.32))
 	run_time += delta
 	_advance_track(delta)
+	_advance_scrolling_scenery(delta)
 	score_fraction += delta * 12.0
 	if score_fraction >= 1.0:
 		var gained := int(score_fraction)
