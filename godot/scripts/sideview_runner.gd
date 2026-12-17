@@ -40,6 +40,10 @@ var sfx_player: AudioStreamPlayer
 var music_enabled := true
 var sfx_enabled := true
 var sfx_streams := {}
+var menu_page := "home"
+var upgrade_coin_level := 0
+var upgrade_shield_level := 0
+var upgrade_magnet_level := 0
 
 func _ready() -> void:
 	rng.randomize()
@@ -190,7 +194,19 @@ func _input(event: InputEvent) -> void:
 		if paused:
 			_handle_pause_tap(touch_pos)
 		elif not started or dead:
-			if not started and Rect2(110.0, 625.0, 240.0, 58.0).has_point(touch_pos):
+			if not dead and menu_page == "upgrades" and Rect2(110.0, 765.0, 500.0, 62.0).has_point(touch_pos):
+				menu_page = "home"
+			elif not dead and menu_page == "upgrades" and Rect2(90.0, 520.0, 540.0, 65.0).has_point(touch_pos):
+				_buy_upgrade(0)
+			elif not dead and menu_page == "upgrades" and Rect2(90.0, 600.0, 540.0, 65.0).has_point(touch_pos):
+				_buy_upgrade(1)
+			elif not dead and menu_page == "upgrades" and Rect2(90.0, 680.0, 540.0, 45.0).has_point(touch_pos):
+				_buy_upgrade(2)
+			elif not dead and menu_page == "home" and Rect2(110.0, 710.0, 500.0, 70.0).has_point(touch_pos):
+				_start()
+			elif not dead and menu_page == "home" and Rect2(110.0, 790.0, 500.0, 58.0).has_point(touch_pos):
+				menu_page = "upgrades"
+			elif not started and Rect2(110.0, 625.0, 240.0, 58.0).has_point(touch_pos):
 				music_enabled = not music_enabled
 				music_player.stream_paused = not music_enabled
 			elif not started and Rect2(370.0, 625.0, 240.0, 58.0).has_point(touch_pos):
@@ -214,7 +230,19 @@ func _input(event: InputEvent) -> void:
 		elif paused:
 			_handle_pause_tap(mouse_pos)
 		elif not started or dead:
-			if not started and Rect2(110.0, 625.0, 240.0, 58.0).has_point(mouse_pos):
+			if not dead and menu_page == "upgrades" and Rect2(110.0, 765.0, 500.0, 62.0).has_point(mouse_pos):
+				menu_page = "home"
+			elif not dead and menu_page == "upgrades" and Rect2(90.0, 520.0, 540.0, 65.0).has_point(mouse_pos):
+				_buy_upgrade(0)
+			elif not dead and menu_page == "upgrades" and Rect2(90.0, 600.0, 540.0, 65.0).has_point(mouse_pos):
+				_buy_upgrade(1)
+			elif not dead and menu_page == "upgrades" and Rect2(90.0, 680.0, 540.0, 45.0).has_point(mouse_pos):
+				_buy_upgrade(2)
+			elif not dead and menu_page == "home" and Rect2(110.0, 710.0, 500.0, 70.0).has_point(mouse_pos):
+				_start()
+			elif not dead and menu_page == "home" and Rect2(110.0, 790.0, 500.0, 58.0).has_point(mouse_pos):
+				menu_page = "upgrades"
+			elif not started and Rect2(110.0, 625.0, 240.0, 58.0).has_point(mouse_pos):
 				music_enabled = not music_enabled
 				music_player.stream_paused = not music_enabled
 			elif not started and Rect2(370.0, 625.0, 240.0, 58.0).has_point(mouse_pos):
@@ -244,6 +272,7 @@ func _handle_pause_tap(pos: Vector2) -> void:
 		paused = false
 		started = false
 		dead = false
+		menu_page = "home"
 
 func _jump() -> void:
 	if not started or paused or dead:
@@ -279,6 +308,8 @@ func _start() -> void:
 	shield_charges = 0
 	double_coin_time = 0.0
 	extra_lives = 0
+	shield_charges = 1 if upgrade_shield_level > 0 else 0
+	magnet_time = 2.0 * upgrade_magnet_level
 	bonus_clock = 5.0
 	hoverboard_time = 0.0
 
@@ -380,6 +411,9 @@ func _save_progress() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("progress", "best", best)
 	cfg.set_value("progress", "wallet_coins", wallet_coins)
+	cfg.set_value("upgrades", "coin", upgrade_coin_level)
+	cfg.set_value("upgrades", "shield", upgrade_shield_level)
+	cfg.set_value("upgrades", "magnet", upgrade_magnet_level)
 	cfg.save("user://grisha_jump.cfg")
 
 func _load_best() -> void:
@@ -387,6 +421,9 @@ func _load_best() -> void:
 	if cfg.load("user://grisha_jump.cfg") == OK:
 		best = int(cfg.get_value("progress", "best", 0))
 		wallet_coins = int(cfg.get_value("progress", "wallet_coins", 0))
+		upgrade_coin_level = int(cfg.get_value("upgrades", "coin", 0))
+		upgrade_shield_level = int(cfg.get_value("upgrades", "shield", 0))
+		upgrade_magnet_level = int(cfg.get_value("upgrades", "magnet", 0))
 
 func _draw() -> void:
 	var view := get_viewport_rect().size
@@ -406,7 +443,10 @@ func _draw() -> void:
 	_draw_grisha()
 	_draw_hud()
 	if not started:
-		_panel("GRISHA JUMP", "БЕСКОНЕЧНЫЙ ЗАБЕГ", "КОСНИСЬ, ЧТОБЫ ИГРАТЬ")
+		if menu_page == "upgrades":
+			_draw_upgrades_menu()
+		else:
+			_draw_main_menu()
 	elif paused:
 		_draw_pause_panel()
 	elif dead:
@@ -540,6 +580,49 @@ func _draw_hud() -> void:
 	var status := "МАГНИТ %.0fс" % magnet_time if magnet_time > 0.0 else ("РАНЕЦ %.0fс" % jetpack_time if jetpack_time > 0.0 else ("ХОВЕРБОРД %.0fс" % hoverboard_time if hoverboard_time > 0.0 else ("ЩИТ АКТИВЕН" if shield_charges > 0 else ("МОНЕТЫ x2 %.0fс" % double_coin_time if double_coin_time > 0.0 else ("ЖИЗНИ +%d" % extra_lives if extra_lives > 0 else "")))))
 	if status != "":
 		draw_string(ThemeDB.fallback_font, Vector2(360, 98), status, HORIZONTAL_ALIGNMENT_CENTER, 230, 18, Color("#8df3ff"))
+
+func _draw_main_menu() -> void:
+	draw_rect(Rect2(38, 390, 644, 500), Color("#101e2b", 0.94))
+	draw_rect(Rect2(50, 402, 620, 476), Color("#263f52"))
+	draw_string(ThemeDB.fallback_font, Vector2(360, 500), "GRISHA JUMP", HORIZONTAL_ALIGNMENT_CENTER, 590, 46, Color("#ffbd4a"))
+	draw_string(ThemeDB.fallback_font, Vector2(360, 560), "БЕСКОНЕЧНЫЙ ЗАБЕГ", HORIZONTAL_ALIGNMENT_CENTER, 590, 23, Color.WHITE)
+	draw_string(ThemeDB.fallback_font, Vector2(360, 605), "РЕКОРД %d м   •   МОНЕТЫ %d" % [best, wallet_coins], HORIZONTAL_ALIGNMENT_CENTER, 590, 20, Color("#8df3ff"))
+	draw_rect(Rect2(110, 710, 500, 70), Color("#e87932"), true, 12.0)
+	draw_string(ThemeDB.fallback_font, Vector2(360, 754), "ИГРАТЬ", HORIZONTAL_ALIGNMENT_CENTER, 470, 24, Color.WHITE)
+	draw_rect(Rect2(110, 790, 500, 58), Color("#38566b"), true, 12.0)
+	draw_string(ThemeDB.fallback_font, Vector2(360, 827), "УЛУЧШЕНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
+
+func _draw_upgrades_menu() -> void:
+	draw_rect(Rect2(38, 365, 644, 540), Color("#101e2b", 0.96))
+	draw_rect(Rect2(50, 377, 620, 516), Color("#263f52"))
+	draw_string(ThemeDB.fallback_font, Vector2(360, 455), "УЛУЧШЕНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 590, 38, Color("#ffbd4a"))
+	draw_string(ThemeDB.fallback_font, Vector2(360, 495), "КОШЕЛЁК: %d МОНЕТ" % wallet_coins, HORIZONTAL_ALIGNMENT_CENTER, 570, 20, Color("#ffe39a"))
+	var names := ["БОНУС МОНЕТ  +1 ЗА ПОДБОР", "СТАРТОВЫЙ ЩИТ  +1 ЗАРЯД", "МАГНИТ  +2 СЕКУНДЫ"]
+	var levels := [upgrade_coin_level, upgrade_shield_level, upgrade_magnet_level]
+	for i in range(3):
+		var y := 520.0 + i * 80.0
+		var price := 50 * (levels[i] + 1)
+		draw_rect(Rect2(90, y, 540, 62), Color("#38566b"), true, 10.0)
+		draw_string(ThemeDB.fallback_font, Vector2(112, y + 25), names[i], HORIZONTAL_ALIGNMENT_LEFT, 490, 17, Color.WHITE)
+		draw_string(ThemeDB.fallback_font, Vector2(112, y + 48), "УРОВЕНЬ %d/3   •   ЦЕНА %d" % [levels[i], price], HORIZONTAL_ALIGNMENT_LEFT, 490, 15, Color("#ffd15c"))
+	draw_rect(Rect2(110, 765, 500, 62), Color("#e87932"), true, 12.0)
+	draw_string(ThemeDB.fallback_font, Vector2(360, 804), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
+
+func _buy_upgrade(kind: int) -> void:
+	var levels := [upgrade_coin_level, upgrade_shield_level, upgrade_magnet_level]
+	if levels[kind] >= 3:
+		return
+	var price := 50 * (levels[kind] + 1)
+	if wallet_coins < price:
+		return
+	wallet_coins -= price
+	if kind == 0:
+		upgrade_coin_level += 1
+	elif kind == 1:
+		upgrade_shield_level += 1
+	else:
+		upgrade_magnet_level += 1
+	_save_progress()
 
 func _draw_pause_panel() -> void:
 	draw_rect(Rect2(38, 350, 644, 520), Color("#101e2b", 0.96))
