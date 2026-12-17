@@ -45,8 +45,9 @@ var upgrade_coin_level := 0
 var upgrade_shield_level := 0
 var upgrade_magnet_level := 0
 var selected_world := 0
-var lifetime_distance := 0
+var lifetime_distance := 0.0
 var lifetime_coins := 0
+var obstacles_dodged := 0
 var quest_rewards := [false, false, false]
 
 func _ready() -> void:
@@ -126,6 +127,7 @@ func _process(delta: float) -> void:
 	if started and not paused and not dead:
 		run_time += delta
 		distance += SPEED * delta / 100.0
+		lifetime_distance += SPEED * delta / 100.0
 		var current_speed := minf(760.0, SPEED + distance * 1.15)
 		spawn_clock -= delta
 		coin_clock -= delta
@@ -460,6 +462,7 @@ func _save_progress() -> void:
 	cfg.set_value("world", "selected", selected_world)
 	cfg.set_value("stats", "lifetime_distance", lifetime_distance)
 	cfg.set_value("stats", "lifetime_coins", lifetime_coins)
+	cfg.set_value("stats", "obstacles_dodged", obstacles_dodged)
 	for i in range(3):
 		cfg.set_value("quests", "reward_%d" % i, quest_rewards[i])
 	cfg.save("user://grisha_jump.cfg")
@@ -475,6 +478,7 @@ func _load_best() -> void:
 		selected_world = int(cfg.get_value("world", "selected", 0))
 		lifetime_distance = int(cfg.get_value("stats", "lifetime_distance", 0))
 		lifetime_coins = int(cfg.get_value("stats", "lifetime_coins", 0))
+		obstacles_dodged = int(cfg.get_value("stats", "obstacles_dodged", 0))
 		for i in range(3):
 			quest_rewards[i] = bool(cfg.get_value("quests", "reward_%d" % i, false))
 
@@ -677,7 +681,7 @@ func _draw_quests_menu() -> void:
 	draw_rect(Rect2(50, 377, 620, 516), Color("#263f52"))
 	draw_string(ThemeDB.fallback_font, Vector2(360, 455), "ЗАДАНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 590, 38, Color("#ffbd4a"))
 	var labels := ["ПРОБЕЖАТЬ 5000 м", "СОБРАТЬ 100 МОНЕТ", "ПРЕОДОЛЕТЬ 50 ПРЕПЯТСТВИЙ"]
-	var progress := [mini(lifetime_distance, 5000), mini(lifetime_coins, 100), mini(lifetime_distance, 50)]
+	var progress := [mini(int(lifetime_distance), 5000), mini(lifetime_coins, 100), mini(obstacles_dodged, 50)]
 	var targets := [5000, 100, 50]
 	for i in range(3):
 		var y := 520.0 + i * 90.0
@@ -689,7 +693,7 @@ func _draw_quests_menu() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(360, 842), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
 
 func _claim_quest(index: int) -> void:
-	var progress := [lifetime_distance, lifetime_coins, lifetime_distance]
+	var progress := [int(lifetime_distance), lifetime_coins, obstacles_dodged]
 	var targets := [5000, 100, 50]
 	if progress[index] < targets[index] or quest_rewards[index]:
 		return
@@ -699,10 +703,10 @@ func _claim_quest(index: int) -> void:
 
 func _check_quest_rewards() -> void:
 	for i in range(3):
-		var progress := [lifetime_distance, lifetime_coins, lifetime_distance]
+		var progress := [int(lifetime_distance), lifetime_coins, obstacles_dodged]
 		var targets := [5000, 100, 50]
 		if progress[i] >= targets[i] and not quest_rewards[i]:
-			pass
+			continue
 
 func _draw_upgrades_menu() -> void:
 	draw_rect(Rect2(38, 365, 644, 540), Color("#101e2b", 0.96))
