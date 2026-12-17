@@ -225,6 +225,9 @@ func _input(event: InputEvent) -> void:
 		elif event.keycode == KEY_ENTER and (not started or dead):
 			_start()
 	if event is InputEventScreenTouch and event.pressed:
+		_touch_started_in_gameplay = started and not paused and not dead
+		if _touch_started_in_gameplay:
+			_touch_y = event.position.y
 		var touch_pos := _screen_to_game(event.position)
 		if started and not dead and _pause_button_rect().has_point(touch_pos):
 			paused = not paused
@@ -293,14 +296,16 @@ func _input(event: InputEvent) -> void:
 				_start()
 		else:
 			_touch_y = event.position.y
-	if event is InputEventScreenTouch and not event.pressed and started and not paused and not dead:
-		var dy: float = event.position.y - _touch_y
-		if dy < -35.0:
-			_jump()
-		elif dy > 35.0:
-			_slide()
-		else:
-			_jump()
+	if event is InputEventScreenTouch and not event.pressed:
+		if _touch_started_in_gameplay and started and not paused and not dead:
+			var dy: float = event.position.y - _touch_y
+			if dy < -35.0:
+				_jump()
+			elif dy > 35.0:
+				_slide()
+			else:
+				_jump()
+		_touch_started_in_gameplay = false
 	if event is InputEventMouseButton and event.pressed:
 		var mouse_pos := _screen_to_game(event.position)
 		if started and not dead and _pause_button_rect().has_point(mouse_pos):
@@ -371,6 +376,7 @@ func _input(event: InputEvent) -> void:
 			_jump()
 
 var _touch_y := 0.0
+var _touch_started_in_gameplay := false
 
 func _screen_to_game(pos: Vector2) -> Vector2:
 	var view := get_viewport_rect().size
