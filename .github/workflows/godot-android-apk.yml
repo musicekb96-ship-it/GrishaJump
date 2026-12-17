@@ -64,6 +64,15 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
+      - name: Generate rigged 3D characters with Blender
+        run: |
+          wget -q https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf blender-4.2.3-linux-x64.tar.xz
+          ./blender-4.2.3-linux-x64/blender -b --python tools/blender/build_characters.py
+          test -s godot/assets/characters/grisha.glb
+          test -s godot/assets/characters/pursuer.glb
+          ls -lh godot/assets/characters/*.glb
+
       - name: Import and validate project
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --quit
 
