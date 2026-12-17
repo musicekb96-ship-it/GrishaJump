@@ -14,6 +14,10 @@ var game_started := false
 var game_over := false
 var hud: Label
 var message: Label
+var obstacle_nodes: Array[Node3D] = []
+var leg_left: Node3D
+var leg_right: Node3D
+var run_clock := 0.0
 
 func _ready() -> void:
 	_build_environment()
@@ -70,6 +74,15 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, name 
 	return mi
 
 func _build_track() -> void:
+	var floor_body := StaticBody3D.new()
+	floor_body.name = "TrackCollision"
+	floor_body.position = Vector3(65, -0.72, 0)
+	var floor_shape := CollisionShape3D.new()
+	var floor_box := BoxShape3D.new()
+	floor_box.size = Vector3(TRACK_LENGTH, 0.5, 8)
+	floor_shape.shape = floor_box
+	floor_body.add_child(floor_shape)
+	world_root.add_child(floor_body)
 	var ballast := _mat(Color(0.12, 0.14, 0.16))
 	var sleeper := _mat(Color(0.22, 0.13, 0.08))
 	var steel := _mat(Color(0.43, 0.52, 0.59), 0.82, 0.28)
@@ -135,8 +148,8 @@ func _build_player() -> void:
 		ear.position = Vector3(side * 0.31, 1.7, 0)
 		ear.material_override = orange
 		player.add_child(ear)
-	var leg := _box(player, Vector3(0.2, 0.52, 0.22), Vector3(-0.15, 0.32, 0), pants, "LeftLeg")
-	_box(player, Vector3(0.2, 0.52, 0.22), Vector3(0.15, 0.32, 0), pants, "RightLeg")
+	leg_left = _box(player, Vector3(0.2, 0.52, 0.22), Vector3(-0.15, 0.32, 0), pants, "LeftLeg")
+	leg_right = _box(player, Vector3(0.2, 0.52, 0.22), Vector3(0.15, 0.32, 0), pants, "RightLeg")
 	_box(player, Vector3(0.28, 0.12, 0.38), Vector3(-0.15, 0.07, 0.06), orange, "LeftSneaker")
 	_box(player, Vector3(0.28, 0.12, 0.38), Vector3(0.15, 0.07, 0.06), orange, "RightSneaker")
 	# Collision shape is deliberately separate from visible character meshes.
@@ -199,7 +212,7 @@ func _jump_or_start() -> void:
 		player.velocity.y = JUMP_VELOCITY
 
 func is_on_floor() -> bool:
-	return player.global_position.y <= 1.12
+	return player.is_on_floor()
 
 func _spawn_obstacle(at_x: float) -> void:
 	var obstacle := StaticBody3D.new()
@@ -216,25 +229,42 @@ func _spawn_obstacle(at_x: float) -> void:
 	shape.shape = collider
 	obstacle.add_child(shape)
 	world_root.add_child(obstacle)
+	obstacle_nodes.append(obstacle)
 
 func _process(delta: float) -> void:
 	if not game_started or game_over:
 		return
 	score += RUN_SPEED * delta
+	run_clock += delta
 	player.velocity.x = RUN_SPEED
 	player.velocity.y -= GRAVITY * delta
 	player.move_and_slide()
-	if player.position.y < 0.95:
-		player.position.y = 1.0
+	if player.get_slide_collision_count() > 0:
+		for i in range(player.get_slide_collision_count()):
+			var collider := player.get_slide_collision(i).get_collider()
+			if collider is StaticBody3D and collider.name != "TrackCollision":
+				game_over = true
+				message.text = "ЗАБЕГ ОКОНЧЕН\nДистанция: %dm\nКоснись, чтобы повторить" % int(score)
+				return
+	if player.is_on_floor():
 		player.velocity.y = 0.0
+	if leg_left and leg_right and player.is_on_floor():
+		leg_left.rotation.z = sin(run_clock * 13.0) * 0.48
+		leg_right.rotation.z = -sin(run_clock * 13.0) * 0.48
 	obstacle_timer -= delta
 	if obstacle_timer <= 0.0:
 		_spawn_obstacle(player.position.x + 26.0)
 		obstacle_timer = randf_range(2.2, 3.4)
 	camera.position.x = player.position.x - 4.0
 	hud.text = "ДИСТАНЦИЯ  %dm" % int(score)
+	for obstacle in obstacle_nodes.duplicate():
+		if not is_instance_valid(obstacle):
+			obstacle_nodes.erase(obstacle)
+		elif obstacle.position.x < player.position.x - 8.0:
+			obstacle.queue_free()
+			obstacle_nodes.erase(obstacle)
 	if player.position.x > 150.0:
 		player.position.x -= 120.0
-		for child in world_root.get_children():
-			if child is StaticBody3D:
-				child.queue_free()
+		for obstacle in obstacle_nodes:
+			obstacle.position.x -= 120.0
+		camera.position.x = player.position.x - 4.0
