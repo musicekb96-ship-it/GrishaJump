@@ -235,9 +235,12 @@ func _play_character_clip(animator: AnimationPlayer, clip_name: String, fallback
 	var prefix := "Grisha_" if animator == player_animator else "Pursuer_"
 	var full_name := prefix + clip_name
 	if animator.has_animation(full_name):
-		animator.play(full_name, 0.10)
+		if animator.current_animation != full_name:
+			animator.play(full_name, 0.10)
 	elif animator.has_animation(prefix + fallback):
-		animator.play(prefix + fallback, 0.10)
+		var fallback_name := prefix + fallback
+		if animator.current_animation != fallback_name:
+			animator.play(fallback_name, 0.10)
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
