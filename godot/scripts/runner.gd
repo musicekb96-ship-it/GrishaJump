@@ -530,22 +530,61 @@ func _make_ladder_rig() -> Node3D:
 func _make_coin() -> Node3D:
 	var root := Node3D.new()
 	root.set_meta("coin", true)
+	var coin_material := _mat(Color(1.0, 0.68, 0.035), 0.82, 0.16)
+	coin_material.emission_enabled = true
+	coin_material.emission = Color(0.72, 0.32, 0.015)
+	coin_material.emission_energy_multiplier = 0.22
 	var mesh := MeshInstance3D.new()
 	var cylinder := CylinderMesh.new()
 	cylinder.top_radius = 0.42
 	cylinder.bottom_radius = 0.42
-	cylinder.height = 0.12
+	cylinder.height = 0.14
 	mesh.mesh = cylinder
-	mesh.material_override = _mat(Color(1.0, 0.72, 0.05), 0.78, 0.18)
+	mesh.material_override = coin_material
 	mesh.rotation_degrees.x = 90
 	root.add_child(mesh)
+	var star := Label3D.new()
+	star.text = "★"
+	star.font_size = 92
+	star.pixel_size = 0.006
+	star.position = Vector3(0, 0, -0.085)
+	star.rotation_degrees.x = 90
+	star.modulate = Color(1.0, 0.91, 0.42)
+	star.outline_size = 8
+	star.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	root.add_child(star)
 	return root
 
 func _make_pickup(kind: String) -> Node3D:
 	var root := Node3D.new()
-	var color := Color(0.1, 0.75, 1.0) if kind == "magnet" else Color(1.0, 0.42, 0.08)
-	_part(root, Vector3.ZERO, Vector3(0.7, 0.7, 0.7), color, true)
 	root.set_meta("pickup", kind)
+	if kind == "magnet":
+		var ring := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.20
+		torus.outer_radius = 0.34
+		ring.mesh = torus
+		ring.material_override = _mat(Color(0.12, 0.78, 1.0), 0.62, 0.2)
+		root.add_child(ring)
+		_part(root, Vector3(-0.27, -0.05, 0), Vector3(0.16, 0.42, 0.22), Color(0.92, 0.18, 0.22))
+		_part(root, Vector3(0.27, -0.05, 0), Vector3(0.16, 0.42, 0.22), Color(0.92, 0.18, 0.22))
+		_part(root, Vector3(-0.27, 0.20, 0), Vector3(0.16, 0.12, 0.22), Color(0.12, 0.78, 1.0))
+		_part(root, Vector3(0.27, 0.20, 0), Vector3(0.16, 0.12, 0.22), Color(0.12, 0.78, 1.0))
+	else:
+		_part(root, Vector3(0, 0, 0.18), Vector3(0.52, 0.62, 0.24), Color(0.95, 0.43, 0.07))
+		_part(root, Vector3(0, 0.34, 0.18), Vector3(0.42, 0.16, 0.22), Color(0.18, 0.22, 0.26))
+		for side in [-1.0, 1.0]:
+			_part(root, Vector3(side * 0.32, -0.12, 0.18), Vector3(0.18, 0.48, 0.22), Color(0.62, 0.68, 0.72))
+			var flame := MeshInstance3D.new()
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.035
+			cone.bottom_radius = 0.13
+			cone.height = 0.42
+			flame.mesh = cone
+			flame.position = Vector3(side * 0.32, -0.48, 0.18)
+			flame.material_override = _mat(Color(1.0, 0.34, 0.035), 0.05, 0.24)
+			root.add_child(flame)
+	root.scale = Vector3.ONE * 0.92
 	return root
 
 func _process(delta: float) -> void:
