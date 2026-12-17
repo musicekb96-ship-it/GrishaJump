@@ -502,8 +502,6 @@ func _build_camera() -> void:
 	# Tilt down toward the track. Positive X was aiming above the horizon.
 	camera.rotation_degrees = Vector3(-15, 0, 0)
 	camera.fov = 66
-	camera.position_smoothing_enabled = true
-	camera.position_smoothing_speed = 8.0
 	add_child(camera)
 	camera.current = true
 
@@ -942,7 +940,7 @@ func _make_obstacle(kind: int) -> Node3D:
 	return root
 
 func _destroy_obstacle(obstacle: Node3D) -> void:
-	var impact_position := obstacle.global_position + Vector3(0.0, 0.62, 0.0)
+	var impact_position := obstacle.position + Vector3(0.0, 0.62, 0.0)
 	var obstacle_kind := int(obstacle.get_meta("obstacle_kind", 0))
 	var debris_color := Color(0.50, 0.32, 0.19)
 	if obstacle_kind == 1:
@@ -970,7 +968,7 @@ func _destroy_obstacle(obstacle: Node3D) -> void:
 		collision.shape = collision_shape
 		fragment.add_child(collision)
 		add_child(fragment)
-		fragment.global_position = impact_position + Vector3(rng.randf_range(-0.9, 0.9), rng.randf_range(-0.15, 0.8), rng.randf_range(-0.48, 0.48))
+		fragment.position = impact_position + Vector3(rng.randf_range(-0.9, 0.9), rng.randf_range(-0.15, 0.8), rng.randf_range(-0.48, 0.48))
 		fragment.rotation = Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(0.0, TAU), rng.randf_range(-0.7, 0.7))
 		fragment.apply_central_impulse(Vector3(rng.randf_range(-3.8, 3.8), rng.randf_range(2.0, 5.2), rng.randf_range(-2.2, 2.2)))
 		fragment.apply_torque_impulse(Vector3(rng.randf_range(-1.8, 1.8), rng.randf_range(-1.8, 1.8), rng.randf_range(-1.8, 1.8)))
@@ -1075,7 +1073,7 @@ func _play_pickup_sound(kind: String) -> void:
 func _spawn_pickup_burst(world_position: Vector3, tint: Color) -> void:
 	var burst := GPUParticles3D.new()
 	burst.name = "PickupBurst"
-	burst.global_position = world_position
+	burst.position = world_position
 	burst.amount = 22
 	burst.lifetime = 0.48
 	burst.one_shot = true
