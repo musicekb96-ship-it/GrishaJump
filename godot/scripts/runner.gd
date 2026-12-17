@@ -638,6 +638,10 @@ func _reset_run_state() -> void:
 			item.queue_free()
 	world_items.clear()
 	_spawn_initial_items()
+	# Every new run must begin in the running state, not inherit the previous
+	# run's fall, stumble, jetpack or game-over animation.
+	_play_character_clip(player_animator, "Run")
+	_play_character_clip(chaser_animator, "Run")
 
 func _restart_run() -> void:
 	game_over_screen.visible = false
@@ -1095,7 +1099,7 @@ func _input(event: InputEvent) -> void:
 			_swipe_consumed = false
 	elif event is InputEventScreenDrag and _touch_tracking:
 		var drag_delta: Vector2 = event.position - _touch_start
-		if drag_delta.length() >= 48.0 and not _swipe_consumed:
+		if not _swipe_consumed and _is_swipe_action_ready(drag_delta):
 			_process_swipe(drag_delta)
 			_swipe_consumed = true
 	elif event is InputEventKey and event.pressed:
@@ -1107,6 +1111,13 @@ func _input(event: InputEvent) -> void:
 var _touch_start := Vector2.ZERO
 var _touch_tracking := false
 var _swipe_consumed := false
+
+func _is_swipe_action_ready(delta: Vector2) -> bool:
+	# Use the threshold for the dominant axis. A short vertical drag must not
+	# be consumed as a swipe before it reaches the jump/slide threshold.
+	if absf(delta.x) > absf(delta.y):
+		return absf(delta.x) >= 48.0
+	return absf(delta.y) >= 65.0
 
 func _process_swipe(delta: Vector2) -> void:
 	if absf(delta.x) > absf(delta.y) and absf(delta.x) >= 48.0:
