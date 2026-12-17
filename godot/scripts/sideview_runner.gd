@@ -81,14 +81,20 @@ func _input(event: InputEvent) -> void:
 			touch_active = false
 			if not started or game_over:
 				_start_run()
+			elif paused:
+				paused = false
 			elif absf(delta.y) > 35.0:
 				if delta.y < 0.0:
 					_jump()
 				else:
 					_slide()
+			else:
+				_jump()
 	if event is InputEventMouseButton and event.pressed:
 		if not started or game_over:
 			_start_run()
+		elif paused:
+			paused = false
 		else:
 			_jump()
 
