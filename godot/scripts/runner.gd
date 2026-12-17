@@ -38,7 +38,7 @@ var hud_logo_label: Label
 var ui_layer: CanvasLayer
 var world_environment: Environment
 var sun_light: DirectionalLight3D
-var quality_profile := "medium"
+var quality_profile := "high"
 var quality_buttons: Array[Button] = []
 var pickup_particle_amount := 18
 var menu_screen: Control
@@ -261,12 +261,14 @@ func _add_static_freight_wagon(center_x: float, center_z: float, side: float, wa
 	# Freight container body, frame, corner posts and side ribs.
 	_part(wagon, Vector3(0.0, 2.05, 0.0), Vector3(2.55, 3.65, 10.8), paint, false)
 	_part(wagon, Vector3(0.0, 0.20, 0.0), Vector3(3.0, 0.34, 12.0), Color(0.16, 0.19, 0.22), false)
+	var rib_transforms: Array[Transform3D] = []
 	for x_side in [-1.0, 1.0]:
 		for rib_index in range(21):
 			var rib_z := -5.15 + float(rib_index) * 0.515
-			_part(wagon, Vector3(x_side * 1.30, 2.05, rib_z), Vector3(0.07, 3.42, 0.075), paint.lightened(0.12), false)
+			rib_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x_side * 1.30, 2.05, rib_z)))
 		for z_end in [-5.35, 5.35]:
 			_part(wagon, Vector3(x_side * 1.34, 2.05, z_end), Vector3(0.12, 3.75, 0.16), Color(0.18, 0.21, 0.24), false)
+	_add_multimesh_box(wagon, Vector3(0.07, 3.42, 0.075), paint.lightened(0.12), rib_transforms)
 	# Underframe and two bogies with visible wheelsets.
 	for bogie_z in [-4.25, 4.25]:
 		_part(wagon, Vector3(0.0, 0.48, bogie_z), Vector3(2.65, 0.34, 2.0), Color(0.15, 0.18, 0.21), false)
@@ -1566,9 +1568,9 @@ func _load_progress() -> void:
 	var data := ConfigFile.new()
 	if data.load("user://grisha_progress.cfg") == OK:
 		best_score = int(data.get_value("stats", "best_score", 0))
-		quality_profile = str(data.get_value("settings", "quality_profile", "medium"))
+		quality_profile = str(data.get_value("settings", "quality_profile", "high"))
 	if quality_profile not in ["low", "medium", "high"]:
-		quality_profile = "medium"
+		quality_profile = "high"
 
 func _save_progress() -> void:
 	var data := ConfigFile.new()
