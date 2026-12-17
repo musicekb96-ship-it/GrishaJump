@@ -122,11 +122,17 @@ func _run_sideview_tests() -> void:
 
 	game.get("coins").append(Vector2(170.0, 990.0))
 	var wallet_before_coin := int(game.get("wallet_coins"))
+	var particles_before_coin := game.get("particles").size()
 	game.call("_check_hits")
 	if int(game.get("wallet_coins")) != wallet_before_coin + 1:
 		failures.append("coin pickup did not increase the persistent wallet")
 	if float(game.get("coin_pop_time")) <= 0.0:
 		failures.append("coin pickup did not trigger the HUD counter animation")
+	if game.get("particles").size() < particles_before_coin + 8:
+		failures.append("coin pickup did not emit the golden sparkle burst")
+	game.call("_check_hits")
+	if int(game.get("wallet_coins")) != wallet_before_coin + 1:
+		failures.append("a collected coin was awarded more than once")
 
 	game.set("best", 8000)
 	game.call("_select_world", 5)
