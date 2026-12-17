@@ -107,6 +107,8 @@ func _build_world() -> void:
 	_add_lift(7.0, -28.0, 1.0)
 	_add_crane(7.5, -57.0, 0.75)
 	_add_lift(-7.5, -68.0, 0.8)
+	_add_gantry_crane(0.0, -31.0, 1.0)
+	_add_gantry_crane(0.0, -66.0, 0.78)
 	_add_yard_lights()
 
 func _build_track_segments() -> void:
@@ -256,6 +258,47 @@ func _add_lift(x: float, z: float, scale_factor: float) -> void:
 		_part(rig, Vector3(rail_x, 4.65, -1.5), Vector3(0.10, 0.82, 0.10), Color(0.96, 0.63, 0.08))
 	for z_offset in [-2.18, -0.82]:
 		_part(rig, Vector3(0, 5.02, z_offset), Vector3(1.9, 0.10, 0.10), Color(0.96, 0.63, 0.08))
+
+func _add_gantry_crane(center_x: float, z: float, scale_factor: float) -> void:
+	# Portal-style container gantry crane: twin legs, braced crossbeam, trolley and suspended spreader.
+	var rig := Node3D.new()
+	rig.position = Vector3(center_x, 0.0, z)
+	rig.scale = Vector3.ONE * scale_factor
+	add_child(rig)
+	var steel := Color(0.82, 0.48, 0.12)
+	var dark_steel := Color(0.20, 0.25, 0.29)
+	var safety := Color(0.96, 0.72, 0.12)
+	for side in [-1.0, 1.0]:
+		var leg_x := side * 8.0
+		_part(rig, Vector3(leg_x, 5.2, 0.0), Vector3(0.62, 10.4, 0.78), steel, false)
+		_part(rig, Vector3(leg_x, 0.48, 0.0), Vector3(2.2, 0.55, 2.8), dark_steel, false)
+		_part(rig, Vector3(leg_x, 10.0, 0.0), Vector3(1.0, 0.5, 1.2), safety, false)
+		# Diagonal portal bracing on both faces.
+		for face_z in [-0.48, 0.48]:
+			var brace := _part(rig, Vector3(leg_x * 0.78, 5.4, face_z), Vector3(0.22, 8.0, 0.22), dark_steel, false)
+			brace.rotation_degrees.z = side * 13.0
+		# Access ladder and service platform.
+		_part(rig, Vector3(leg_x - side * 0.52, 4.7, 0.0), Vector3(0.10, 7.8, 0.10), dark_steel, false)
+		for rung in range(18):
+			_part(rig, Vector3(leg_x - side * 0.52, 1.0 + float(rung) * 0.42, 0.0), Vector3(0.12, 0.07, 0.55), safety, false)
+	# Main bridge and top machinery rails.
+	_part(rig, Vector3(0.0, 10.9, 0.0), Vector3(17.2, 1.05, 1.25), steel, false)
+	_part(rig, Vector3(0.0, 11.52, 0.0), Vector3(17.5, 0.18, 1.42), dark_steel, false)
+	for x in [-7.3, -5.8, 5.8, 7.3]:
+		_part(rig, Vector3(x, 11.65, 0.0), Vector3(0.18, 0.25, 1.5), safety, false)
+	# Trolley carriage, cable drums and four hanging hoist lines.
+	_part(rig, Vector3(0.8, 11.85, 0.0), Vector3(2.2, 0.65, 1.7), dark_steel, false)
+	_part(rig, Vector3(0.8, 12.22, 0.0), Vector3(1.2, 0.16, 1.2), safety, false)
+	for x_offset in [-0.72, 0.72]:
+		for z_offset in [-0.48, 0.48]:
+			_part(rig, Vector3(0.8 + x_offset, 7.3, z_offset), Vector3(0.055, 8.7, 0.055), Color(0.10, 0.12, 0.14), false)
+	_part(rig, Vector3(0.8, 2.85, 0.0), Vector3(4.0, 0.22, 2.0), safety, false)
+	for x_offset in [-1.75, 1.75]:
+		_part(rig, Vector3(0.8 + x_offset, 2.55, 0.0), Vector3(0.16, 0.55, 0.16), dark_steel, false)
+	# Warning lamps on the bridge ends.
+	for side in [-1.0, 1.0]:
+		var lamp := _part(rig, Vector3(side * 7.8, 11.75, 0.72), Vector3(0.24, 0.24, 0.24), Color(1.0, 0.24, 0.06), true)
+		lamp.material_override = _mat(Color(1.0, 0.24, 0.06), 0.3, 0.12)
 
 func _add_yard_lights() -> void:
 	for z in [-12.0, -38.0, -64.0]:
