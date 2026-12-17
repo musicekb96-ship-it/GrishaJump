@@ -330,10 +330,10 @@ def make_rig(name, chaser=False):
             thigh_bone = "thigh.L" if side<0 else "thigh.R"
             shin_bone = "shin.L" if side<0 else "shin.R"
             # Sleeves sit beyond the torso edge, leaving a clear human arm silhouette.
-            part_rigid("Rounded shoulder cap",(side*arm_inner,0.38,1.66),(0.16,0.19,0.19),HOOD,upper_bone)
-            limb("Hoodie upper sleeve",(side*arm_inner,0.38,1.67),(side*arm_outer,0.38,1.35),0.15,HOOD,upper_bone)
-            limb("Hoodie forearm",(side*arm_outer,0.38,1.35),(side*arm_wrist,0.38,1.08),0.12,HOOD,lower_bone)
-            part_rigid("Wrist cuff",(side*arm_wrist,0.37,1.075),(0.14,0.15,0.075),STRIPE,lower_bone)
+            part_rigid("Rounded shoulder cap",(side*arm_inner,0.29,1.68),(0.13,0.15,0.15),HOOD,upper_bone)
+            limb("Hoodie upper sleeve",(side*arm_inner,0.29,1.67),(side*arm_outer,0.29,1.35),0.125,HOOD,upper_bone)
+            limb("Hoodie forearm",(side*arm_outer,0.29,1.35),(side*arm_wrist,0.29,1.08),0.105,HOOD,lower_bone)
+            part_rigid("Wrist cuff",(side*arm_wrist,0.28,1.075),(0.12,0.13,0.06),STRIPE,lower_bone)
             # Continuous trouser volumes overlap at the knee and ankle for a solid readable run silhouette.
             part("Upper trouser leg",(side*0.17,0.005,0.73),(0.235,0.225,0.43),PANTS,thigh_bone)
             part("Lower trouser leg",(side*0.18,-0.005,0.34),(0.205,0.205,0.34),PANTS,shin_bone)
@@ -342,15 +342,15 @@ def make_rig(name, chaser=False):
             part("Cargo pocket flap",(side*0.30,-0.085,0.82),(0.08,0.025,0.045),STRIPE,thigh_bone)
             part("Ankle cuff",(side*0.18,-0.015,0.17),(0.20,0.22,0.075),STRIPE,shin_bone)
             hand_bone = "lower_arm.L" if side<0 else "lower_arm.R"
-            part_rigid("Hand",(side*arm_wrist,0.36,1.04),(0.105,0.09,0.12),SKIN,hand_bone)
+            part_rigid("Hand",(side*arm_wrist,0.27,1.04),(0.095,0.085,0.11),SKIN,hand_bone)
             # Individual fingers and thumb improve the silhouette at gameplay camera distance.
             for finger_index in range(4):
                 finger_x = side*(arm_wrist-0.07 + finger_index*0.045)
                 finger_length = 0.075 - abs(1.5-finger_index)*0.008
-                part_rigid("Finger",(finger_x,0.35,1.00-finger_length*0.45),(0.022,0.026,finger_length*0.58),SKIN,hand_bone)
-                part_rigid("Finger tip",(finger_x,0.35,0.995-finger_length),(0.020,0.024,0.022),SKIN,hand_bone)
-            part_rigid("Thumb",(side*(arm_wrist-0.14),0.35,1.045),(0.032,0.035,0.065),SKIN,hand_bone)
-            part_rigid("Thumb tip",(side*(arm_wrist-0.155),0.34,1.005),(0.026,0.028,0.028),SKIN,hand_bone)
+                part_rigid("Finger",(finger_x,0.26,1.00-finger_length*0.45),(0.022,0.026,finger_length*0.58),SKIN,hand_bone)
+                part_rigid("Finger tip",(finger_x,0.26,0.995-finger_length),(0.020,0.024,0.022),SKIN,hand_bone)
+            part_rigid("Thumb",(side*(arm_wrist-0.14),0.26,1.045),(0.032,0.035,0.065),SKIN,hand_bone)
+            part_rigid("Thumb tip",(side*(arm_wrist-0.155),0.25,1.005),(0.026,0.028,0.028),SKIN,hand_bone)
             part("Sneaker",(side*0.18,-0.10,0.10),(0.16,0.27,0.105),SHOE,"shin.L" if side<0 else "shin.R")
             part("Sneaker sole",(side*0.18,-0.12,0.035),(0.17,0.28,0.035),STRIPE,"shin.L" if side<0 else "shin.R")
             part("Sneaker toe cap",(side*0.18,-0.245,0.115),(0.145,0.055,0.060),HOOD,"shin.L" if side<0 else "shin.R")
@@ -374,21 +374,21 @@ def make_rig(name, chaser=False):
             lower_bone = "lower_arm.L" if side<0 else "lower_arm.R"
             thigh_bone = "thigh.L" if side<0 else "thigh.R"
             shin_bone = "shin.L" if side<0 else "shin.R"
-            part_rigid("Rounded jacket shoulder",(side*arm_inner,0.38,1.66),(0.17,0.20,0.20),DARK,upper_bone)
-            limb("Pursuer upper sleeve",(side*arm_inner,0.38,1.68),(side*arm_outer,0.38,1.32),0.17,DARK,upper_bone)
-            limb("Pursuer forearm",(side*arm_outer,0.38,1.32),(side*arm_wrist,0.38,1.06),0.13,DARK,lower_bone)
-            part_rigid("Reflective sleeve cuff",(side*arm_wrist,0.37,1.075),(0.15,0.16,0.075),YELLOW,lower_bone)
+            part_rigid("Rounded jacket shoulder",(side*arm_inner,0.29,1.68),(0.14,0.16,0.16),DARK,upper_bone)
+            limb("Pursuer upper sleeve",(side*arm_inner,0.29,1.68),(side*arm_outer,0.29,1.32),0.14,DARK,upper_bone)
+            limb("Pursuer forearm",(side*arm_outer,0.29,1.32),(side*arm_wrist,0.29,1.06),0.11,DARK,lower_bone)
+            part_rigid("Reflective sleeve cuff",(side*arm_wrist,0.28,1.075),(0.13,0.14,0.06),YELLOW,lower_bone)
             part("Upper work trouser",(side*0.19,0.005,0.72),(0.25,0.24,0.44),DARK,thigh_bone)
             part("Lower work trouser",(side*0.20,-0.005,0.34),(0.22,0.22,0.36),DARK,shin_bone)
             part("Work knee pad",(side*0.20,-0.22,0.58),(0.18,0.04,0.16),YELLOW,thigh_bone)
             part("Boot cuff",(side*0.20,-0.015,0.16),(0.22,0.23,0.08),YELLOW,shin_bone)
             hand_bone = "lower_arm.L" if side<0 else "lower_arm.R"
-            part_rigid("Hand",(side*arm_wrist,0.36,1.04),(0.11,0.10,0.12),SKIN,hand_bone)
+            part_rigid("Hand",(side*arm_wrist,0.27,1.04),(0.10,0.09,0.11),SKIN,hand_bone)
             for finger_index in range(4):
                 finger_x = side*(arm_wrist-0.065 + finger_index*0.048)
-                part_rigid("Work glove finger",(finger_x,0.35,0.99),(0.024,0.032,0.075),DARK,hand_bone)
-                part_rigid("Glove fingertip",(finger_x,0.35,0.945),(0.022,0.030,0.024),DARK,hand_bone)
-            part_rigid("Work glove thumb",(side*(arm_wrist-0.14),0.35,1.035),(0.035,0.04,0.07),DARK,hand_bone)
+                part_rigid("Work glove finger",(finger_x,0.26,0.99),(0.024,0.032,0.075),DARK,hand_bone)
+                part_rigid("Glove fingertip",(finger_x,0.26,0.945),(0.022,0.030,0.024),DARK,hand_bone)
+            part_rigid("Work glove thumb",(side*(arm_wrist-0.14),0.26,1.035),(0.035,0.04,0.07),DARK,hand_bone)
             part("Work boot",(side*0.20,-0.1,0.10),(0.17,0.28,0.12),SHOE,"shin.L" if side<0 else "shin.R")
 
     # Parent lettering and non-deforming detail to the rig as a whole.
