@@ -65,6 +65,9 @@ var camera: Camera3D
 var player_animator: AnimationPlayer
 var chaser_animator: AnimationPlayer
 var jet_trail: GPUParticles3D
+var jet_trail_left: GPUParticles3D
+var jet_trail_right: GPUParticles3D
+var backpack_visual: Node3D
 var magnet_field: Node3D
 var rng := RandomNumberGenerator.new()
 var player_arms: Array[Node3D] = []
@@ -538,8 +541,16 @@ func _build_player() -> void:
 	player.add_child(model)
 	player_animator = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_play_imported_run_animation(player_animator, "Grisha_Run", "Grisha")
-	jet_trail = _make_thruster_particles(player, Vector3(0, -0.55, 0.30), Color(1.0, 0.34, 0.045), 34)
+	backpack_visual = _make_jetpack_visual()
+	backpack_visual.name = "GrishaJetpack"
+	backpack_visual.position = Vector3(0.0, 1.02, 0.34)
+	backpack_visual.visible = false
+	player.add_child(backpack_visual)
+	jet_trail_left = _make_thruster_particles(player, Vector3(-0.27, 0.67, 0.55), Color(1.0, 0.34, 0.045), 28)
+	jet_trail_right = _make_thruster_particles(player, Vector3(0.27, 0.67, 0.55), Color(1.0, 0.34, 0.045), 28)
+	jet_trail = jet_trail_left
 	jet_trail.emitting = false
+	jet_trail_right.emitting = false
 	_apply_quality_profile(quality_profile)
 	board_visual = _make_hoverboard_visual()
 	board_visual.name = "HoverboardVisual"
@@ -951,6 +962,12 @@ func _reset_run_state() -> void:
 	slide_time = 0.0
 	animation_lock_time = 0.0
 	jet_time = 0.0
+	if backpack_visual != null:
+		backpack_visual.visible = false
+	if jet_trail_left != null:
+		jet_trail_left.emitting = false
+	if jet_trail_right != null:
+		jet_trail_right.emitting = false
 	magnet_time = 0.0
 	board_time = 0.0
 	if board_visual != null:
@@ -988,8 +1005,21 @@ func _resume_game() -> void:
 	get_tree().paused = false
 
 func _return_to_menu() -> void:
+	# Return in-place instead of reloading the scene. Reloading could re-enter
+	# startup/input callbacks while the previous run was still being torn down.
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	paused = false
+	game_started = false
+	game_over = false
+	for item in world_items:
+		if is_instance_valid(item):
+			item.queue_free()
+	world_items.clear()
+	for child in get_children():
+		if child.has_meta("debris_fragment") or child.name == "PickupBurst":
+			child.queue_free()
+	_reset_run_state()
+	_show_main_menu()
 
 func _quit_game() -> void:
 	get_tree().quit()
@@ -1070,12 +1100,18 @@ func _make_obstacle(kind: int) -> Node3D:
 		_part(root, Vector3(0, 0.55, 0), Vector3(2.0, 1.1, 0.65), Color(0.55, 0.36, 0.22))
 		for x in [-0.7, -0.35, 0, 0.35, 0.7]:
 			_part(root, Vector3(x, 0.58, 0.36), Vector3(0.09, 1.0, 0.08), Color(0.72, 0.54, 0.35))
+		for y in [0.18, 0.92]:
+			for x in [-0.78, 0.78]:
+				_part(root, Vector3(x, y, 0.405), Vector3(0.12, 0.12, 0.035), Color(0.24, 0.19, 0.14), true)
 	elif kind == 1:
 		# Warning barrier: also requires a jump.
 		root.set_meta("required_action", "jump")
 		_part(root, Vector3(0, 0.55, 0), Vector3(2.1, 1.1, 0.35), Color(0.9, 0.23, 0.08))
 		for x in [-0.7, 0.0, 0.7]:
-			_part(root, Vector3(x, 0.55, 0.2), Vector3(0.45, 1.0, 0.08), Color(1.0, 0.85, 0.16))
+			var stripe := _part(root, Vector3(x, 0.55, 0.2), Vector3(0.45, 1.0, 0.08), Color(1.0, 0.85, 0.16))
+			stripe.rotation_degrees.z = -18.0
+		for x in [-0.94, 0.94]:
+			_part(root, Vector3(x, 0.12, 0.0), Vector3(0.22, 0.20, 0.62), Color(0.18, 0.22, 0.26), false)
 	elif kind == 2:
 		# Overhead clearance bar: slide underneath; jumping does not help.
 		root.set_meta("required_action", "slide")
@@ -1098,6 +1134,18 @@ func _make_obstacle(kind: int) -> Node3D:
 				pipe.position = Vector3(float(col) * 0.34 - 0.51, 0.68 + float(row) * 0.34, 0.0)
 				pipe.material_override = _mat(Color(0.40 + float(col) * 0.035, 0.46, 0.50), 0.78, 0.28)
 				root.add_child(pipe)
+				for end_sign in [-1.0, 1.0]:
+					var collar := MeshInstance3D.new()
+					var collar_mesh := TorusMesh.new()
+					collar_mesh.inner_radius = 0.16
+					collar_mesh.outer_radius = 0.205
+					collar_mesh.rings = 16
+					collar_mesh.ring_segments = 8
+					collar.mesh = collar_mesh
+					collar.rotation_degrees.y = 90.0
+					collar.position = Vector3(pipe.position.x, pipe.position.y, end_sign * 0.91)
+					collar.material_override = _mat(Color(0.20, 0.25, 0.29), 0.86, 0.24)
+					root.add_child(collar)
 	elif kind == 4:
 		# Low concrete cable-protection block with a reflective top edge.
 		root.set_meta("required_action", "jump")
@@ -1326,17 +1374,19 @@ func _make_thruster_particles(parent: Node3D, local_position: Vector3, tint: Col
 	var particles := GPUParticles3D.new()
 	particles.position = local_position
 	particles.amount = particle_count
-	particles.lifetime = 0.34
+	particles.lifetime = 0.42
 	particles.explosiveness = 0.0
-	particles.emitting = true
+	particles.emitting = false
 	var process_material := ParticleProcessMaterial.new()
 	process_material.direction = Vector3(0, -1, 0)
-	process_material.spread = 13.0
-	process_material.initial_velocity_min = 2.8
-	process_material.initial_velocity_max = 5.8
-	process_material.gravity = Vector3(0, -1.5, 0)
-	process_material.scale_min = 0.07
-	process_material.scale_max = 0.19
+	process_material.spread = 19.0
+	process_material.initial_velocity_min = 3.8
+	process_material.initial_velocity_max = 7.2
+	process_material.gravity = Vector3(0, -2.2, 0)
+	process_material.damping_min = 0.35
+	process_material.damping_max = 0.8
+	process_material.scale_min = 0.055
+	process_material.scale_max = 0.17
 	process_material.color = tint
 	particles.process_material = process_material
 	var flame_mesh := SphereMesh.new()
@@ -1346,12 +1396,55 @@ func _make_thruster_particles(parent: Node3D, local_position: Vector3, tint: Col
 	flame_material.albedo_color = tint
 	flame_material.emission_enabled = true
 	flame_material.emission = tint
-	flame_material.emission_energy_multiplier = 2.4
+	flame_material.emission_energy_multiplier = 3.2
 	flame_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	flame_mesh.material = flame_material
 	particles.draw_pass_1 = flame_mesh
+	var core_mesh := SphereMesh.new()
+	core_mesh.radius = 0.045
+	core_mesh.height = 0.09
+	var core_material := StandardMaterial3D.new()
+	core_material.albedo_color = Color(1.0, 0.92, 0.62)
+	core_material.emission_enabled = true
+	core_material.emission = Color(1.0, 0.62, 0.12)
+	core_material.emission_energy_multiplier = 4.0
+	core_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	core_mesh.material = core_material
+	particles.draw_pass_2 = core_mesh
 	parent.add_child(particles)
 	return particles
+
+func _make_jetpack_visual() -> Node3D:
+	var root := Node3D.new()
+	# Compact industrial flight pack, visibly strapped to Grisha's back.
+	var shell := _part(root, Vector3(0, 0.0, 0.0), Vector3(0.78, 0.78, 0.34), Color(0.16, 0.21, 0.27), false)
+	shell.material_override = _mat(Color(0.16, 0.21, 0.27), 0.58, 0.42)
+	var center_panel := _part(root, Vector3(0, 0.02, 0.185), Vector3(0.48, 0.50, 0.045), Color(0.88, 0.36, 0.08), false)
+	center_panel.material_override = _mat(Color(0.88, 0.36, 0.08), 0.36, 0.28)
+	for side in [-1.0, 1.0]:
+		var canister := MeshInstance3D.new()
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius = 0.15
+		cylinder.bottom_radius = 0.15
+		cylinder.height = 0.82
+		cylinder.radial_segments = 24
+		canister.mesh = cylinder
+		canister.position = Vector3(side * 0.29, -0.02, 0.0)
+		canister.material_override = _mat(Color(0.42, 0.49, 0.55), 0.82, 0.36)
+		root.add_child(canister)
+		var nozzle := MeshInstance3D.new()
+		var nozzle_mesh := CylinderMesh.new()
+		nozzle_mesh.top_radius = 0.09
+		nozzle_mesh.bottom_radius = 0.17
+		nozzle_mesh.height = 0.20
+		nozzle_mesh.radial_segments = 20
+		nozzle.mesh = nozzle_mesh
+		nozzle.position = Vector3(side * 0.29, -0.48, 0.0)
+		nozzle.material_override = _mat(Color(0.12, 0.15, 0.19), 0.88, 0.48)
+		root.add_child(nozzle)
+		for y in [-0.30, 0.30]:
+			_part(root, Vector3(side * 0.43, y, 0.02), Vector3(0.10, 0.12, 0.42), Color(0.08, 0.11, 0.15), false)
+	return root
 
 func _make_hoverboard_visual() -> Node3D:
 	var root := Node3D.new()
@@ -1470,6 +1563,12 @@ func _process(delta: float) -> void:
 					_play_pickup_sound("board")
 				elif type == "jet":
 					jet_time = 6.0
+					if backpack_visual != null:
+						backpack_visual.visible = true
+					if jet_trail_left != null:
+						jet_trail_left.emitting = true
+					if jet_trail_right != null:
+						jet_trail_right.emitting = true
 					_play_character_clip(player_animator, "JetpackFlight")
 					_spawn_pickup_burst(item.global_position, Color(1.0, 0.38, 0.06))
 					_play_pickup_sound("jet")
@@ -1508,6 +1607,13 @@ func _process(delta: float) -> void:
 	if jet_time > 0.0:
 		jet_time = maxf(0.0, jet_time - delta)
 		if jet_time <= 0.0:
+			# Retract the pack and exhausts together when powered flight expires.
+			if backpack_visual != null:
+				backpack_visual.visible = false
+			if jet_trail_left != null:
+				jet_trail_left.emitting = false
+			if jet_trail_right != null:
+				jet_trail_right.emitting = false
 			# Ease out of powered flight with a small downward velocity instead of freezing mid-air.
 			jump_velocity = -1.6
 			_play_character_clip(player_animator, "Airborne")
@@ -1523,8 +1629,10 @@ func _process(delta: float) -> void:
 		else:
 			board_visual.position.y = -0.13
 			board_visual.rotation = Vector3.ZERO
-	if jet_trail != null:
-		jet_trail.emitting = jet_time > 0.0
+	if jet_trail_left != null:
+		jet_trail_left.emitting = jet_time > 0.0
+	if jet_trail_right != null:
+		jet_trail_right.emitting = jet_time > 0.0
 	if magnet_field != null:
 		magnet_field.visible = magnet_time > 0.0
 		if magnet_time > 0.0:
