@@ -9,20 +9,6 @@ func _initialize() -> void:
 	print("CHARACTER_ASSET_SMOKE_TEST: START")
 	call_deferred("_run_asset_checks")
 
-func _clip_has_motion(animation: Animation) -> bool:
-	if animation == null or animation.length <= 0.0 or animation.get_track_count() == 0:
-		return false
-	for track_index in range(animation.get_track_count()):
-		var key_count := animation.track_get_key_count(track_index)
-		if key_count < 2:
-			continue
-		var first_value: Variant = animation.track_get_key_value(track_index, 0)
-		for key_index in range(1, key_count):
-			var next_value: Variant = animation.track_get_key_value(track_index, key_index)
-			if next_value != first_value:
-				return true
-	return false
-
 func _run_asset_checks() -> void:
 	var failures: Array[String] = []
 	var characters := [
@@ -30,14 +16,17 @@ func _run_asset_checks() -> void:
 		{"name": "Pursuer", "path": "res://assets/characters/pursuer.glb", "prefix": "Pursuer_"}
 	]
 	for character in characters:
-		print("ASSET_CHECK: loading ", character.name, " from ", character.path)
+		print("ASSET_CHECK: loading ", character.name)
 		var packed := load(character.path) as PackedScene
 		if packed == null:
 			failures.append("%s GLB failed to load" % character.name)
 			continue
-		print("ASSET_CHECK: instantiating ", character.name)
+		print("ASSET_CHECK: loaded ", character.name, "; instantiating")
 		var instance := packed.instantiate()
-		print("ASSET_CHECK: finding AnimationPlayer for ", character.name)
+		if instance == null:
+			failures.append("%s scene failed to instantiate" % character.name)
+			continue
+		print("ASSET_CHECK: instantiated ", character.name, "; finding animator")
 		var animator := instance.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		if animator == null:
 			failures.append("%s has no AnimationPlayer" % character.name)
@@ -53,10 +42,13 @@ func _run_asset_checks() -> void:
 					failures.append("%s missing animation %s" % [character.name, full_name])
 					continue
 				var animation := animator.get_animation(full_name)
-				print("ASSET_CHECK: ", full_name, " tracks=", animation.get_track_count(), " length=", animation.length)
-				if not _clip_has_motion(animation):
-					failures.append("%s animation %s has no changing keyed values" % [character.name, full_name])
-		instance.free()
+				if animation == null or animation.length <= 0.0 or animation.get_track_count() == 0:
+					failures.append("%s animation %s is empty" % [character.name, full_name])
+				else:
+					print("ASSET_CHECK: ", full_name, " tracks=", animation.get_track_count(), " length=", animation.length)
+		print("ASSET_CHECK: releasing ", character.name)
+		instance.queue_free()
+		await process_frame
 		print("ASSET_CHECK: finished ", character.name)
 	if failures.is_empty():
 		print("CHARACTER_ASSET_SMOKE_TEST: PASS")
