@@ -21,7 +21,21 @@ jobs:
           wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
           unzip -q Godot_v4.3-stable_linux.x86_64.zip
           chmod +x Godot_v4.3-stable_linux.x86_64
-      - name: Import and parse project
-        run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --quit
-      - name: Run side-view scene smoke test
-        run: timeout 20s ./Godot_v4.3-stable_linux.x86_64 --headless --path godot --quit-after 120
+      - name: Import and parse project (fail on script errors)
+        shell: bash
+        run: |
+          set -o pipefail
+          ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR:" /tmp/godot-import.log; then
+            echo "Godot import reported script errors."
+            exit 1
+          fi
+      - name: Run side-view scene smoke test (fail on runtime errors)
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 20s ./Godot_v4.3-stable_linux.x86_64 --headless --path godot --quit-after 120 2>&1 | tee /tmp/godot-smoke.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR:" /tmp/godot-smoke.log; then
+            echo "Godot scene smoke test reported runtime errors."
+            exit 1
+          fi
