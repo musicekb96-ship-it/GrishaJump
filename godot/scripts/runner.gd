@@ -41,6 +41,8 @@ var chaser: Node3D
 var camera: Camera3D
 var player_animator: AnimationPlayer
 var chaser_animator: AnimationPlayer
+var jet_trail: GPUParticles3D
+var magnet_field: Node3D
 var rng := RandomNumberGenerator.new()
 var player_arms: Array[Node3D] = []
 var player_legs: Array[Node3D] = []
@@ -259,6 +261,22 @@ func _build_player() -> void:
 	player.add_child(model)
 	player_animator = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_play_imported_run_animation(player_animator, "Grisha_Run", "Grisha")
+	jet_trail = _make_thruster_particles(player, Vector3(0, -0.55, 0.30), Color(1.0, 0.34, 0.045), 34)
+	jet_trail.emitting = false
+	magnet_field = Node3D.new()
+	magnet_field.name = "MagnetField"
+	magnet_field.position = Vector3(0, 0.9, 0)
+	magnet_field.visible = false
+	player.add_child(magnet_field)
+	for ring_index in range(3):
+		var field_ring := MeshInstance3D.new()
+		var field_mesh := TorusMesh.new()
+		field_mesh.inner_radius = 0.72 + float(ring_index) * 0.12
+		field_mesh.outer_radius = 0.77 + float(ring_index) * 0.12
+		field_ring.mesh = field_mesh
+		field_ring.rotation_degrees = Vector3(18.0 + float(ring_index) * 55.0, 0, 0)
+		field_ring.material_override = _mat(Color(0.10, 0.72, 1.0, 0.48), 0.35, 0.22)
+		magnet_field.add_child(field_ring)
 
 func _build_chaser() -> void:
 	chaser = Node3D.new()
@@ -697,6 +715,37 @@ func _spawn_pickup_burst(world_position: Vector3, tint: Color) -> void:
 	add_child(burst)
 	burst.finished.connect(burst.queue_free)
 
+func _make_thruster_particles(parent: Node3D, local_position: Vector3, tint: Color, particle_count: int) -> GPUParticles3D:
+	var particles := GPUParticles3D.new()
+	particles.position = local_position
+	particles.amount = particle_count
+	particles.lifetime = 0.34
+	particles.explosiveness = 0.0
+	particles.emitting = true
+	var process_material := ParticleProcessMaterial.new()
+	process_material.direction = Vector3(0, -1, 0)
+	process_material.spread = 13.0
+	process_material.initial_velocity_min = 2.8
+	process_material.initial_velocity_max = 5.8
+	process_material.gravity = Vector3(0, -1.5, 0)
+	process_material.scale_min = 0.07
+	process_material.scale_max = 0.19
+	process_material.color = tint
+	particles.process_material = process_material
+	var flame_mesh := SphereMesh.new()
+	flame_mesh.radius = 0.09
+	flame_mesh.height = 0.18
+	var flame_material := StandardMaterial3D.new()
+	flame_material.albedo_color = tint
+	flame_material.emission_enabled = true
+	flame_material.emission = tint
+	flame_material.emission_energy_multiplier = 2.4
+	flame_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flame_mesh.material = flame_material
+	particles.draw_pass_1 = flame_mesh
+	parent.add_child(particles)
+	return particles
+
 func _make_pickup(kind: String) -> Node3D:
 	var root := Node3D.new()
 	root.set_meta("pickup", kind)
@@ -790,6 +839,12 @@ func _process(delta: float) -> void:
 				item.position.x = lerpf(item.position.x, player.position.x, delta * 2.2)
 	if jet_time > 0.0:
 		jet_time = maxf(0.0, jet_time - delta)
+	if jet_trail != null:
+		jet_trail.emitting = jet_time > 0.0
+	if magnet_field != null:
+		magnet_field.visible = magnet_time > 0.0
+		if magnet_time > 0.0:
+			magnet_field.rotation.y += delta * 2.8
 	player.position.x = lerpf(player.position.x, target_x, delta * 12.0)
 	chaser.position.x = lerpf(chaser.position.x, player.position.x, delta * 2.0)
 	chaser.position.z = lerpf(chaser.position.z, 8.0 if game_over else 9.0, delta * 2.0)
