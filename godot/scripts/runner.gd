@@ -124,17 +124,42 @@ func _build_track_segments() -> void:
 		for x in [-3.6, -1.2, 1.2, 3.6]:
 			segment.add_child(_box(Vector3(x, -0.12, 0), Vector3(0.16, 0.24, TRACK_SEGMENT_LENGTH), Color(0.52, 0.58, 0.63), 0.72))
 			segment.add_child(_box(Vector3(x, 0.015, 0), Vector3(0.11, 0.035, TRACK_SEGMENT_LENGTH), Color(0.83, 0.87, 0.90), 0.9))
+		var sleeper_transforms: Array[Transform3D] = []
+		var plate_transforms: Array[Transform3D] = []
+		var clip_transforms: Array[Transform3D] = []
 		for z in range(-18, 20, 3):
-			segment.add_child(_box(Vector3(0, -0.30, float(z)), Vector3(8.8, 0.22, 0.42), Color(0.34, 0.25, 0.19)))
+			sleeper_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0, -0.30, float(z))))
 			for x in [-3.6, -1.2, 1.2, 3.6]:
-				# Steel baseplates, paired clips and visible fastening bolts at each sleeper.
-				segment.add_child(_box(Vector3(x, -0.15, float(z)), Vector3(0.42, 0.055, 0.5), Color(0.25, 0.28, 0.30), 0.72))
+				plate_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x, -0.15, float(z))))
 				for side in [-1.0, 1.0]:
-					segment.add_child(_box(Vector3(x + side * 0.16, -0.105, float(z) - 0.12), Vector3(0.12, 0.07, 0.12), Color(0.48, 0.52, 0.55), 0.82))
-		# Low-poly ballast stones fill the bed between sleepers for a less sterile track.
+					clip_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x + side * 0.16, -0.105, float(z) - 0.12)))
+		_add_multimesh_box(segment, Vector3(8.8, 0.22, 0.42), Color(0.34, 0.25, 0.19), sleeper_transforms)
+		_add_multimesh_box(segment, Vector3(0.42, 0.055, 0.5), Color(0.25, 0.28, 0.30), plate_transforms, 0.72)
+		_add_multimesh_box(segment, Vector3(0.12, 0.07, 0.12), Color(0.48, 0.52, 0.55), clip_transforms, 0.82)
+		# Instanced ballast stones preserve surface variation with one draw call.
+		var stone_transforms: Array[Transform3D] = []
 		for stone_index in range(12):
-			var stone := _part(segment, Vector3(rng.randf_range(-4.2, 4.2), -0.19, rng.randf_range(-19.0, 19.0)), Vector3(rng.randf_range(0.10, 0.24), rng.randf_range(0.06, 0.13), rng.randf_range(0.12, 0.28)), Color(0.34, 0.36, 0.37), true)
-			stone.rotation_degrees = Vector3(rng.randf_range(0, 35), rng.randf_range(0, 180), rng.randf_range(0, 35))
+			var stone_basis := Basis.from_euler(Vector3(rng.randf_range(0, 0.6), rng.randf_range(0, TAU), rng.randf_range(0, 0.6)))
+			stone_basis = stone_basis.scaled(Vector3(rng.randf_range(0.10, 0.24), rng.randf_range(0.06, 0.13), rng.randf_range(0.12, 0.28)))
+			stone_transforms.append(Transform3D(stone_basis, Vector3(rng.randf_range(-4.2, 4.2), -0.19, rng.randf_range(-19.0, 19.0))))
+		_add_multimesh_box(segment, Vector3.ONE, Color(0.34, 0.36, 0.37), stone_transforms)
+
+func _add_multimesh_box(parent: Node3D, box_size: Vector3, color: Color, transforms: Array[Transform3D], metallic: float = 0.05) -> void:
+	if transforms.is_empty():
+		return
+	var box := BoxMesh.new()
+	box.size = box_size
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = box
+	multi.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		multi.set_instance_transform(index, transforms[index])
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = multi
+	instance.material_override = _mat(color, metallic)
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(instance)
 
 func _advance_track(delta: float) -> void:
 	var recycle_z := -INF
