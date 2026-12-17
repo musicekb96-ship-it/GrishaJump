@@ -366,9 +366,9 @@ def make_rig(name, chaser=False):
             for frame, euler in zip(frames, poses):
                 pose.rotation_euler=euler
                 pose.keyframe_insert(data_path="rotation_euler",frame=frame,group=clip_name)
-        for fc in action.fcurves:
-            for kp in fc.keyframe_points:
-                kp.interpolation='BEZIER'
+        # Blender 5.x stores keyframes in layered Action channel bags and
+        # no longer exposes the legacy Action.fcurves collection. Blender's
+        # default keyframe interpolation is BEZIER, so no legacy pass is needed.
         action.use_fake_user=True
     arm.animation_data.action=bpy.data.actions.get(name+"_Run")
     bpy.ops.object.select_all(action='DESELECT'); arm.select_set(True)
