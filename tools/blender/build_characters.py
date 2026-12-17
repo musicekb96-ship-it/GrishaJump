@@ -219,8 +219,22 @@ def make_rig(name, chaser=False):
             x=-0.18+i*0.06
             part("Hair lock",(x,-0.02,2.40+0.02*math.sin(i)),(0.055,0.12,0.07),HAIR,"head")
         for side in (-1,1):
-            limb("Hoodie sleeve",(side*0.34,0,1.67),(side*0.49,-0.01,1.35),0.15,HOOD,"upper_arm.L" if side<0 else "upper_arm.R")
-            limb("Forearm",(side*0.49,-0.01,1.35),(side*0.50,-0.04,1.08),0.12,HOOD,"lower_arm.L" if side<0 else "lower_arm.R")
+            upper_bone = "upper_arm.L" if side<0 else "upper_arm.R"
+            lower_bone = "lower_arm.L" if side<0 else "lower_arm.R"
+            thigh_bone = "thigh.L" if side<0 else "thigh.R"
+            shin_bone = "shin.L" if side<0 else "shin.R"
+            limb("Hoodie sleeve",(side*0.34,0,1.67),(side*0.49,-0.01,1.35),0.15,HOOD,upper_bone)
+            limb("Forearm",(side*0.49,-0.01,1.35),(side*0.50,-0.04,1.08),0.12,HOOD,lower_bone)
+            # Extra overlapping anatomical volumes close the silhouette gaps in the game camera.
+            part("Rounded shoulder cap",(side*0.35,0,1.66),(0.19,0.21,0.24),HOOD,upper_bone)
+            part("Upper sleeve volume",(side*0.43,-0.005,1.49),(0.155,0.17,0.29),HOOD,upper_bone)
+            part("Forearm sleeve volume",(side*0.50,-0.035,1.20),(0.135,0.15,0.25),HOOD,lower_bone)
+            part("Wrist cuff",(side*0.50,-0.04,1.075),(0.14,0.15,0.075),STRIPE,lower_bone)
+            # Continuous trouser volumes overlap at the knee and ankle for a solid readable run silhouette.
+            part("Upper trouser leg",(side*0.17,0.005,0.73),(0.235,0.225,0.43),PANTS,thigh_bone)
+            part("Lower trouser leg",(side*0.18,-0.005,0.34),(0.205,0.205,0.34),PANTS,shin_bone)
+            part("Knee reinforcement",(side*0.18,-0.205,0.58),(0.17,0.035,0.16),DARK,thigh_bone)
+            part("Ankle cuff",(side*0.18,-0.015,0.17),(0.20,0.22,0.075),STRIPE,shin_bone)
             hand_bone = "lower_arm.L" if side<0 else "lower_arm.R"
             part("Hand",(side*0.50,-0.04,1.04),(0.105,0.09,0.12),SKIN,hand_bone)
             # Individual fingers and thumb improve the silhouette at gameplay camera distance.
@@ -250,8 +264,20 @@ def make_rig(name, chaser=False):
         face_features("Pursuer face",2.16)
         text_obj("УТЗ Груздев",(0,0.30,1.52),0.16,STRIPE)
         for side in (-1,1):
-            limb("Work sleeve",(side*0.37,0,1.68),(side*0.51,0,1.32),0.17,DARK,"upper_arm.L" if side<0 else "upper_arm.R")
-            limb("Forearm",(side*0.51,0,1.32),(side*0.53,-0.02,1.06),0.13,DARK,"lower_arm.L" if side<0 else "lower_arm.R")
+            upper_bone = "upper_arm.L" if side<0 else "upper_arm.R"
+            lower_bone = "lower_arm.L" if side<0 else "lower_arm.R"
+            thigh_bone = "thigh.L" if side<0 else "thigh.R"
+            shin_bone = "shin.L" if side<0 else "shin.R"
+            limb("Work sleeve",(side*0.37,0,1.68),(side*0.51,0,1.32),0.17,DARK,upper_bone)
+            limb("Forearm",(side*0.51,0,1.32),(side*0.53,-0.02,1.06),0.13,DARK,lower_bone)
+            part("Rounded jacket shoulder",(side*0.38,0,1.66),(0.20,0.22,0.25),DARK,upper_bone)
+            part("Upper work sleeve",(side*0.45,0,1.49),(0.17,0.18,0.30),DARK,upper_bone)
+            part("Lower work sleeve",(side*0.53,-0.02,1.20),(0.14,0.15,0.25),DARK,lower_bone)
+            part("Reflective sleeve cuff",(side*0.53,-0.025,1.075),(0.15,0.16,0.075),YELLOW,lower_bone)
+            part("Upper work trouser",(side*0.19,0.005,0.72),(0.25,0.24,0.44),DARK,thigh_bone)
+            part("Lower work trouser",(side*0.20,-0.005,0.34),(0.22,0.22,0.36),DARK,shin_bone)
+            part("Work knee pad",(side*0.20,-0.22,0.58),(0.18,0.04,0.16),YELLOW,thigh_bone)
+            part("Boot cuff",(side*0.20,-0.015,0.16),(0.22,0.23,0.08),YELLOW,shin_bone)
             hand_bone = "lower_arm.L" if side<0 else "lower_arm.R"
             part("Hand",(side*0.53,-0.02,1.04),(0.11,0.10,0.12),SKIN,hand_bone)
             for finger_index in range(4):
