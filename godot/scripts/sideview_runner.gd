@@ -716,7 +716,19 @@ func _draw_background() -> void:
 	var sky: Color = skies[world]
 	var skyline: Color = skyline_colors[world]
 	var midline: Color = midline_colors[world]
-	draw_rect(Rect2(0, 0, W, H), sky)
+	for band in range(16):
+		var t := float(band) / 15.0
+		var band_color := sky.lerp(Color("#e8d8c1"), t * 0.68)
+		draw_rect(Rect2(0, float(band) * 80.0, W, 82.0), band_color)
+	# Soft drifting cloud banks add a second parallax layer behind the scenery.
+	for cloud_index in range(3):
+		var cloud_x := fposmod(float(cloud_index) * 310.0 - world_time * 8.0, W + 260.0) - 130.0
+		var cloud_y := 205.0 + float(cloud_index % 2) * 92.0
+		var cloud_color := Color("#ffffff", 0.24)
+		_draw_circle(Vector2(cloud_x, cloud_y), 25.0, cloud_color)
+		_draw_circle(Vector2(cloud_x + 25.0, cloud_y - 10.0), 32.0, cloud_color)
+		_draw_circle(Vector2(cloud_x + 55.0, cloud_y + 1.0), 23.0, cloud_color)
+		_draw_circle(Vector2(cloud_x + 28.0, cloud_y + 10.0), 27.0, cloud_color)
 	_draw_circle(Vector2(590, 150), 92, Color("#fff0bd", 0.12))
 	_draw_circle(Vector2(590, 150), 62, Color("#ffe4a0"))
 	_draw_circle(Vector2(590, 150), 48, Color("#fff0c4", 0.45))
@@ -814,12 +826,30 @@ func _draw_background() -> void:
 	draw_rect(Rect2(0, 865, W, 8), Color("#d5dce0"))
 
 func _draw_ground() -> void:
-	draw_rect(Rect2(0, GROUND, W, H - GROUND), Color("#343b42"))
-	for x in range(-80, 820, 100):
-		var xx := float(x) - fposmod(distance * 5.0, 100.0)
-		draw_rect(Rect2(xx, GROUND + 42, 62, 22), Color("#9a6946"))
-	draw_rect(Rect2(0, GROUND + 25, W, 10), Color("#cbd2d5"))
-	draw_rect(Rect2(0, GROUND + 85, W, 10), Color("#cbd2d5"))
+	# Ballast bed, sleeper shadows and weathered wooden ties.
+	draw_rect(Rect2(0, GROUND, W, H - GROUND), Color("#303941"))
+	draw_rect(Rect2(0, GROUND + 12.0, W, 118.0), Color("#4b5155"))
+	draw_rect(Rect2(0, GROUND + 12.0, W, 5.0), Color("#687078", 0.65))
+	for stone_index in range(28):
+		var stone_x := fposmod(float(stone_index) * 47.0 - distance * 5.0, W + 70.0) - 35.0
+		var stone_y := GROUND + 18.0 + float((stone_index * 17) % 76)
+		var stone_radius := 2.5 + float(stone_index % 4) * 1.1
+		_draw_circle(Vector2(stone_x, stone_y), stone_radius, Color("#899097", 0.58))
+	for tie_index in range(-1, 11):
+		var tie_x := float(tie_index) * 88.0 - fposmod(distance * 5.0, 88.0)
+		draw_rect(Rect2(tie_x - 5.0, GROUND + 43.0, 78.0, 27.0), Color("#242d34", 0.72))
+		draw_rect(Rect2(tie_x, GROUND + 38.0, 68.0, 22.0), Color("#81583e"))
+		draw_rect(Rect2(tie_x + 3.0, GROUND + 40.0, 62.0, 4.0), Color("#bd8b5c", 0.8))
+		draw_line(Vector2(tie_x + 8.0, GROUND + 55.0), Vector2(tie_x + 58.0, GROUND + 55.0), Color("#65442f"), 2.0)
+	# Two steel rails with a dark web, polished crown and repeating fasteners.
+	for rail_y in [GROUND + 25.0, GROUND + 88.0]:
+		draw_line(Vector2(0.0, rail_y + 5.0), Vector2(W, rail_y + 5.0), Color("#202a32"), 18.0)
+		draw_line(Vector2(0.0, rail_y), Vector2(W, rail_y), Color("#aebbc2"), 11.0)
+		draw_line(Vector2(0.0, rail_y - 3.0), Vector2(W, rail_y - 3.0), Color("#eef4f5", 0.9), 2.5)
+		for bolt_index in range(-1, 11):
+			var bolt_x := float(bolt_index) * 88.0 - fposmod(distance * 5.0, 88.0) + 10.0
+			_draw_circle(Vector2(bolt_x, rail_y + 9.0), 2.7, Color("#39454e"))
+			draw_line(Vector2(bolt_x - 2.0, rail_y + 8.0), Vector2(bolt_x + 2.0, rail_y + 8.0), Color("#dce4e8"), 1.0)
 
 func _draw_coin(p: Vector2) -> void:
 	var pulse := 1.0 + sin(world_time * 7.0 + p.x) * 0.08
@@ -870,7 +900,8 @@ func _draw_grisha() -> void:
 	var running := 1.0 - airborne
 	var sliding := 1.0 if slide > 0.0 else 0.0
 	var squash := sin((1.0 - landing_time / 0.18) * PI) * 0.16 if landing_time > 0.0 else 0.0
-	var bob := sin(phase * 2.0) * 3.0 * running
+	var idle_breath := sin(world_time * 2.1) * 2.2 if not started and not dead else 0.0
+	var bob := sin(phase * 2.0) * 3.0 * running + idle_breath
 	var leg_swing := sin(phase) * 25.0 * running
 	var knee_lift := maxf(0.0, sin(phase + PI * 0.5)) * 18.0 * running
 	var arm_lift := airborne * 34.0
@@ -883,9 +914,19 @@ func _draw_grisha() -> void:
 	var torso_h := 65.0 * (1.0 - squash)
 	var torso_x := PLAYER_X + lean
 	# Backpack, straps and hoodie with a small landing compression.
-	draw_rect(Rect2(torso_x - 48, torso_y - 4, 25, 48 * (1.0 - squash)), Color("#c95d2e"))
+	# Backpack gets a raised edge, flap, side pocket and two small buckles.
+	draw_rect(Rect2(torso_x - 51, torso_y - 7, 30, 52 * (1.0 - squash)), Color("#743f2e"))
+	draw_rect(Rect2(torso_x - 49, torso_y - 10, 25, 48 * (1.0 - squash)), Color("#c95d2e"))
+	draw_rect(Rect2(torso_x - 47, torso_y - 4, 21, 17), Color("#e88b4d"))
+	draw_line(Vector2(torso_x - 46, torso_y + 18), Vector2(torso_x - 28, torso_y + 18), Color("#6f3b2b"), 2.0)
 	draw_rect(Rect2(torso_x - 33, torso_y - 18, 68, torso_h), Color("#eeeae0"))
 	draw_rect(Rect2(torso_x - 26, torso_y - 4, 54, torso_h - 25.0), outfit)
+	# Hoodie pocket, zipper, seams and bright stitching.
+	draw_line(Vector2(torso_x, torso_y - 1), Vector2(torso_x, torso_y + 47), Color("#d8e1e2", 0.78), 2.0)
+	draw_line(Vector2(torso_x - 17, torso_y + 29), Vector2(torso_x + 17, torso_y + 29), outfit.lightened(0.22), 3.0)
+	draw_line(Vector2(torso_x - 17, torso_y + 29), Vector2(torso_x - 13, torso_y + 42), outfit.lightened(0.22), 2.0)
+	draw_line(Vector2(torso_x + 17, torso_y + 29), Vector2(torso_x + 13, torso_y + 42), outfit.lightened(0.22), 2.0)
+	draw_circle(Vector2(torso_x + 3, torso_y + 8), 2.2, Color("#f6d58a"))
 	draw_line(Vector2(torso_x - 22, torso_y - 5), Vector2(torso_x - 8, torso_y + 28), Color("#d5d9d5"), 4.0)
 	draw_line(Vector2(torso_x + 22, torso_y - 5), Vector2(torso_x + 8, torso_y + 28), Color("#d5d9d5"), 4.0)
 	# Arms swing in opposite phase while running, open in the air and tuck in a slide.
@@ -907,14 +948,33 @@ func _draw_grisha() -> void:
 	draw_line(right_knee, right_foot, Color("#263443"), 13.0)
 	draw_line(left_foot, left_foot + Vector2(20, 2), Color("#f17a35"), 12.0)
 	draw_line(right_foot, right_foot + Vector2(20, 2), Color("#f17a35"), 12.0)
+	# Shoe tongues, soles and two bright lace marks keep the feet readable in motion.
+	draw_line(left_foot + Vector2(1, -3), left_foot + Vector2(13, -3), Color("#f6c26c"), 2.0)
+	draw_line(right_foot + Vector2(1, -3), right_foot + Vector2(13, -3), Color("#f6c26c"), 2.0)
+	draw_line(left_foot + Vector2(4, 1), left_foot + Vector2(16, 1), Color("#fff0d6"), 2.0)
+	draw_line(right_foot + Vector2(4, 1), right_foot + Vector2(16, 1), Color("#fff0d6"), 2.0)
 	# Face, cap and headphones.
 	_draw_circle(Vector2(PLAYER_X + lean * 0.4, head_y), 34.0, Color("#edbd96"))
+	# Small side locks sit below the cap and frame the face.
+	_draw_circle(Vector2(PLAYER_X - 27 + lean * 0.4, head_y - 22), 8.0, Color("#4a3028"))
+	_draw_circle(Vector2(PLAYER_X + 27 + lean * 0.4, head_y - 22), 8.0, Color("#4a3028"))
 	draw_rect(Rect2(PLAYER_X - 34 + lean * 0.4, head_y - 33, 68, 17), cap)
 	draw_rect(Rect2(PLAYER_X - 39 + lean * 0.4, head_y - 20, 78, 8), accent)
+	draw_line(Vector2(PLAYER_X - 27 + lean * 0.4, head_y - 30), Vector2(PLAYER_X + 18 + lean * 0.4, head_y - 30), cap.lightened(0.28), 2.0)
+	_draw_circle(Vector2(PLAYER_X + lean * 0.4, head_y - 24), 4.0, Color("#f4d18a"))
 	_draw_circle(Vector2(PLAYER_X - 35 + lean * 0.4, head_y + 2), 11.0, Color("#f28a36"))
 	_draw_circle(Vector2(PLAYER_X + 35 + lean * 0.4, head_y + 2), 11.0, Color("#f28a36"))
-	_draw_circle(Vector2(PLAYER_X - 11 + lean * 0.4, head_y + 2), 3.0, Color("#29313b"))
-	_draw_circle(Vector2(PLAYER_X + 11 + lean * 0.4, head_y + 2), 3.0, Color("#29313b"))
+	_draw_circle(Vector2(PLAYER_X - 35 + lean * 0.4, head_y + 2), 6.0, Color("#243541"))
+	_draw_circle(Vector2(PLAYER_X + 35 + lean * 0.4, head_y + 2), 6.0, Color("#243541"))
+	# Eyes now have whites, pupils and catchlights instead of flat dots.
+	_draw_circle(Vector2(PLAYER_X - 11 + lean * 0.4, head_y + 2), 4.5, Color("#fff1d9"))
+	_draw_circle(Vector2(PLAYER_X + 11 + lean * 0.4, head_y + 2), 4.5, Color("#fff1d9"))
+	_draw_circle(Vector2(PLAYER_X - 10 + lean * 0.4, head_y + 2), 2.3, Color("#29313b"))
+	_draw_circle(Vector2(PLAYER_X + 12 + lean * 0.4, head_y + 2), 2.3, Color("#29313b"))
+	_draw_circle(Vector2(PLAYER_X - 11.5 + lean * 0.4, head_y + 0.5), 0.9, Color.WHITE)
+	_draw_circle(Vector2(PLAYER_X + 10.5 + lean * 0.4, head_y + 0.5), 0.9, Color.WHITE)
+	draw_line(Vector2(PLAYER_X - 17 + lean * 0.4, head_y - 8), Vector2(PLAYER_X - 5 + lean * 0.4, head_y - 9), Color("#754d3b"), 2.0)
+	draw_line(Vector2(PLAYER_X + 5 + lean * 0.4, head_y - 9), Vector2(PLAYER_X + 17 + lean * 0.4, head_y - 8), Color("#754d3b"), 2.0)
 	_draw_arc(Vector2(PLAYER_X + lean * 0.4, head_y + 11), 10.0, 0.15, PI - 0.15, 16, Color("#9b4e38"), 2.0)
 	if airborne > 0.05:
 		_draw_arc(Vector2(PLAYER_X, head_y - 2.0), 47.0, PI + 0.15, TAU - 0.15, 24, Color("#d9f4ff", 0.75), 3.0)
