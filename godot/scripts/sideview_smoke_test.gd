@@ -39,6 +39,8 @@ func _run_sideview_tests() -> void:
 	if bool(game.get("started")):
 		failures.append("game must open in the main menu")
 
+	var game_view: Vector2 = game.get_viewport_rect().size
+	var game_scale: Vector2 = game.call("_responsive_scale", game_view)
 	# The world selector's visible Back button must match its touch hitbox.
 	game.set("started", false)
 	game.set("dead", false)
@@ -64,8 +66,6 @@ func _run_sideview_tests() -> void:
 	if pause_screen_position.distance_to(Vector2(game_view.x - 74.0, 15.0)) > 0.1:
 		failures.append("pause button hitbox is misaligned with the responsive screen transform")
 
-	var game_view: Vector2 = game.get_viewport_rect().size
-	var game_scale: Vector2 = game.call("_responsive_scale", game_view)
 	var play_screen_position := Vector2(360.0, 745.0) * game_scale
 	var play_touch_down := InputEventScreenTouch.new()
 	play_touch_down.pressed = true
