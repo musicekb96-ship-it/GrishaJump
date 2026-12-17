@@ -25,6 +25,7 @@ func _run_scene_smoke_test() -> void:
 		return
 	game.call("_start_game")
 	await process_frame
+	_audit_mesh_nodes(game)
 	var board_pickup: Node3D = game.call("_make_pickup", "board")
 	if board_pickup == null or str(board_pickup.get_meta("pickup", "")) != "board" or board_pickup.get_child_count() < 3:
 		push_error("RUNNER_SMOKE_TEST: hoverboard pickup model is incomplete")
@@ -124,3 +125,20 @@ func _run_scene_smoke_test() -> void:
 	print("RUNNER_SMOKE_TEST: PASS")
 	game.queue_free()
 	quit(0)
+
+func _audit_mesh_nodes(root_node: Node) -> void:
+	var pending: Array[Node] = [root_node]
+	while not pending.is_empty():
+		var node: Node = pending.pop_back()
+		if node is MeshInstance3D:
+			var mesh_instance := node as MeshInstance3D
+			if mesh_instance.mesh == null:
+				push_error("MESH_AUDIT: MeshInstance3D has null mesh: " + str(mesh_instance.get_path()))
+		elif node is MultiMeshInstance3D:
+			var multi_instance := node as MultiMeshInstance3D
+			if multi_instance.multimesh == null:
+				push_error("MESH_AUDIT: MultiMeshInstance3D has null multimesh: " + str(multi_instance.get_path()))
+			elif multi_instance.multimesh.mesh == null:
+				push_error("MESH_AUDIT: MultiMeshInstance3D has null source mesh: " + str(multi_instance.get_path()))
+		for child in node.get_children():
+			pending.append(child)
