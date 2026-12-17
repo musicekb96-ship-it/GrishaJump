@@ -25,7 +25,7 @@ func _run_sideview_tests() -> void:
 	if bool(game.get("started")):
 		failures.append("game must open in the main menu")
 
-	var game_view := game.get_viewport_rect().size
+	var game_view: Vector2 = game.get_viewport_rect().size
 	var game_scale := Vector2(game_view.x / 720.0, game_view.y / 1100.0)
 	var play_screen_position := Vector2(360.0, 745.0) * game_scale
 	var play_touch_down := InputEventScreenTouch.new()
