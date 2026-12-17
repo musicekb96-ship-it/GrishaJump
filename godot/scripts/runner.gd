@@ -155,20 +155,30 @@ func _build_track_segments() -> void:
 		for side in [-1.0, 1.0]:
 			segment.add_child(_box(Vector3(side * 6.1, -0.17, 0), Vector3(3.2, 0.10, TRACK_SEGMENT_LENGTH), Color(0.13, 0.16, 0.18)))
 			segment.add_child(_box(Vector3(side * 4.85, -0.10, 0), Vector3(0.075, 0.035, TRACK_SEGMENT_LENGTH), Color(0.86, 0.54, 0.13), 0.3))
+		# Four continuous rail lines are built from a recognisable rail profile:
+		# wide foot, narrow web and polished crown. Separate instanced profiles
+		# keep the steel silhouette while avoiding dozens of individual nodes.
+		var rail_foot_transforms: Array[Transform3D] = []
+		var rail_web_transforms: Array[Transform3D] = []
+		var rail_head_transforms: Array[Transform3D] = []
 		for x in [-3.6, -1.2, 1.2, 3.6]:
-			segment.add_child(_box(Vector3(x, -0.12, 0), Vector3(0.16, 0.24, TRACK_SEGMENT_LENGTH), Color(0.52, 0.58, 0.63), 0.72))
-			segment.add_child(_box(Vector3(x, 0.015, 0), Vector3(0.11, 0.035, TRACK_SEGMENT_LENGTH), Color(0.83, 0.87, 0.90), 0.9))
+			rail_foot_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x, -0.105, 0)))
+			rail_web_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x, -0.005, 0)))
+			rail_head_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x, 0.065, 0)))
+		_add_multimesh_box(segment, Vector3(0.30, 0.07, TRACK_SEGMENT_LENGTH), Color(0.28, 0.32, 0.36), rail_foot_transforms, 0.78)
+		_add_multimesh_box(segment, Vector3(0.115, 0.17, TRACK_SEGMENT_LENGTH), Color(0.34, 0.38, 0.42), rail_web_transforms, 0.82)
+		_add_multimesh_box(segment, Vector3(0.24, 0.075, TRACK_SEGMENT_LENGTH), Color(0.68, 0.72, 0.76), rail_head_transforms, 0.94)
 		var sleeper_transforms: Array[Transform3D] = []
 		var plate_transforms: Array[Transform3D] = []
 		var clip_transforms: Array[Transform3D] = []
-		for z in range(-18, 20, 3):
+		for z in range(-18, 20, 2):
 			sleeper_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0, -0.30, float(z))))
 			for x in [-3.6, -1.2, 1.2, 3.6]:
-				plate_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x, -0.15, float(z))))
+				plate_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x, -0.145, float(z))))
 				for side in [-1.0, 1.0]:
-					clip_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x + side * 0.16, -0.105, float(z) - 0.12)))
+					clip_transforms.append(Transform3D(Basis.IDENTITY, Vector3(x + side * 0.16, -0.095, float(z) - 0.12)))
 		_add_multimesh_box(segment, Vector3(8.8, 0.22, 0.42), Color(0.34, 0.25, 0.19), sleeper_transforms)
-		_add_multimesh_box(segment, Vector3(0.42, 0.055, 0.5), Color(0.25, 0.28, 0.30), plate_transforms, 0.72)
+		_add_multimesh_box(segment, Vector3(0.42, 0.065, 0.5), Color(0.25, 0.28, 0.30), plate_transforms, 0.72)
 		_add_multimesh_box(segment, Vector3(0.12, 0.07, 0.12), Color(0.48, 0.52, 0.55), clip_transforms, 0.82)
 		# Instanced ballast stones preserve surface variation with one draw call.
 		var stone_transforms: Array[Transform3D] = []
@@ -1014,6 +1024,7 @@ func _spawn_pattern(z: float) -> void:
 	for i in range(3):
 		var coin := _make_coin()
 		coin.position = Vector3(LANES[coin_lane], 1.2, z - 2.4 - i * 2.0)
+		coin.set_meta("base_height", 1.2)
 		add_child(coin)
 		world_items.append(coin)
 
@@ -1177,6 +1188,8 @@ func _make_coin() -> Node3D:
 	cylinder.top_radius = 0.42
 	cylinder.bottom_radius = 0.42
 	cylinder.height = 0.14
+	cylinder.radial_segments = 48
+	cylinder.rings = 4
 	mesh.mesh = cylinder
 	mesh.material_override = coin_material
 	mesh.rotation_degrees.x = 90
@@ -1191,17 +1204,30 @@ func _make_coin() -> Node3D:
 	rim.mesh = rim_mesh
 	rim.material_override = _mat(Color(1.0, 0.88, 0.30), 0.92, 0.12)
 	rim.rotation_degrees.x = 90
-	rim.position.z = -0.015
+	rim.position.z = 0.078
 	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(rim)
+	var back_rim := MeshInstance3D.new()
+	var back_rim_mesh := TorusMesh.new()
+	back_rim_mesh.inner_radius = 0.34
+	back_rim_mesh.outer_radius = 0.405
+	back_rim_mesh.rings = 32
+	back_rim_mesh.ring_segments = 12
+	back_rim.mesh = back_rim_mesh
+	back_rim.material_override = _mat(Color(0.78, 0.48, 0.08), 0.88, 0.18)
+	back_rim.rotation_degrees.x = 90
+	back_rim.position.z = -0.078
+	back_rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(back_rim)
 	var star := Label3D.new()
 	star.text = "★"
 	star.font_size = 92
 	star.pixel_size = 0.006
-	star.position = Vector3(0, 0, -0.085)
+	star.position = Vector3(0, 0, 0.083)
 	star.rotation_degrees.x = 90
 	star.modulate = Color(1.0, 0.91, 0.42)
 	star.outline_size = 8
+	star.modulate = Color(1.0, 0.96, 0.68)
 	star.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	root.add_child(star)
 	return root
@@ -1418,7 +1444,11 @@ func _process(delta: float) -> void:
 		item.position.z += current_speed * delta
 		# Only collectibles animate in place. Rotating the whole obstacle/ladder root
 		# caused access ladders and their platforms to spin as they approached.
-		if item.has_meta("coin") or item.has_meta("pickup"):
+		if item.has_meta("coin"):
+			var spin_phase := run_time * 4.2 + float(item.get_instance_id() % 17) * 0.21
+			item.rotation.y = spin_phase
+			item.position.y = float(item.get_meta("base_height", 1.2)) + sin(run_time * 3.8 + float(item.get_instance_id() % 13)) * 0.075
+		elif item.has_meta("pickup"):
 			item.rotate_y(delta * 1.8)
 		if item.position.z > 9.0:
 			world_items.erase(item)
