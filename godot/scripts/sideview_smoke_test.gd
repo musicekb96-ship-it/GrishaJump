@@ -122,7 +122,7 @@ func _run_sideview_tests() -> void:
 
 	game.get("coins").append(Vector2(170.0, 990.0))
 	var wallet_before_coin := int(game.get("wallet_coins"))
-	var particles_before_coin := game.get("particles").size()
+	var particles_before_coin: int = game.get("particles").size()
 	game.call("_check_hits")
 	if int(game.get("wallet_coins")) != wallet_before_coin + 1:
 		failures.append("coin pickup did not increase the persistent wallet")
