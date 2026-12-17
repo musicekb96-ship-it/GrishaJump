@@ -10,6 +10,7 @@ var lane := 1
 var target_x := 0.0
 var jump_velocity := 0.0
 var vertical := 0.0
+var animation_lock_time := 0.0
 var slide_time := 0.0
 var jet_time := 0.0
 var magnet_time := 0.0
@@ -593,10 +594,12 @@ func _menu_button_style(color: Color) -> StyleBoxFlat:
 func _try_jump() -> void:
 	if vertical <= 0.05 and ladder_time <= 0.0 and jet_time <= 0.0:
 		jump_velocity = 7.0
+		animation_lock_time = 0.18
 		_play_character_clip(player_animator, "JumpTakeoff")
 
 func _try_slide() -> void:
 	slide_time = 0.8
+	animation_lock_time = 0.0
 	_play_character_clip(player_animator, "Slide")
 
 func _show_main_menu() -> void:
@@ -639,6 +642,7 @@ func _reset_run_state() -> void:
 	vertical = 0.0
 	jump_velocity = 0.0
 	slide_time = 0.0
+	animation_lock_time = 0.0
 	jet_time = 0.0
 	magnet_time = 0.0
 	ladder_time = 0.0
@@ -1161,6 +1165,7 @@ func _physics_process(delta: float) -> void:
 			vertical = 0.0
 			jump_velocity = 0.0
 			if was_airborne:
+				animation_lock_time = 0.28
 				_play_character_clip(player_animator, "Landing")
 	player.position.y = vertical
 	if slide_time > 0.0:
@@ -1169,11 +1174,18 @@ func _physics_process(delta: float) -> void:
 	else:
 		player.scale.y = 1.0
 
+	# Return to the looping run cycle after transient actions finish.
+	if animation_lock_time > 0.0:
+		animation_lock_time = maxf(0.0, animation_lock_time - delta)
+	elif vertical <= 0.05 and slide_time <= 0.0 and jet_time <= 0.0 and ladder_time <= 0.0:
+		_play_character_clip(player_animator, "Run")
+
 func _change_lane(direction: int) -> void:
 	var previous_lane := lane
 	lane = clampi(lane + direction, 0, 2)
 	if lane != previous_lane:
 		target_x = LANES[lane]
+		animation_lock_time = 0.22
 		_play_character_clip(player_animator, "LaneChange")
 
 func _box(pos: Vector3, size: Vector3, color: Color, metallic: float = 0.15) -> MeshInstance3D:
