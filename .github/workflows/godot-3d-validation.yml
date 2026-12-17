@@ -1,0 +1,25 @@
+name: Validate GRISHA JUMP 3D
+
+on:
+  push:
+    branches: [ feature/grisha-jump-3d-final ]
+    paths:
+      - 'godot/**'
+      - '.github/workflows/godot-3d-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Import project resources
+        run: godot --headless --editor --path godot --quit
+      - name: Parse and launch main scene
+        run: godot --headless --path godot --quit-after 5
