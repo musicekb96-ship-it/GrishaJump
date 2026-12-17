@@ -21,6 +21,7 @@ permissions:
 jobs:
   export-android:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -92,9 +93,11 @@ jobs:
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --quit
 
       - name: Verify imported character animation libraries
+        timeout-minutes: 3
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --path godot --script res://scripts/asset_smoke_test.gd
 
       - name: Run gameplay scene smoke test
+        timeout-minutes: 3
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --path godot --script res://scripts/runner_smoke_test.gd
 
       - name: Export Android APK
