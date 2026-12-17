@@ -2,7 +2,7 @@ name: Build Godot Android APK
 
 on:
   push:
-    branches: [ 'godot-3d-prototype', 'art/grisha-character-rebuild', 'feature/grisha-jump-godot-4-8-3d' ]
+    branches: [ 'godot-3d-prototype', 'art/grisha-character-rebuild', 'feature/grisha-jump-godot-4-8-3d', 'fix/character-arm-proportions-2026-12-18' ]
     paths:
       - 'godot/**'
       - 'tools/blender/**'
