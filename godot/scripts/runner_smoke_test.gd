@@ -74,6 +74,24 @@ func _run_scene_smoke_test() -> void:
 			game.queue_free()
 			quit(1)
 			return
+	var breakable_obstacle: Node3D = game.call("_make_obstacle", 0)
+	if breakable_obstacle == null or not bool(breakable_obstacle.get_meta("destructible", false)):
+		push_error("RUNNER_SMOKE_TEST: jump obstacle is not marked destructible")
+		game.queue_free()
+		quit(1)
+		return
+	game.add_child(breakable_obstacle)
+	game.call("_destroy_obstacle", breakable_obstacle)
+	var debris_count := 0
+	for child in game.get_children():
+		if child is RigidBody3D and child.name == "ObstacleDebris":
+			debris_count += 1
+	if debris_count != 12:
+		push_error("RUNNER_SMOKE_TEST: obstacle destruction did not spawn 12 physical fragments")
+		game.queue_free()
+		quit(1)
+		return
+	breakable_obstacle.queue_free()
 	if not bool(game.get("game_started")):
 		push_error("RUNNER_SMOKE_TEST: gameplay did not start")
 		game.queue_free()
@@ -130,6 +148,22 @@ func _run_scene_smoke_test() -> void:
 		return
 	if game.call("_is_swipe_action_ready", Vector2(49.0, 64.0)):
 		push_error("RUNNER_SMOKE_TEST: diagonal swipe was classified by its shorter axis")
+		game.queue_free()
+		quit(1)
+		return
+	game.set("vertical", 0.02)
+	game.set("jump_velocity", -3.0)
+	game.set("landing_time", 0.0)
+	game.call("_physics_process", 0.016)
+	if float(game.get("landing_time")) <= 0.0:
+		push_error("RUNNER_SMOKE_TEST: jump landing did not enter its blended recovery state")
+		game.queue_free()
+		quit(1)
+		return
+	var first_landing_time := float(game.get("landing_time"))
+	game.call("_physics_process", 0.04)
+	if float(game.get("landing_time")) >= first_landing_time:
+		push_error("RUNNER_SMOKE_TEST: landing recovery did not progress smoothly")
 		game.queue_free()
 		quit(1)
 		return
