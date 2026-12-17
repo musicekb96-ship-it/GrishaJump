@@ -124,7 +124,7 @@ func _build_track_segments() -> void:
 		for x in [-3.6, -1.2, 1.2, 3.6]:
 			segment.add_child(_box(Vector3(x, -0.12, 0), Vector3(0.16, 0.24, TRACK_SEGMENT_LENGTH), Color(0.52, 0.58, 0.63), 0.72))
 			segment.add_child(_box(Vector3(x, 0.015, 0), Vector3(0.11, 0.035, TRACK_SEGMENT_LENGTH), Color(0.83, 0.87, 0.90), 0.9))
-		for z in range(-18, 20, 2):
+		for z in range(-18, 20, 3):
 			segment.add_child(_box(Vector3(0, -0.30, float(z)), Vector3(8.8, 0.22, 0.42), Color(0.34, 0.25, 0.19)))
 			for x in [-3.6, -1.2, 1.2, 3.6]:
 				# Steel baseplates, paired clips and visible fastening bolts at each sleeper.
@@ -134,7 +134,7 @@ func _build_track_segments() -> void:
 					var bolt := _part(segment, Vector3(x + side * 0.14, -0.065, float(z) + 0.13), Vector3(0.075, 0.075, 0.075), Color(0.72, 0.75, 0.78), true)
 					bolt.material_override = _mat(Color(0.72, 0.75, 0.78), 0.9, 0.28)
 		# Low-poly ballast stones fill the bed between sleepers for a less sterile track.
-		for stone_index in range(34):
+		for stone_index in range(12):
 			var stone := _part(segment, Vector3(rng.randf_range(-4.2, 4.2), -0.19, rng.randf_range(-19.0, 19.0)), Vector3(rng.randf_range(0.10, 0.24), rng.randf_range(0.06, 0.13), rng.randf_range(0.12, 0.28)), Color(0.34, 0.36, 0.37), true)
 			stone.rotation_degrees = Vector3(rng.randf_range(0, 35), rng.randf_range(0, 180), rng.randf_range(0, 35))
 
@@ -330,6 +330,9 @@ func _build_player() -> void:
 		return
 	var model := character_scene.instantiate()
 	model.name = "GrishaRiggedModel"
+	# Blender-authored characters face +Z after glTF axis conversion. The runner travels toward -Z.
+	# Turn the complete rig once so the face leads and the back lettering faces the chase camera.
+	model.rotation_degrees.y = 180.0
 	player.add_child(model)
 	player_animator = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_play_imported_run_animation(player_animator, "Grisha_Run", "Grisha")
@@ -360,6 +363,8 @@ func _build_chaser() -> void:
 		return
 	var model := character_scene.instantiate()
 	model.name = "PursuerRiggedModel"
+	# Keep the pursuer facing the running direction as well.
+	model.rotation_degrees.y = 180.0
 	chaser.add_child(model)
 	chaser_animator = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_play_imported_run_animation(chaser_animator, "Pursuer_Run", "Pursuer")
@@ -969,7 +974,10 @@ func _process(delta: float) -> void:
 		_spawn_pattern(-88.0)
 	for item in world_items.duplicate():
 		item.position.z += current_speed * delta
-		item.rotate_y(delta * 1.8)
+		# Only collectibles animate in place. Rotating the whole obstacle/ladder root
+		# caused access ladders and their platforms to spin as they approached.
+		if item.has_meta("coin") or item.has_meta("pickup"):
+			item.rotate_y(delta * 1.8)
 		if item.position.z > 9.0:
 			world_items.erase(item)
 			item.queue_free()
@@ -1195,6 +1203,7 @@ func _box(pos: Vector3, size: Vector3, color: Color, metallic: float = 0.15) -> 
 	mesh.mesh = box
 	mesh.position = pos
 	mesh.material_override = _mat(color, metallic)
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mesh
 
 func _part(parent: Node3D, pos: Vector3, size: Vector3, color: Color, sphere: bool = false) -> MeshInstance3D:
@@ -1210,6 +1219,9 @@ func _part(parent: Node3D, pos: Vector3, size: Vector3, color: Color, sphere: bo
 		mesh.mesh = box
 	mesh.position = pos
 	mesh.material_override = _mat(color)
+	# The procedural yard contains many small static pieces. Their individual
+	# shadow maps are expensive on mobile and add little at runner camera distance.
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mesh)
 	return mesh
 
