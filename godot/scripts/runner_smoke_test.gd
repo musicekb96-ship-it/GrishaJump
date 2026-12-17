@@ -39,6 +39,28 @@ func _run_scene_smoke_test() -> void:
 		return
 	board_pickup.free()
 	board_visual.free()
+	# Every generated wave must leave at least one lane open, and never
+	# duplicate a blocked lane. Exercise both one- and two-lane patterns.
+	for pattern_index in range(100):
+		var blocked_lanes: Array = game.call("_roll_blocked_lanes")
+		if blocked_lanes.size() < 1 or blocked_lanes.size() > 2:
+			push_error("RUNNER_SMOKE_TEST: obstacle pattern blocks an invalid number of lanes")
+			game.queue_free()
+			quit(1)
+			return
+		var unique_lanes: Dictionary = {}
+		for blocked_lane in blocked_lanes:
+			if int(blocked_lane) < 0 or int(blocked_lane) > 2 or unique_lanes.has(int(blocked_lane)):
+				push_error("RUNNER_SMOKE_TEST: obstacle pattern contains an invalid or duplicate lane")
+				game.queue_free()
+				quit(1)
+				return
+			unique_lanes[int(blocked_lane)] = true
+		if 3 - blocked_lanes.size() < 1:
+			push_error("RUNNER_SMOKE_TEST: obstacle pattern has no safe route")
+			game.queue_free()
+			quit(1)
+			return
 	if not bool(game.get("game_started")):
 		push_error("RUNNER_SMOKE_TEST: gameplay did not start")
 		game.queue_free()
