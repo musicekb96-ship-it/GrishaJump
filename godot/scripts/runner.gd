@@ -784,16 +784,18 @@ func _input(event: InputEvent) -> void:
 				return
 			_touch_start = event.position
 			_touch_tracking = true
+			_swipe_consumed = false
 		else:
 			# Some Android devices deliver a short swipe mainly as touch press/release.
-			if _touch_tracking:
+			if _touch_tracking and not _swipe_consumed:
 				_process_swipe(event.position - _touch_start)
 			_touch_tracking = false
+			_swipe_consumed = false
 	elif event is InputEventScreenDrag and _touch_tracking:
 		var drag_delta: Vector2 = event.position - _touch_start
-		if drag_delta.length() >= 48.0:
+		if drag_delta.length() >= 48.0 and not _swipe_consumed:
 			_process_swipe(drag_delta)
-			_touch_start = event.position
+			_swipe_consumed = true
 	elif event is InputEventKey and event.pressed:
 		match event.keycode:
 			KEY_LEFT: _change_lane(-1)
@@ -802,6 +804,7 @@ func _input(event: InputEvent) -> void:
 
 var _touch_start := Vector2.ZERO
 var _touch_tracking := false
+var _swipe_consumed := false
 
 func _process_swipe(delta: Vector2) -> void:
 	if absf(delta.x) > absf(delta.y) and absf(delta.x) >= 48.0:
