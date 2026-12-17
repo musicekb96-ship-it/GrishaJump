@@ -95,8 +95,17 @@ def make_rig(name, chaser=False):
         part("Hood volume",(0,0.12,1.84),(0.32,0.28,0.28),HOOD,"chest")
         part("Hood opening",(0,-0.245,1.66),(0.22,0.035,0.22),DARK,"chest")
         part("Vest back panel",(0,0.286,1.52),(0.39,0.045,0.43),VEST,"chest")
-        # white reflective piping on vest
-        for x in (-0.34,0.34): part("Vest piping",(x,0.325,1.52),(0.025,0.018,0.42),STRIPE,"chest")
+        # Tailored vest details: shoulder webbing, utility pockets, seams and hem.
+        for x in (-0.25,0.25):
+            part("Vest shoulder strap",(x,0.285,1.83),(0.075,0.035,0.22),VEST,"chest")
+            part("Vest front pocket",(x,-0.278,1.40),(0.15,0.035,0.17),VEST,"chest")
+            part("Pocket flap",(x,-0.310,1.50),(0.16,0.025,0.045),STRIPE,"chest")
+        part("Vest lower hem",(0,0.302,1.18),(0.34,0.018,0.025),STRIPE,"chest")
+        for x in (-0.34,0.34):
+            part("Vest piping",(x,0.325,1.52),(0.025,0.018,0.42),STRIPE,"chest")
+        part("Hoodie front pocket",(0,-0.275,1.30),(0.30,0.035,0.11),HOOD,"chest")
+        for x in (-0.09,0.09):
+            limb("Hood drawstring",(x,-0.29,1.68),(x,-0.30,1.48),0.012,STRIPE,"chest",0.012)
         text_obj("ПТТ",(0,0.338,1.53),0.23,STRIPE)
         part("Head",(0,0,2.15),(0.235,0.22,0.29),SKIN,"head")
         part("Hair cap",(0,0.025,2.34),(0.24,0.22,0.12),HAIR,"head")
@@ -110,10 +119,18 @@ def make_rig(name, chaser=False):
             limb("Track pants",(side*0.17,0,0.91),(side*0.18,0,0.52),0.16,PANTS,"thigh.L" if side<0 else "thigh.R",0.13)
             limb("Lower pants",(side*0.18,0,0.52),(side*0.18,-0.01,0.16),0.12,PANTS,"shin.L" if side<0 else "shin.R",0.105)
             part("Sneaker",(side*0.18,-0.10,0.10),(0.16,0.27,0.105),SHOE,"shin.L" if side<0 else "shin.R")
+            part("Sneaker sole",(side*0.18,-0.12,0.035),(0.17,0.28,0.035),STRIPE,"shin.L" if side<0 else "shin.R")
+            for lace in range(3):
+                part("Sneaker lace",(side*0.18,-0.305,0.12+lace*0.035),(0.10,0.012,0.012),STRIPE,"shin.L" if side<0 else "shin.R")
             part("White side stripe",(side*0.302,0.0,0.67),(0.018,0.025,0.24),STRIPE,"thigh.L" if side<0 else "thigh.R")
     else:
         part("Work jacket",(0,0,1.48),(0.49,0.29,0.58),DARK,"chest")
         part("Reflective belt",(0,0.0,1.12),(0.49,0.30,0.095),YELLOW,"spine")
+        part("Back reflective yoke",(0,0.292,1.83),(0.39,0.035,0.075),YELLOW,"chest")
+        for side in (-1,1):
+            part("Jacket reflective shoulder",(side*0.39,0.0,1.72),(0.07,0.30,0.045),YELLOW,"chest")
+            part("Work jacket pocket",(side*0.27,-0.292,1.42),(0.15,0.035,0.15),DARK,"chest")
+        part("Jacket seam",(0,0.305,1.24),(0.36,0.018,0.022),YELLOW,"chest")
         part("Bald head",(0,0,2.16),(0.25,0.23,0.30),SKIN,"head")
         text_obj("УТЗ Груздев",(0,0.30,1.52),0.16,STRIPE)
         for side in (-1,1):
