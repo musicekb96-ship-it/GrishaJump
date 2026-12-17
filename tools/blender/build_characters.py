@@ -177,7 +177,16 @@ def make_rig(name, chaser=False):
         for side in (-1,1):
             limb("Hoodie sleeve",(side*0.34,0,1.67),(side*0.49,-0.01,1.35),0.15,HOOD,"upper_arm.L" if side<0 else "upper_arm.R")
             limb("Forearm",(side*0.49,-0.01,1.35),(side*0.50,-0.04,1.08),0.12,HOOD,"lower_arm.L" if side<0 else "lower_arm.R")
-            part("Hand",(side*0.50,-0.04,1.04),(0.105,0.09,0.12),SKIN,"lower_arm.L" if side<0 else "lower_arm.R")
+            hand_bone = "lower_arm.L" if side<0 else "lower_arm.R"
+            part("Hand",(side*0.50,-0.04,1.04),(0.105,0.09,0.12),SKIN,hand_bone)
+            # Individual fingers and thumb improve the silhouette at gameplay camera distance.
+            for finger_index in range(4):
+                finger_x = side*(0.43 + finger_index*0.045)
+                finger_length = 0.075 - abs(1.5-finger_index)*0.008
+                part("Finger",(finger_x,-0.105,1.00-finger_length*0.45),(0.022,0.026,finger_length*0.58),SKIN,hand_bone)
+                part("Finger tip",(finger_x,-0.106,0.995-finger_length),(0.020,0.024,0.022),SKIN,hand_bone)
+            part("Thumb",(side*0.39,-0.075,1.045),(0.032,0.035,0.065),SKIN,hand_bone)
+            part("Thumb tip",(side*0.375,-0.09,1.005),(0.026,0.028,0.028),SKIN,hand_bone)
             limb("Track pants",(side*0.17,0,0.91),(side*0.18,0,0.52),0.16,PANTS,"thigh.L" if side<0 else "thigh.R",0.13)
             limb("Lower pants",(side*0.18,0,0.52),(side*0.18,-0.01,0.16),0.12,PANTS,"shin.L" if side<0 else "shin.R",0.105)
             part("Sneaker",(side*0.18,-0.10,0.10),(0.16,0.27,0.105),SHOE,"shin.L" if side<0 else "shin.R")
@@ -199,7 +208,13 @@ def make_rig(name, chaser=False):
         for side in (-1,1):
             limb("Work sleeve",(side*0.37,0,1.68),(side*0.51,0,1.32),0.17,DARK,"upper_arm.L" if side<0 else "upper_arm.R")
             limb("Forearm",(side*0.51,0,1.32),(side*0.53,-0.02,1.06),0.13,DARK,"lower_arm.L" if side<0 else "lower_arm.R")
-            part("Hand",(side*0.53,-0.02,1.04),(0.11,0.10,0.12),SKIN,"lower_arm.L" if side<0 else "lower_arm.R")
+            hand_bone = "lower_arm.L" if side<0 else "lower_arm.R"
+            part("Hand",(side*0.53,-0.02,1.04),(0.11,0.10,0.12),SKIN,hand_bone)
+            for finger_index in range(4):
+                finger_x = side*(0.455 + finger_index*0.048)
+                part("Work glove finger",(finger_x,-0.085,0.99),(0.024,0.032,0.075),DARK,hand_bone)
+                part("Glove fingertip",(finger_x,-0.088,0.945),(0.022,0.030,0.024),DARK,hand_bone)
+            part("Work glove thumb",(side*0.42,-0.055,1.035),(0.035,0.04,0.07),DARK,hand_bone)
             limb("Work trousers",(side*0.19,0,0.92),(side*0.20,0,0.15),0.17,DARK,"thigh.L" if side<0 else "thigh.R",0.13)
             part("Work boot",(side*0.20,-0.1,0.10),(0.17,0.28,0.12),SHOE,"shin.L" if side<0 else "shin.R")
 
