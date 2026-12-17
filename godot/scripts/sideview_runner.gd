@@ -475,6 +475,9 @@ func _draw_grisha() -> void:
 	var phase := run_time * (13.0 + minf(distance * 0.015, 5.0))
 	var bob := sin(phase * 2.0) * (3.0 if py >= GROUND - 1.0 else 1.0)
 	var leg_swing := sin(phase) * (23.0 if slide <= 0.0 else 5.0)
+	var jump_blend := clampf((GROUND - py) / 210.0, 0.0, 1.0)
+	var landing_blend := 1.0 if py >= GROUND - 1.0 and absf(vy) > 180.0 else 0.0
+	var arm_lift := jump_blend * 24.0
 	var head_y := py - (139.0 if slide <= 0.0 else 72.0) + bob
 	var torso_y := py - (108.0 if slide <= 0.0 else 53.0) + bob
 	# Backpack and hoodie silhouette
@@ -482,15 +485,15 @@ func _draw_grisha() -> void:
 	draw_rect(Rect2(PLAYER_X - 33, torso_y - 18, 68, 65), Color("#eeeae0"))
 	draw_rect(Rect2(PLAYER_X - 26, torso_y - 4, 54, 40), Color("#293b4b"))
 	# Animated arms
-	draw_line(Vector2(PLAYER_X - 25, torso_y), Vector2(PLAYER_X - 44 - leg_swing * .35, torso_y + 29), Color("#e9b68e"), 12.0)
-	draw_line(Vector2(PLAYER_X + 25, torso_y), Vector2(PLAYER_X + 42 + leg_swing * .35, torso_y + 26), Color("#e9b68e"), 12.0)
+	draw_line(Vector2(PLAYER_X - 25, torso_y), Vector2(PLAYER_X - 44 - leg_swing * .35, torso_y + 29 - arm_lift), Color("#e9b68e"), 12.0)
+	draw_line(Vector2(PLAYER_X + 25, torso_y), Vector2(PLAYER_X + 42 + leg_swing * .35, torso_y + 26 - arm_lift), Color("#e9b68e"), 12.0)
 	# Legs and bright trainers
-	draw_line(Vector2(PLAYER_X - 15, py - 52 + bob), Vector2(PLAYER_X - 24 + leg_swing, py - 9), Color("#263443"), 15.0)
-	draw_line(Vector2(PLAYER_X + 15, py - 52 + bob), Vector2(PLAYER_X + 24 - leg_swing, py - 9), Color("#263443"), 15.0)
+	draw_line(Vector2(PLAYER_X - 15, py - 52 + bob), Vector2(PLAYER_X - 24 + leg_swing * (1.0 - jump_blend), py - 9 - jump_blend * 20.0), Color("#263443"), 15.0)
+	draw_line(Vector2(PLAYER_X + 15, py - 52 + bob), Vector2(PLAYER_X + 24 - leg_swing * (1.0 - jump_blend), py - 9 - jump_blend * 12.0), Color("#263443"), 15.0)
 	draw_line(Vector2(PLAYER_X - 24 + leg_swing, py - 9), Vector2(PLAYER_X - 5 + leg_swing, py - 5), Color("#f17a35"), 12.0)
 	draw_line(Vector2(PLAYER_X + 24 - leg_swing, py - 9), Vector2(PLAYER_X + 43 - leg_swing, py - 5), Color("#f17a35"), 12.0)
 	# Face, cap and orange headphones
-	draw_circle(Vector2(PLAYER_X, head_y), 34.0, Color("#edbd96"))
+	draw_circle(Vector2(PLAYER_X, head_y - landing_blend * 3.0), 34.0, Color("#edbd96"))
 	draw_rect(Rect2(PLAYER_X - 34, head_y - 33, 68, 17), Color("#263542"))
 	draw_rect(Rect2(PLAYER_X - 39, head_y - 20, 78, 8), Color("#e97832"))
 	draw_circle(Vector2(PLAYER_X - 35, head_y + 2), 11.0, Color("#f28a36"))
@@ -498,6 +501,10 @@ func _draw_grisha() -> void:
 	draw_circle(Vector2(PLAYER_X - 11, head_y + 2), 3.0, Color("#29313b"))
 	draw_circle(Vector2(PLAYER_X + 11, head_y + 2), 3.0, Color("#29313b"))
 	draw_arc(Vector2(PLAYER_X, head_y + 11), 10.0, 0.15, PI - 0.15, 16, Color("#9b4e38"), 2.0)
+	if jump_blend > 0.05:
+		draw_arc(Vector2(PLAYER_X, head_y - 2.0), 47.0, PI + 0.15, TAU - 0.15, 24, Color("#d9f4ff", 0.75), 3.0)
+	if slide > 0.0:
+		draw_circle(Vector2(PLAYER_X - 28, GROUND - 10), 12.0, Color("#d6e0e5", 0.28))
 
 func _draw_hud() -> void:
 	draw_rect(Rect2(20, 22, 680, 100), Color("#142b3c", 0.88))
