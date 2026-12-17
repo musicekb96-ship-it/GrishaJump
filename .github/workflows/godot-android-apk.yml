@@ -2,7 +2,7 @@ name: Build Godot Android APK
 
 on:
   push:
-    branches: [ 'godot-3d-prototype', 'art/grisha-character-rebuild' ]
+    branches: [ 'godot-3d-prototype', 'art/grisha-character-rebuild', 'feature/grisha-jump-godot-4-8-3d' ]
     paths:
       - 'godot/**'
       - 'tools/blender/**'
@@ -41,24 +41,24 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Download Godot 4.3 editor
+      - name: Download Godot 4.8 editor
         run: |
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
-          unzip -q Godot_v4.3-stable_linux.x86_64.zip
-          chmod +x Godot_v4.3-stable_linux.x86_64
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          chmod +x Godot_v4.8-stable_linux.x86_64
 
-      - name: Install Godot 4.3 export templates
+      - name: Install Godot 4.8 export templates
         run: |
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
           mkdir -p /tmp/godot-export-templates
-          unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/godot-export-templates
-          cp -a /tmp/godot-export-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          unzip -q Godot_v4.8-stable_export_templates.tpz -d /tmp/godot-export-templates
+          cp -a /tmp/godot-export-templates/templates/. "$HOME/.local/share/godot/export_templates/4.8.stable/"
 
       - name: Install Android build template
         run: |
-          ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --install-android-build-template --quit
-          test -f "$HOME/.local/share/godot/export_templates/4.3.stable/android_source.zip"
+          ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path godot --install-android-build-template --quit
+          test -f "$HOME/.local/share/godot/export_templates/4.8.stable/android_source.zip"
 
       - name: Configure Godot Android SDK paths
         env:
@@ -90,11 +90,11 @@ jobs:
           "$BLENDER_BIN" -b --python tools/blender/render_character_preview.py
 
       - name: Import and validate project
-        run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --quit
+        run: ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path godot --quit
 
       - name: Verify imported character animation libraries
         timeout-minutes: 3
-        run: ./Godot_v4.3-stable_linux.x86_64 --headless --path godot --script res://scripts/asset_smoke_test.gd
+        run: ./Godot_v4.8-stable_linux.x86_64 --headless --path godot --script res://scripts/asset_smoke_test.gd
 
       - name: Install software OpenGL test display
         run: |
@@ -106,7 +106,7 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
-          xvfb-run -a ./Godot_v4.3-stable_linux.x86_64 --path godot --rendering-method gl_compatibility --display-driver x11 --script res://scripts/runner_smoke_test.gd
+          xvfb-run -a ./Godot_v4.8-stable_linux.x86_64 --path godot --rendering-method gl_compatibility --display-driver x11 --script res://scripts/runner_smoke_test.gd
 
       - name: Export Android APK
         env:
@@ -114,7 +114,7 @@ jobs:
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
           mkdir -p build
-          ./Godot_v4.3-stable_linux.x86_64 --headless --verbose --path godot --export-debug "Android" ../build/GRISHA_JUMP-unsigned.apk 2>&1 | tee /tmp/godot-android-export.log
+          ./Godot_v4.8-stable_linux.x86_64 --headless --verbose --path godot --export-debug "Android" ../build/GRISHA_JUMP-unsigned.apk 2>&1 | tee /tmp/godot-android-export.log
           test -s build/GRISHA_JUMP-unsigned.apk
           ls -lh build/GRISHA_JUMP-unsigned.apk
           file build/GRISHA_JUMP-unsigned.apk
