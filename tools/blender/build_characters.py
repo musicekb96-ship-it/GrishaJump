@@ -245,8 +245,6 @@ def make_rig(name, chaser=False):
                 part("Finger tip",(finger_x,-0.106,0.995-finger_length),(0.020,0.024,0.022),SKIN,hand_bone)
             part("Thumb",(side*0.39,-0.075,1.045),(0.032,0.035,0.065),SKIN,hand_bone)
             part("Thumb tip",(side*0.375,-0.09,1.005),(0.026,0.028,0.028),SKIN,hand_bone)
-            limb("Track pants",(side*0.17,0,0.91),(side*0.18,0,0.52),0.16,PANTS,"thigh.L" if side<0 else "thigh.R",0.13)
-            limb("Lower pants",(side*0.18,0,0.52),(side*0.18,-0.01,0.16),0.12,PANTS,"shin.L" if side<0 else "shin.R",0.105)
             part("Sneaker",(side*0.18,-0.10,0.10),(0.16,0.27,0.105),SHOE,"shin.L" if side<0 else "shin.R")
             part("Sneaker sole",(side*0.18,-0.12,0.035),(0.17,0.28,0.035),STRIPE,"shin.L" if side<0 else "shin.R")
             for lace in range(3):
@@ -285,7 +283,6 @@ def make_rig(name, chaser=False):
                 part("Work glove finger",(finger_x,-0.085,0.99),(0.024,0.032,0.075),DARK,hand_bone)
                 part("Glove fingertip",(finger_x,-0.088,0.945),(0.022,0.030,0.024),DARK,hand_bone)
             part("Work glove thumb",(side*0.42,-0.055,1.035),(0.035,0.04,0.07),DARK,hand_bone)
-            limb("Work trousers",(side*0.19,0,0.92),(side*0.20,0,0.15),0.17,DARK,"thigh.L" if side<0 else "thigh.R",0.13)
             part("Work boot",(side*0.20,-0.1,0.10),(0.17,0.28,0.12),SHOE,"shin.L" if side<0 else "shin.R")
 
     # Parent lettering and non-deforming detail to the rig as a whole.
