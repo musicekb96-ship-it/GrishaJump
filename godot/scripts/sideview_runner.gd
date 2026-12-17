@@ -49,6 +49,8 @@ var lifetime_distance := 0.0
 var lifetime_coins := 0
 var obstacles_dodged := 0
 var quest_rewards := [false, false, false]
+var selected_skin := 0
+var unlocked_skins := [true, false, false, false]
 
 func _ready() -> void:
 	rng.randomize()
@@ -148,7 +150,7 @@ func _process(delta: float) -> void:
 		for i in range(obstacles.size() - 1, -1, -1):
 			obstacles[i].x -= current_speed * delta
 			if obstacles[i].x < -140.0:
-				lifetime_distance += 1
+				obstacles_dodged += 1
 				obstacles.remove_at(i)
 		for i in range(bonuses.size() - 1, -1, -1):
 			bonuses[i].x -= current_speed * delta
@@ -209,6 +211,16 @@ func _input(event: InputEvent) -> void:
 				_select_world(2)
 			elif not dead and menu_page in ["worlds", "quests"] and Rect2(110.0, 805.0, 500.0, 58.0).has_point(touch_pos):
 				menu_page = "home"
+			elif not dead and menu_page == "skins" and Rect2(100.0, 515.0, 520.0, 75.0).has_point(touch_pos):
+				_select_skin(0)
+			elif not dead and menu_page == "skins" and Rect2(100.0, 605.0, 520.0, 75.0).has_point(touch_pos):
+				_select_skin(1)
+			elif not dead and menu_page == "skins" and Rect2(100.0, 695.0, 520.0, 75.0).has_point(touch_pos):
+				_select_skin(2)
+			elif not dead and menu_page == "skins" and Rect2(100.0, 785.0, 520.0, 75.0).has_point(touch_pos):
+				_select_skin(3)
+			elif not dead and menu_page in ["worlds", "quests", "skins"] and Rect2(110.0, 875.0, 500.0, 55.0).has_point(touch_pos):
+				menu_page = "home"
 			elif not dead and menu_page == "quests" and Rect2(110.0, 520.0, 500.0, 65.0).has_point(touch_pos):
 				_claim_quest(0)
 			elif not dead and menu_page == "quests" and Rect2(110.0, 610.0, 500.0, 65.0).has_point(touch_pos):
@@ -229,7 +241,9 @@ func _input(event: InputEvent) -> void:
 				menu_page = "upgrades"
 			elif not dead and menu_page == "home" and Rect2(370.0, 790.0, 240.0, 58.0).has_point(touch_pos):
 				menu_page = "worlds"
-			elif not dead and menu_page == "home" and Rect2(110.0, 855.0, 500.0, 48.0).has_point(touch_pos):
+			elif not dead and menu_page == "home" and Rect2(110.0, 855.0, 240.0, 48.0).has_point(touch_pos):
+				menu_page = "skins"
+			elif not dead and menu_page == "home" and Rect2(370.0, 855.0, 240.0, 48.0).has_point(touch_pos):
 				menu_page = "quests"
 			elif not started and Rect2(110.0, 630.0, 240.0, 48.0).has_point(touch_pos):
 				music_enabled = not music_enabled
@@ -263,6 +277,16 @@ func _input(event: InputEvent) -> void:
 				_select_world(2)
 			elif not dead and menu_page in ["worlds", "quests"] and Rect2(110.0, 805.0, 500.0, 58.0).has_point(mouse_pos):
 				menu_page = "home"
+			elif not dead and menu_page == "skins" and Rect2(100.0, 515.0, 520.0, 75.0).has_point(mouse_pos):
+				_select_skin(0)
+			elif not dead and menu_page == "skins" and Rect2(100.0, 605.0, 520.0, 75.0).has_point(mouse_pos):
+				_select_skin(1)
+			elif not dead and menu_page == "skins" and Rect2(100.0, 695.0, 520.0, 75.0).has_point(mouse_pos):
+				_select_skin(2)
+			elif not dead and menu_page == "skins" and Rect2(100.0, 785.0, 520.0, 75.0).has_point(mouse_pos):
+				_select_skin(3)
+			elif not dead and menu_page in ["worlds", "quests", "skins"] and Rect2(110.0, 875.0, 500.0, 55.0).has_point(mouse_pos):
+				menu_page = "home"
 			elif not dead and menu_page == "quests" and Rect2(110.0, 520.0, 500.0, 65.0).has_point(mouse_pos):
 				_claim_quest(0)
 			elif not dead and menu_page == "quests" and Rect2(110.0, 610.0, 500.0, 65.0).has_point(mouse_pos):
@@ -283,7 +307,9 @@ func _input(event: InputEvent) -> void:
 				menu_page = "upgrades"
 			elif not dead and menu_page == "home" and Rect2(370.0, 790.0, 240.0, 58.0).has_point(mouse_pos):
 				menu_page = "worlds"
-			elif not dead and menu_page == "home" and Rect2(110.0, 855.0, 500.0, 48.0).has_point(mouse_pos):
+			elif not dead and menu_page == "home" and Rect2(110.0, 855.0, 240.0, 48.0).has_point(mouse_pos):
+				menu_page = "skins"
+			elif not dead and menu_page == "home" and Rect2(370.0, 855.0, 240.0, 48.0).has_point(mouse_pos):
 				menu_page = "quests"
 			elif not started and Rect2(110.0, 625.0, 240.0, 58.0).has_point(mouse_pos):
 				music_enabled = not music_enabled
@@ -460,6 +486,9 @@ func _save_progress() -> void:
 	cfg.set_value("upgrades", "shield", upgrade_shield_level)
 	cfg.set_value("upgrades", "magnet", upgrade_magnet_level)
 	cfg.set_value("world", "selected", selected_world)
+	cfg.set_value("character", "selected_skin", selected_skin)
+	for i in range(unlocked_skins.size()):
+		cfg.set_value("character", "skin_%d" % i, unlocked_skins[i])
 	cfg.set_value("stats", "lifetime_distance", lifetime_distance)
 	cfg.set_value("stats", "lifetime_coins", lifetime_coins)
 	cfg.set_value("stats", "obstacles_dodged", obstacles_dodged)
@@ -475,7 +504,10 @@ func _load_best() -> void:
 		upgrade_coin_level = int(cfg.get_value("upgrades", "coin", 0))
 		upgrade_shield_level = int(cfg.get_value("upgrades", "shield", 0))
 		upgrade_magnet_level = int(cfg.get_value("upgrades", "magnet", 0))
-		selected_world = int(cfg.get_value("world", "selected", 0))
+		selected_world = clampi(int(cfg.get_value("world", "selected", 0)), 0, 2)
+		selected_skin = clampi(int(cfg.get_value("character", "selected_skin", 0)), 0, 3)
+		for i in range(unlocked_skins.size()):
+			unlocked_skins[i] = bool(cfg.get_value("character", "skin_%d" % i, i == 0))
 		lifetime_distance = int(cfg.get_value("stats", "lifetime_distance", 0))
 		lifetime_coins = int(cfg.get_value("stats", "lifetime_coins", 0))
 		obstacles_dodged = int(cfg.get_value("stats", "obstacles_dodged", 0))
@@ -504,6 +536,7 @@ func _draw() -> void:
 			"upgrades": _draw_upgrades_menu()
 			"worlds": _draw_worlds_menu()
 			"quests": _draw_quests_menu()
+			"skins": _draw_skins_menu()
 			_: _draw_main_menu()
 	elif paused:
 		_draw_pause_panel()
@@ -599,11 +632,14 @@ func _draw_grisha() -> void:
 	var landing_blend := 1.0 if py >= GROUND - 1.0 and absf(vy) > 180.0 else 0.0
 	var arm_lift := jump_blend * 24.0
 	var head_y := py - (139.0 if slide <= 0.0 else 72.0) + bob
+	var outfit := [Color("#293b4b"), Color("#164b62"), Color("#27563b"), Color("#8a5a16")][selected_skin]
+	var cap := [Color("#263542"), Color("#123d59"), Color("#1e4a32"), Color("#5c3c12")][selected_skin]
+	var accent := [Color("#e97832"), Color("#49d9f5"), Color("#69d18c"), Color("#ffd15c")][selected_skin]
 	var torso_y := py - (108.0 if slide <= 0.0 else 53.0) + bob
 	# Backpack and hoodie silhouette
 	draw_rect(Rect2(PLAYER_X - 48, torso_y - 4, 25, 48), Color("#c95d2e"))
 	draw_rect(Rect2(PLAYER_X - 33, torso_y - 18, 68, 65), Color("#eeeae0"))
-	draw_rect(Rect2(PLAYER_X - 26, torso_y - 4, 54, 40), Color("#293b4b"))
+	draw_rect(Rect2(PLAYER_X - 26, torso_y - 4, 54, 40), outfit)
 	# Animated arms
 	draw_line(Vector2(PLAYER_X - 25, torso_y), Vector2(PLAYER_X - 44 - leg_swing * .35, torso_y + 29 - arm_lift), Color("#e9b68e"), 12.0)
 	draw_line(Vector2(PLAYER_X + 25, torso_y), Vector2(PLAYER_X + 42 + leg_swing * .35, torso_y + 26 - arm_lift), Color("#e9b68e"), 12.0)
@@ -614,8 +650,8 @@ func _draw_grisha() -> void:
 	draw_line(Vector2(PLAYER_X + 24 - leg_swing, py - 9), Vector2(PLAYER_X + 43 - leg_swing, py - 5), Color("#f17a35"), 12.0)
 	# Face, cap and orange headphones
 	draw_circle(Vector2(PLAYER_X, head_y - landing_blend * 3.0), 34.0, Color("#edbd96"))
-	draw_rect(Rect2(PLAYER_X - 34, head_y - 33, 68, 17), Color("#263542"))
-	draw_rect(Rect2(PLAYER_X - 39, head_y - 20, 78, 8), Color("#e97832"))
+	draw_rect(Rect2(PLAYER_X - 34, head_y - 33, 68, 17), cap)
+	draw_rect(Rect2(PLAYER_X - 39, head_y - 20, 78, 8), accent)
 	draw_circle(Vector2(PLAYER_X - 35, head_y + 2), 11.0, Color("#f28a36"))
 	draw_circle(Vector2(PLAYER_X + 35, head_y + 2), 11.0, Color("#f28a36"))
 	draw_circle(Vector2(PLAYER_X - 11, head_y + 2), 3.0, Color("#29313b"))
@@ -654,8 +690,14 @@ func _draw_main_menu() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(490, 661), "ЭФФЕКТЫ: %s" % ("ВКЛ" if sfx_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 16, Color.WHITE)
 	draw_rect(Rect2(110, 710, 500, 70), Color("#e87932"), true, 12.0)
 	draw_string(ThemeDB.fallback_font, Vector2(360, 754), "ИГРАТЬ", HORIZONTAL_ALIGNMENT_CENTER, 470, 24, Color.WHITE)
-	draw_rect(Rect2(110, 790, 500, 58), Color("#38566b"), true, 12.0)
-	draw_string(ThemeDB.fallback_font, Vector2(360, 827), "УЛУЧШЕНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
+	draw_rect(Rect2(110, 790, 240, 58), Color("#38566b"), true, 12.0)
+	draw_string(ThemeDB.fallback_font, Vector2(230, 827), "УЛУЧШЕНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 220, 18, Color.WHITE)
+	draw_rect(Rect2(370, 790, 240, 58), Color("#38566b"), true, 12.0)
+	draw_string(ThemeDB.fallback_font, Vector2(490, 827), "МИРЫ", HORIZONTAL_ALIGNMENT_CENTER, 220, 18, Color.WHITE)
+	draw_rect(Rect2(110, 855, 240, 48), Color("#38566b"), true, 9.0)
+	draw_string(ThemeDB.fallback_font, Vector2(230, 886), "ГЕРОЙ", HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color.WHITE)
+	draw_rect(Rect2(370, 855, 240, 48), Color("#38566b"), true, 9.0)
+	draw_string(ThemeDB.fallback_font, Vector2(490, 886), "ЗАДАНИЯ", HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color.WHITE)
 
 func _draw_worlds_menu() -> void:
 	draw_rect(Rect2(38, 365, 644, 540), Color("#101e2b", 0.96))
@@ -669,14 +711,40 @@ func _draw_worlds_menu() -> void:
 		var label := names[i] + ("  •  ВЫБРАН" if selected_world == i else ("  •  ОТКРЫТ" if open else "  •  РЕКОРД %d м" % unlocks[i]))
 		draw_rect(Rect2(100, y, 520, 80), Color("#e87932") if selected_world == i else Color("#38566b"), true, 10.0)
 		draw_string(ThemeDB.fallback_font, Vector2(360, y + 47), label, HORIZONTAL_ALIGNMENT_CENTER, 490, 17, Color.WHITE if open else Color("#aab7c0"))
-	draw_rect(Rect2(110, 805, 500, 58), Color("#38566b"), true, 12.0)
-	draw_string(ThemeDB.fallback_font, Vector2(360, 842), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
+	draw_rect(Rect2(110, 875, 500, 55), Color("#38566b"), true, 10.0)
+	draw_string(ThemeDB.fallback_font, Vector2(360, 910), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 19, Color.WHITE)
 
 func _select_world(index: int) -> void:
 	var thresholds := [0, 1500, 3000]
 	if best < thresholds[index]:
 		return
 	selected_world = index
+	_save_progress()
+
+func _draw_skins_menu() -> void:
+	draw_rect(Rect2(38, 365, 644, 570), Color("#101e2b", 0.96))
+	draw_rect(Rect2(50, 377, 620, 546), Color("#263f52"))
+	draw_string(ThemeDB.fallback_font, Vector2(360, 455), "ГЕРОЙ И ОБРАЗЫ", HORIZONTAL_ALIGNMENT_CENTER, 590, 36, Color("#ffbd4a"))
+	var names := ["ОРИГИНАЛ", "НЕОНОВЫЙ БЕГУН", "ПАРКОВЫЙ СТИЛЬ", "ЗОЛОТОЙ ЧЕМПИОН"]
+	var prices := [0, 150, 300, 500]
+	var swatches := [Color("#e97832"), Color("#49d9f5"), Color("#69d18c"), Color("#ffd15c")]
+	for i in range(4):
+		var y := 515.0 + i * 90.0
+		draw_rect(Rect2(100, y, 520, 75), swatches[i].darkened(0.55), true, 10.0)
+		draw_circle(Vector2(140, y + 37), 19.0, swatches[i])
+		var state := "ВЫБРАН" if selected_skin == i else ("ИСПОЛЬЗОВАТЬ" if unlocked_skins[i] else "КУПИТЬ %d" % prices[i])
+		draw_string(ThemeDB.fallback_font, Vector2(180, y + 44), names[i] + "  •  " + state, HORIZONTAL_ALIGNMENT_LEFT, 420, 17, Color.WHITE)
+	draw_rect(Rect2(110, 875, 500, 55), Color("#38566b"), true, 10.0)
+	draw_string(ThemeDB.fallback_font, Vector2(360, 910), "НАЗАД", HORIZONTAL_ALIGNMENT_CENTER, 470, 19, Color.WHITE)
+
+func _select_skin(index: int) -> void:
+	var prices := [0, 150, 300, 500]
+	if not unlocked_skins[index]:
+		if wallet_coins < prices[index]:
+			return
+		wallet_coins -= prices[index]
+		unlocked_skins[index] = true
+	selected_skin = index
 	_save_progress()
 
 func _draw_quests_menu() -> void:
