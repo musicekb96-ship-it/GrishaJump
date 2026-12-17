@@ -26,6 +26,7 @@ func _run_asset_checks() -> void:
 		if instance == null:
 			failures.append("%s scene failed to instantiate" % character.name)
 			continue
+		root.add_child(instance)
 		print("ASSET_CHECK: instantiated ", character.name, "; finding animator")
 		var animator := instance.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		if animator == null:
