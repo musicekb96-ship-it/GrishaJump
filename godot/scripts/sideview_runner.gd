@@ -206,10 +206,10 @@ func _input(event: InputEvent) -> void:
 				_start()
 			elif not dead and menu_page == "home" and Rect2(110.0, 790.0, 500.0, 58.0).has_point(touch_pos):
 				menu_page = "upgrades"
-			elif not started and Rect2(110.0, 625.0, 240.0, 58.0).has_point(touch_pos):
+			elif not started and Rect2(110.0, 630.0, 240.0, 48.0).has_point(touch_pos):
 				music_enabled = not music_enabled
 				music_player.stream_paused = not music_enabled
-			elif not started and Rect2(370.0, 625.0, 240.0, 58.0).has_point(touch_pos):
+			elif not started and Rect2(370.0, 630.0, 240.0, 48.0).has_point(touch_pos):
 				sfx_enabled = not sfx_enabled
 			else:
 				_start()
@@ -393,7 +393,7 @@ func _check_hits() -> void:
 	for i in range(coins.size() - 1, -1, -1):
 		if p.grow(20.0).has_point(coins[i]):
 			coins.remove_at(i)
-			var gained := 2 if double_coin_time > 0.0 else 1
+			var gained := (2 if double_coin_time > 0.0 else 1) + upgrade_coin_level
 			coins_total += gained
 			wallet_coins += gained
 			_save_progress()
@@ -587,6 +587,10 @@ func _draw_main_menu() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(360, 500), "GRISHA JUMP", HORIZONTAL_ALIGNMENT_CENTER, 590, 46, Color("#ffbd4a"))
 	draw_string(ThemeDB.fallback_font, Vector2(360, 560), "БЕСКОНЕЧНЫЙ ЗАБЕГ", HORIZONTAL_ALIGNMENT_CENTER, 590, 23, Color.WHITE)
 	draw_string(ThemeDB.fallback_font, Vector2(360, 605), "РЕКОРД %d м   •   МОНЕТЫ %d" % [best, wallet_coins], HORIZONTAL_ALIGNMENT_CENTER, 590, 20, Color("#8df3ff"))
+	draw_rect(Rect2(110, 630, 240, 48), Color("#38566b"), true, 9.0)
+	draw_string(ThemeDB.fallback_font, Vector2(230, 661), "МУЗЫКА: %s" % ("ВКЛ" if music_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 16, Color.WHITE)
+	draw_rect(Rect2(370, 630, 240, 48), Color("#38566b"), true, 9.0)
+	draw_string(ThemeDB.fallback_font, Vector2(490, 661), "ЭФФЕКТЫ: %s" % ("ВКЛ" if sfx_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 16, Color.WHITE)
 	draw_rect(Rect2(110, 710, 500, 70), Color("#e87932"), true, 12.0)
 	draw_string(ThemeDB.fallback_font, Vector2(360, 754), "ИГРАТЬ", HORIZONTAL_ALIGNMENT_CENTER, 470, 24, Color.WHITE)
 	draw_rect(Rect2(110, 790, 500, 58), Color("#38566b"), true, 12.0)
