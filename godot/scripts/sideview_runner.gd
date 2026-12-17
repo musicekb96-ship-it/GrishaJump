@@ -190,7 +190,13 @@ func _input(event: InputEvent) -> void:
 		if paused:
 			_handle_pause_tap(touch_pos)
 		elif not started or dead:
-			_start()
+			if not started and Rect2(110.0, 625.0, 240.0, 58.0).has_point(touch_pos):
+				music_enabled = not music_enabled
+				music_player.stream_paused = not music_enabled
+			elif not started and Rect2(370.0, 625.0, 240.0, 58.0).has_point(touch_pos):
+				sfx_enabled = not sfx_enabled
+			else:
+				_start()
 		else:
 			_touch_y = event.position.y
 	if event is InputEventScreenTouch and not event.pressed and started and not paused and not dead:
@@ -208,7 +214,13 @@ func _input(event: InputEvent) -> void:
 		elif paused:
 			_handle_pause_tap(mouse_pos)
 		elif not started or dead:
-			_start()
+			if not started and Rect2(110.0, 625.0, 240.0, 58.0).has_point(mouse_pos):
+				music_enabled = not music_enabled
+				music_player.stream_paused = not music_enabled
+			elif not started and Rect2(370.0, 625.0, 240.0, 58.0).has_point(mouse_pos):
+				sfx_enabled = not sfx_enabled
+			else:
+				_start()
 		else:
 			_jump()
 
@@ -540,6 +552,17 @@ func _draw_pause_panel() -> void:
 		draw_rect(Rect2(130, ys[i], 460, 68 if i < 2 else 58), Color("#e87932") if i == 0 else Color("#38566b"), true, 12.0)
 		draw_string(ThemeDB.fallback_font, Vector2(360, ys[i] + 43), labels[i], HORIZONTAL_ALIGNMENT_CENTER, 430, 22, Color.WHITE)
 
+func _draw_result_panel() -> void:
+	draw_rect(Rect2(38, 365, 644, 510), Color("#101e2b", 0.96))
+	draw_rect(Rect2(50, 377, 620, 486), Color("#263f52"))
+	draw_string(ThemeDB.fallback_font, Vector2(360, 470), "ЗАБЕГ ОКОНЧЕН", HORIZONTAL_ALIGNMENT_CENTER, 590, 40, Color("#ffbd4a"))
+	draw_string(ThemeDB.fallback_font, Vector2(360, 535), "ДИСТАНЦИЯ   %d м" % int(distance), HORIZONTAL_ALIGNMENT_CENTER, 570, 27, Color.WHITE)
+	draw_string(ThemeDB.fallback_font, Vector2(360, 580), "СОБРАНО МОНЕТ   %d" % coins_total, HORIZONTAL_ALIGNMENT_CENTER, 570, 24, Color("#ffd15c"))
+	draw_string(ThemeDB.fallback_font, Vector2(360, 620), "ЛУЧШИЙ РЕЗУЛЬТАТ   %d м" % best, HORIZONTAL_ALIGNMENT_CENTER, 570, 22, Color("#8df3ff"))
+	draw_string(ThemeDB.fallback_font, Vector2(360, 660), "МОНЕТ В КОШЕЛЬКЕ   %d" % wallet_coins, HORIZONTAL_ALIGNMENT_CENTER, 570, 20, Color.WHITE)
+	draw_rect(Rect2(110, 735, 500, 70), Color("#e87932"), true, 12.0)
+	draw_string(ThemeDB.fallback_font, Vector2(360, 779), "КОСНИСЬ, ЧТОБЫ ПОВТОРИТЬ", HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
+
 func _panel(title: String, subtitle: String, action: String) -> void:
 	draw_rect(Rect2(38, 390, 644, 440), Color("#101e2b", 0.93))
 	draw_rect(Rect2(50, 402, 620, 416), Color("#263f52"))
@@ -547,5 +570,9 @@ func _panel(title: String, subtitle: String, action: String) -> void:
 	var lines := subtitle.split("\n")
 	for i in range(lines.size()):
 		draw_string(ThemeDB.fallback_font, Vector2(360, 575 + i * 42), lines[i], HORIZONTAL_ALIGNMENT_CENTER, 590, 23, Color.WHITE)
-	draw_rect(Rect2(110, 710, 500, 70), Color("#e87932"))
+	draw_rect(Rect2(110, 625, 240, 58), Color("#38566b"), true, 10.0)
+	draw_string(ThemeDB.fallback_font, Vector2(230, 661), "МУЗЫКА: %s" % ("ВКЛ" if music_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color.WHITE)
+	draw_rect(Rect2(370, 625, 240, 58), Color("#38566b"), true, 10.0)
+	draw_string(ThemeDB.fallback_font, Vector2(490, 661), "ЭФФЕКТЫ: %s" % ("ВКЛ" if sfx_enabled else "ВЫКЛ"), HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color.WHITE)
+	draw_rect(Rect2(110, 710, 500, 70), Color("#e87932"), true, 12.0)
 	draw_string(ThemeDB.fallback_font, Vector2(360, 754), action, HORIZONTAL_ALIGNMENT_CENTER, 470, 21, Color.WHITE)
