@@ -3,7 +3,7 @@
 This is the beginning of the 3D rebuild, isolated from the existing Android Canvas prototype.
 
 ## Open
-Install Godot 4.3 or newer, import this folder as a project, and run `scenes/main.tscn`.
+Install Godot 4.8 or newer, import this folder as a project, and run `scenes/main.tscn`.
 
 ## Current prototype scope
 - Perspective 3D railway yard with three lanes and repeated rail/sleeper geometry.
