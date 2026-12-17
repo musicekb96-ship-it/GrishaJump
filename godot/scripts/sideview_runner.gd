@@ -76,7 +76,7 @@ func _restore_world_transform() -> void:
 	_set_world_transform()
 
 func _responsive_scale(view: Vector2) -> Vector2:
-	return Vector2(view.x / W, view.y / 1100.0)
+	return Vector2(view.x / W, view.y / 1150.0)
 
 func _hud_card_rects(view: Vector2) -> Array[Rect2]:
 	var rects: Array[Rect2] = []
