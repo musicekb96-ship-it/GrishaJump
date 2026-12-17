@@ -73,6 +73,20 @@ func _set_local_uniform_transform(center_x: float) -> void:
 func _restore_world_transform() -> void:
 	_set_world_transform()
 
+func _responsive_scale(view: Vector2) -> Vector2:
+	return Vector2(view.x / W, view.y / 1100.0)
+
+func _hud_card_rects(view: Vector2) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	var margin := 16.0
+	var gap := 8.0
+	var pause_width := 58.0
+	var card_width := (view.x - margin * 2.0 - pause_width - gap * 4.0) / 4.0
+	for i in range(4):
+		var x := margin + i * (card_width + gap)
+		rects.append(Rect2(x, 12.0, card_width, 62.0))
+	return rects
+
 func _draw_text(font: Font, pos: Vector2, value: String, alignment: HorizontalAlignment, width: float, font_size: int, color: Color) -> void:
 	var screen_pos := _active_draw_offset + pos * _active_draw_scale
 	var screen_width := width * _active_draw_scale.x if width > 0.0 else -1.0
@@ -435,7 +449,7 @@ var _touch_started_in_gameplay := false
 
 func _screen_to_game(pos: Vector2) -> Vector2:
 	var view := get_viewport_rect().size
-	var responsive_scale := Vector2(view.x / W, view.y / 1100.0)
+	var responsive_scale := _responsive_scale(view)
 	return pos / responsive_scale
 
 func _pause_button_rect() -> Rect2:
@@ -649,7 +663,7 @@ func _load_best() -> void:
 
 func _draw() -> void:
 	var view := get_viewport_rect().size
-	_draw_scale = Vector2(view.x / W, view.y / 1100.0)
+	_draw_scale = _responsive_scale(view)
 	_draw_offset = Vector2.ZERO
 	_set_world_transform()
 	_draw_background()
@@ -991,20 +1005,16 @@ func _emit_landing_dust() -> void:
 func _draw_hud() -> void:
 	var view := get_viewport_rect().size
 	draw_set_transform(Vector2.ZERO)
-	var margin := 16.0
-	var gap := 8.0
-	var pause_width := 58.0
-	var cards_width := view.x - margin * 2.0 - pause_width - gap * 4.0
-	var card_width := cards_width / 4.0
+	var rects := _hud_card_rects(view)
 	var labels := ["ДИСТАНЦИЯ", "ЗА ЗАБЕГ", "БАНК МОНЕТ", "РЕКОРД"]
 	var values := ["%d м" % int(distance), str(coins_total), str(wallet_coins), "%d м" % best]
-	for i in range(4):
-		var x := margin + i * (card_width + gap)
-		_draw_rounded_rect(Rect2(x, 12.0, card_width, 62.0), Color("#142b3c", 0.9), 10.0)
-		draw_string(ThemeDB.fallback_font, Vector2(x + 12.0, 34.0), labels[i], HORIZONTAL_ALIGNMENT_LEFT, card_width - 20.0, 13, Color("#b9d1df"))
-		draw_string(ThemeDB.fallback_font, Vector2(x + 12.0, 62.0), values[i], HORIZONTAL_ALIGNMENT_LEFT, card_width - 20.0, 23, Color("#ffd15c") if i == 1 else Color.WHITE)
+	for i in range(rects.size()):
+		var rect := rects[i]
+		_draw_rounded_rect(rect, Color("#142b3c", 0.9), 10.0)
+		draw_string(ThemeDB.fallback_font, Vector2(rect.position.x + 12.0, 34.0), labels[i], HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 20.0, 13, Color("#b9d1df"))
+		draw_string(ThemeDB.fallback_font, Vector2(rect.position.x + 12.0, 62.0), values[i], HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 20.0, 23, Color("#ffd15c") if i == 1 else Color.WHITE)
 	if started and not dead:
-		var pause_rect := Rect2(view.x - pause_width - margin, 15.0, pause_width, 56.0)
+		var pause_rect := Rect2(view.x - 58.0 - 16.0, 15.0, 58.0, 56.0)
 		_draw_rounded_rect(pause_rect, Color("#e87932"), 10.0)
 		draw_rect(Rect2(pause_rect.position + Vector2(17, 15), Vector2(7, 26)), Color.WHITE)
 		draw_rect(Rect2(pause_rect.position + Vector2(33, 15), Vector2(7, 26)), Color.WHITE)
