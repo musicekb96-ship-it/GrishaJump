@@ -34,7 +34,7 @@ func _run_asset_checks() -> void:
 		else:
 			var available := animator.get_animation_list()
 			print("ASSET_CHECK: ", character.name, " clips=", available.size(), " ", str(available))
-			var clips_to_check: Array[String] = REQUIRED_CLIPS.duplicate()
+			var clips_to_check = REQUIRED_CLIPS.duplicate()
 			if character.name == "Pursuer":
 				clips_to_check.append("Chase")
 			for clip in clips_to_check:
