@@ -95,6 +95,12 @@ func _build_world() -> void:
 
 	_build_track_segments()
 
+	_add_container(-8.2, -12.0, 1.0, Color(0.10, 0.30, 0.43))
+	_add_container(8.2, -19.0, 1.0, Color(0.62, 0.22, 0.12))
+	_add_container(-8.2, -43.0, 0.82, Color(0.48, 0.50, 0.20))
+	_add_container(8.2, -49.0, 0.82, Color(0.12, 0.32, 0.28))
+	_add_pipe_bundle(-6.3, -34.0)
+	_add_pallet_stack(6.4, -39.0)
 	_add_crane(-7.0, -18.0, 1.0)
 	_add_lift(7.0, -28.0, 1.0)
 	_add_crane(7.5, -57.0, 0.75)
@@ -136,6 +142,58 @@ func _advance_track(delta: float) -> void:
 		if segment.position.z > 25.0:
 			segment.position.z = recycle_z - TRACK_SEGMENT_LENGTH
 			recycle_z = segment.position.z
+
+func _add_container(x: float, z: float, scale_factor: float, paint: Color) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(x, 0.0, z)
+	root.scale = Vector3.ONE * scale_factor
+	add_child(root)
+	var length := 6.1
+	var width := 2.45
+	var height := 2.65
+	_part(root, Vector3(0, height * 0.5, 0), Vector3(width, height, length), paint, false)
+	for side in [-1.0, 1.0]:
+		for i in range(19):
+			var rib_z := -length * 0.47 + float(i) * (length * 0.94 / 18.0)
+			_part(root, Vector3(side * (width * 0.5 + 0.018), height * 0.5, rib_z), Vector3(0.045, height * 0.91, 0.075), paint.lightened(0.13), false)
+		for edge_z in [-length * 0.48, length * 0.48]:
+			_part(root, Vector3(side * (width * 0.5 + 0.07), height * 0.5, edge_z), Vector3(0.15, height + 0.10, 0.16), Color(0.20, 0.23, 0.25), false)
+	_part(root, Vector3(0, height * 0.5, length * 0.5 + 0.035), Vector3(width * 0.88, height * 0.88, 0.07), paint.darkened(0.10), false)
+	for side in [-1.0, 1.0]:
+		_part(root, Vector3(side * 0.42, height * 0.5, length * 0.5 + 0.09), Vector3(0.055, height * 0.82, 0.055), Color(0.68, 0.71, 0.72), false)
+		for y in range(1, 5):
+			_part(root, Vector3(side * 0.42, float(y) * height / 5.0, length * 0.5 + 0.13), Vector3(0.12, 0.07, 0.07), Color(0.72, 0.74, 0.75), false)
+	for y in [0.12, height - 0.12]:
+		_part(root, Vector3(0, y, 0), Vector3(width + 0.12, 0.13, length + 0.12), Color(0.20, 0.23, 0.25), false)
+	_text3d(root, "HUB LOGISTICS", Vector3(0, height * 0.60, -length * 0.12), 0.20, Color(0.88, 0.91, 0.92))
+
+func _add_pipe_bundle(x: float, z: float) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(x, 0.0, z)
+	add_child(root)
+	for row in range(3):
+		for col in range(4):
+			var pipe := MeshInstance3D.new()
+			var cylinder := CylinderMesh.new()
+			cylinder.top_radius = 0.19
+			cylinder.bottom_radius = 0.19
+			cylinder.height = 3.2
+			pipe.mesh = cylinder
+			pipe.rotation_degrees.z = 90
+			pipe.position = Vector3(float(col) * 0.42 - 0.63, 0.35 + float(row) * 0.37, 0.0)
+			pipe.material_override = _mat(Color(0.36, 0.42, 0.46), 0.72, 0.30)
+			root.add_child(pipe)
+	_part(root, Vector3(0, 0.28, 0), Vector3(2.0, 0.16, 3.5), Color(0.42, 0.27, 0.16), false)
+
+func _add_pallet_stack(x: float, z: float) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(x, 0.0, z)
+	add_child(root)
+	for level in range(2):
+		for i in range(3):
+			_part(root, Vector3(float(i) * 0.62 - 0.62, 0.48 + float(level) * 0.78, 0), Vector3(0.58, 0.72, 1.25), Color(0.52, 0.34, 0.20), false)
+			for slat in range(3):
+				_part(root, Vector3(float(i) * 0.62 - 0.62, 0.12 + float(level) * 0.78, -0.48 + float(slat) * 0.48), Vector3(0.62, 0.10, 0.10), Color(0.68, 0.48, 0.29), false)
 
 func _add_crane(x: float, z: float, scale_factor: float) -> void:
 	var rig := Node3D.new()
