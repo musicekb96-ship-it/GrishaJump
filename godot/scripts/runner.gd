@@ -437,6 +437,7 @@ func _build_player() -> void:
 	_play_imported_run_animation(player_animator, "Grisha_Run", "Grisha")
 	jet_trail = _make_thruster_particles(player, Vector3(0, -0.55, 0.30), Color(1.0, 0.34, 0.045), 34)
 	jet_trail.emitting = false
+	_apply_quality_profile(quality_profile)
 	board_visual = _make_hoverboard_visual()
 	board_visual.name = "HoverboardVisual"
 	board_visual.position = Vector3(0, -0.13, 0.10)
