@@ -18,6 +18,24 @@ func _run_scene_smoke_test() -> void:
 			game.queue_free()
 			quit(1)
 			return
+	if not (game.get("camera") as Camera3D).is_inside_tree():
+		push_error("RUNNER_SMOKE_TEST: gameplay camera was not added to the scene tree")
+		game.queue_free()
+		quit(1)
+		return
+	var scenery_segments: Array = game.get("scenery_segments")
+	if scenery_segments.size() != 3:
+		push_error("RUNNER_SMOKE_TEST: container-port scenery loop must contain three segments")
+		game.queue_free()
+		quit(1)
+		return
+	var scenery_start_z := float(scenery_segments[0].position.z)
+	game.call("_advance_scrolling_scenery", 0.05)
+	if float(scenery_segments[0].position.z) <= scenery_start_z:
+		push_error("RUNNER_SMOKE_TEST: port scenery did not scroll with the runner")
+		game.queue_free()
+		quit(1)
+		return
 	if not game.has_method("_start_game"):
 		push_error("RUNNER_SMOKE_TEST: game start method missing")
 		game.queue_free()
