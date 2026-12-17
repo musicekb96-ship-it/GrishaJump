@@ -1,7 +1,7 @@
 extends SceneTree
 
 const REQUIRED_CLIPS := [
-	"Run", "LaneChange", "JumpTakeoff", "Airborne", "Landing",
+	"Idle", "Run", "LaneChange", "JumpTakeoff", "Airborne", "Landing",
 	"Slide", "Stumble", "JetpackFlight", "CoinPickup", "GameOverFall"
 ]
 
