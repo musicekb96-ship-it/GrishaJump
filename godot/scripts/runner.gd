@@ -61,6 +61,8 @@ var player_arms: Array[Node3D] = []
 var player_legs: Array[Node3D] = []
 var chaser_arms: Array[Node3D] = []
 var chaser_legs: Array[Node3D] = []
+var dynamic_track_root: Node3D
+var static_environment_root: Node3D
 var track_segments: Array[Node3D] = []
 var scenery_segments: Array[Node3D] = []
 const SCENERY_SEGMENT_LENGTH := 54.0
@@ -120,15 +122,22 @@ func _build_world() -> void:
 	add_child(sun_light)
 	_apply_quality_profile(quality_profile)
 
+	dynamic_track_root = Node3D.new()
+	dynamic_track_root.name = "DynamicTrack"
+	add_child(dynamic_track_root)
+	static_environment_root = Node3D.new()
+	static_environment_root.name = "StaticEnvironment"
+	add_child(static_environment_root)
 	_build_track_segments()
 	_build_scrolling_scenery()
+	_build_static_rail_yard()
 
 func _build_track_segments() -> void:
 	track_segments.clear()
 	for i in range(TRACK_SEGMENT_COUNT):
 		var segment := Node3D.new()
 		segment.position.z = 5.0 - float(i) * TRACK_SEGMENT_LENGTH
-		add_child(segment)
+		dynamic_track_root.add_child(segment)
 		track_segments.append(segment)
 		var ground := _box(Vector3(0, -0.62, 0), Vector3(24, 0.8, TRACK_SEGMENT_LENGTH), Color(0.20, 0.22, 0.23))
 		segment.add_child(ground)
@@ -165,7 +174,7 @@ func _build_scrolling_scenery() -> void:
 		var segment := Node3D.new()
 		segment.name = "ContainerPortScenery_%d" % segment_index
 		segment.position.z = 5.0 - float(segment_index) * SCENERY_SEGMENT_LENGTH
-		add_child(segment)
+		static_environment_root.add_child(segment)
 		scenery_segments.append(segment)
 		var left_base := _add_container(-8.5, -12.0, 1.0, Color(0.08, 0.27, 0.42), segment)
 		var right_base := _add_container(8.5, -28.0, 1.0, Color(0.68, 0.24, 0.12), segment)
@@ -173,7 +182,7 @@ func _build_scrolling_scenery() -> void:
 		var right_top := _add_container(8.5, -44.0, 0.78, Color(0.10, 0.34, 0.29), segment)
 		left_top.position.y = 2.66
 		right_top.position.y = 2.66
-		# Moving gantry portal with braced legs, bridge, trolley and hazard lights.
+		# Fixed gantry portal with braced legs, bridge, trolley and hazard lights.
 		for side in [-1.0, 1.0]:
 			_part(segment, Vector3(side * 8.9, 4.1, -25.0), Vector3(0.42, 8.2, 0.48), Color(0.82, 0.43, 0.10), false)
 			_part(segment, Vector3(side * 8.9, 0.35, -25.0), Vector3(1.4, 0.42, 1.8), Color(0.18, 0.22, 0.26), false)
@@ -184,7 +193,7 @@ func _build_scrolling_scenery() -> void:
 		_part(segment, Vector3(0.0, 8.45, -25.0), Vector3(18.0, 0.62, 0.72), Color(0.78, 0.43, 0.12), false)
 		_part(segment, Vector3(0.0, 8.82, -25.0), Vector3(18.2, 0.12, 0.82), Color(0.18, 0.23, 0.28), false)
 		_part(segment, Vector3(0.6, 8.95, -25.0), Vector3(2.1, 0.32, 1.25), Color(0.18, 0.23, 0.28), false)
-		# Wet-yard floodlights and cable conduits move with the same scenery loop.
+		# Fixed wet-yard floodlights and cable conduits.
 		for side in [-1.0, 1.0]:
 			_part(segment, Vector3(side * 10.1, 4.0, -6.0), Vector3(0.12, 8.0, 0.12), Color(0.20, 0.24, 0.28), false)
 			var lamp := _part(segment, Vector3(side * 10.1, 8.1, -6.0), Vector3(0.92, 0.16, 0.32), Color(1.0, 0.78, 0.48), false)
@@ -204,15 +213,53 @@ func _build_scrolling_scenery() -> void:
 		for slat in range(5):
 			_part(segment, Vector3(6.5, 0.18 + float(slat) * 0.06, -40.0), Vector3(1.7, 0.07, 0.14), Color(0.48, 0.30, 0.16), false)
 
-func _advance_scrolling_scenery(delta: float) -> void:
-	var furthest_back := -INF
-	for segment in scenery_segments:
-		segment.position.z += current_speed * delta
-		furthest_back = minf(furthest_back, segment.position.z)
-	for segment in scenery_segments:
-		if segment.position.z > 28.0:
-			segment.position.z = furthest_back - SCENERY_SEGMENT_LENGTH
-			furthest_back = segment.position.z
+func _build_static_rail_yard() -> void:
+	# Side tracks and freight wagons belong to StaticEnvironment, never DynamicTrack.
+	for side in [-1.0, 1.0]:
+		var rail_x := side * 13.2
+		for rail_offset in [-0.72, 0.72]:
+			_part(static_environment_root, Vector3(rail_x + rail_offset, -0.02, -62.0), Vector3(0.14, 0.20, 180.0), Color(0.38, 0.43, 0.47), false)
+		var sleeper_transforms: Array[Transform3D] = []
+		for sleeper_index in range(45):
+			var z := -150.0 + float(sleeper_index) * 4.0
+			sleeper_transforms.append(Transform3D(Basis.IDENTITY, Vector3(rail_x, -0.16, z)))
+		_add_multimesh_box(static_environment_root, Vector3(2.2, 0.18, 0.42), Color(0.30, 0.22, 0.17), sleeper_transforms)
+		for wagon_index in range(4):
+			var wagon_z := -24.0 - float(wagon_index) * 38.0
+			_add_static_freight_wagon(rail_x, wagon_z, side, wagon_index)
+
+func _add_static_freight_wagon(center_x: float, center_z: float, side: float, wagon_index: int) -> void:
+	var wagon := Node3D.new()
+	wagon.name = "StaticFreightWagon_%s_%d" % ["L" if side < 0.0 else "R", wagon_index]
+	wagon.position = Vector3(center_x, 0.0, center_z)
+	static_environment_root.add_child(wagon)
+	var paint_colors := [Color(0.12, 0.28, 0.40), Color(0.58, 0.20, 0.12), Color(0.34, 0.38, 0.30), Color(0.62, 0.43, 0.16)]
+	var paint: Color = paint_colors[wagon_index % paint_colors.size()]
+	# Freight container body, frame, corner posts and side ribs.
+	_part(wagon, Vector3(0.0, 2.05, 0.0), Vector3(2.55, 3.65, 10.8), paint, false)
+	_part(wagon, Vector3(0.0, 0.20, 0.0), Vector3(3.0, 0.34, 12.0), Color(0.16, 0.19, 0.22), false)
+	for x_side in [-1.0, 1.0]:
+		for rib_index in range(21):
+			var rib_z := -5.15 + float(rib_index) * 0.515
+			_part(wagon, Vector3(x_side * 1.30, 2.05, rib_z), Vector3(0.07, 3.42, 0.075), paint.lightened(0.12), false)
+		for z_end in [-5.35, 5.35]:
+			_part(wagon, Vector3(x_side * 1.34, 2.05, z_end), Vector3(0.12, 3.75, 0.16), Color(0.18, 0.21, 0.24), false)
+	# Underframe and two bogies with visible wheelsets.
+	for bogie_z in [-4.25, 4.25]:
+		_part(wagon, Vector3(0.0, 0.48, bogie_z), Vector3(2.65, 0.34, 2.0), Color(0.15, 0.18, 0.21), false)
+		for wheel_x in [-1.18, 1.18]:
+			for wheel_z in [bogie_z - 0.62, bogie_z + 0.62]:
+				var wheel := MeshInstance3D.new()
+				var wheel_mesh := CylinderMesh.new()
+				wheel_mesh.top_radius = 0.43
+				wheel_mesh.bottom_radius = 0.43
+				wheel_mesh.height = 0.24
+				wheel.mesh = wheel_mesh
+				wheel.position = Vector3(wheel_x, 0.45, wheel_z)
+				wheel.rotation_degrees.z = 90.0
+				wheel.material_override = _mat(Color(0.10, 0.12, 0.14), 0.72, 0.30)
+				wagon.add_child(wheel)
+	_part(wagon, Vector3(0.0, 0.42, 0.0), Vector3(0.16, 0.40, 10.2), Color(0.24, 0.27, 0.29), false)
 
 func _add_multimesh_box(parent: Node3D, box_size: Vector3, color: Color, transforms: Array[Transform3D], metallic: float = 0.05) -> void:
 	if transforms.is_empty():
@@ -1308,7 +1355,6 @@ func _process(delta: float) -> void:
 		fps_label.modulate = Color(0.55, 1.0, 0.62) if fps >= 55 else (Color(1.0, 0.78, 0.28) if fps >= 40 else Color(1.0, 0.38, 0.32))
 	run_time += delta
 	_advance_track(delta)
-	_advance_scrolling_scenery(delta)
 	score_fraction += delta * 12.0
 	if score_fraction >= 1.0:
 		var gained := int(score_fraction)
