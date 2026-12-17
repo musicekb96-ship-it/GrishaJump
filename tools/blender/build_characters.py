@@ -1,5 +1,5 @@
 import bpy, math, os
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "godot", "assets", "characters")
 os.makedirs(OUT, exist_ok=True)
@@ -46,10 +46,16 @@ def capsule(name, a, b, radius, material, bone, groups, width=None):
     o.rotation_quaternion=Vector((0,0,1)).rotation_difference(direction.normalized())
     return o
 
-def text_obj(body, loc, size, material, rotation=(-math.pi/2,0,0)):
+def text_obj(body, loc, size, material, rotation=None):
     cu=bpy.data.curves.new("Embossed lettering","FONT"); cu.body=body; cu.align_x='CENTER'; cu.align_y='CENTER'
     cu.size=size; cu.extrude=0.006; cu.bevel_depth=0.0015; cu.bevel_resolution=2
-    o=bpy.data.objects.new(body,cu); bpy.context.collection.objects.link(o); o.location=loc; o.rotation_euler=rotation; o.data.materials.append(material)
+    o=bpy.data.objects.new(body,cu); bpy.context.collection.objects.link(o); o.location=loc; o.data.materials.append(material)
+    if rotation is None:
+        # Back-facing lettering: outward normal +Y, upright local text, readable from behind.
+        basis=Matrix(((-1,0,0),(0,0,1),(0,1,0)))
+        o.rotation_mode='QUATERNION'; o.rotation_quaternion=basis.transposed().to_quaternion()
+    else:
+        o.rotation_euler=rotation
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
     bpy.ops.object.convert(target='MESH')
     return bpy.context.object
