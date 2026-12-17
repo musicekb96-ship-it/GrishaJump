@@ -218,15 +218,38 @@ func _build_static_rail_yard() -> void:
 	for side in [-1.0, 1.0]:
 		var rail_x := side * 13.2
 		for rail_offset in [-0.72, 0.72]:
-			_part(static_environment_root, Vector3(rail_x + rail_offset, -0.02, -62.0), Vector3(0.14, 0.20, 180.0), Color(0.38, 0.43, 0.47), false)
+			_part(static_environment_root, Vector3(rail_x + rail_offset, -0.02, -302.0), Vector3(0.14, 0.20, 600.0), Color(0.38, 0.43, 0.47), false)
 		var sleeper_transforms: Array[Transform3D] = []
-		for sleeper_index in range(45):
-			var z := -150.0 + float(sleeper_index) * 4.0
+		for sleeper_index in range(150):
+			var z := -598.0 + float(sleeper_index) * 4.0
 			sleeper_transforms.append(Transform3D(Basis.IDENTITY, Vector3(rail_x, -0.16, z)))
 		_add_multimesh_box(static_environment_root, Vector3(2.2, 0.18, 0.42), Color(0.30, 0.22, 0.17), sleeper_transforms)
 		for wagon_index in range(4):
 			var wagon_z := -24.0 - float(wagon_index) * 38.0
 			_add_static_freight_wagon(rail_x, wagon_z, side, wagon_index)
+	_build_distant_industrial_backdrop()
+
+func _build_distant_industrial_backdrop() -> void:
+	# Fixed low-poly industrial skyline extends the stationary world to the fog line.
+	# These structures are built once and never enter the moving-track recycle loop.
+	var warehouse_colors := [Color(0.20, 0.25, 0.30), Color(0.27, 0.29, 0.30), Color(0.31, 0.25, 0.21)]
+	for side in [-1.0, 1.0]:
+		for building_index in range(6):
+			var building := Node3D.new()
+			building.name = "DistantWarehouse_%s_%d" % ["L" if side < 0.0 else "R", building_index]
+			var z := -65.0 - float(building_index) * 92.0
+			var x := side * (29.0 + float(building_index % 2) * 5.0)
+			building.position = Vector3(x, 0.0, z)
+			static_environment_root.add_child(building)
+			var width := 18.0 + float(building_index % 3) * 4.0
+			var height := 8.0 + float((building_index + 1) % 3) * 3.0
+			_part(building, Vector3(0.0, height * 0.5, 0.0), Vector3(width, height, 48.0), warehouse_colors[building_index % warehouse_colors.size()], false)
+			_part(building, Vector3(0.0, height + 0.35, 0.0), Vector3(width + 0.8, 0.7, 49.0), Color(0.14, 0.18, 0.22), false)
+			for bay_index in range(3):
+				_part(building, Vector3(-width * 0.32 + float(bay_index) * width * 0.32, 2.0, 24.15), Vector3(3.2, 3.8, 0.18), Color(0.10, 0.15, 0.19), false)
+			# Roof ventilation blocks add scale cues without expensive animated effects.
+			for vent_index in range(2):
+				_part(building, Vector3(-width * 0.25 + float(vent_index) * width * 0.5, height + 1.0, -8.0), Vector3(2.0, 1.4, 3.0), Color(0.38, 0.42, 0.44), false)
 
 func _add_static_freight_wagon(center_x: float, center_z: float, side: float, wagon_index: int) -> void:
 	var wagon := Node3D.new()
