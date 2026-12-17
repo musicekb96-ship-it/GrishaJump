@@ -52,8 +52,15 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
-      - name: Import and validate side-view project
-        run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --quit
+      - name: Import and validate side-view project (fail on script errors)
+        shell: bash
+        run: |
+          set -o pipefail
+          ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR:" /tmp/godot-import.log; then
+            echo "Godot import reported script errors. APK export is blocked."
+            exit 1
+          fi
       - name: Export Android APK
         run: |
           mkdir -p build
