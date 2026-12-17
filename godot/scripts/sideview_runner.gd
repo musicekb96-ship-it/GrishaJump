@@ -278,7 +278,7 @@ func _input(event: InputEvent) -> void:
 		else:
 			_touch_y = event.position.y
 	if event is InputEventScreenTouch and not event.pressed and started and not paused and not dead:
-		var dy := event.position.y - _touch_y
+		var dy: float = event.position.y - _touch_y
 		if dy < -35.0:
 			_jump()
 		elif dy > 35.0:
@@ -474,7 +474,7 @@ func _check_hits() -> void:
 				coins[i] = coins[i].move_toward(Vector2(PLAYER_X, py - 100.0), 520.0 * get_process_delta_time())
 	for i in range(obstacles.size() - 1, -1, -1):
 		var ob: Dictionary = obstacles[i]
-		var height := [105.0, 72.0, 145.0, 92.0, 48.0, 78.0, 112.0, 82.0][ob.kind]
+		var height: float = [105.0, 72.0, 145.0, 92.0, 48.0, 78.0, 112.0, 82.0][ob.kind]
 		var obstacle_rect := Rect2(ob.x - 39.0, GROUND - height, 78.0, height)
 		if ob.kind == 4:
 			obstacle_rect = Rect2(ob.x - 48.0, GROUND - 160.0, 96.0, 48.0)
@@ -793,9 +793,9 @@ func _draw_grisha() -> void:
 	var arm_lift := airborne * 34.0
 	var lean := -airborne * 7.0 - sliding * 18.0
 	var head_y := py - lerpf(139.0, 72.0, sliding) + bob + squash * 12.0
-	var outfit := [Color("#293b4b"), Color("#164b62"), Color("#27563b"), Color("#8a5a16")][selected_skin]
-	var cap := [Color("#263542"), Color("#123d59"), Color("#1e4a32"), Color("#5c3c12")][selected_skin]
-	var accent := [Color("#e97832"), Color("#49d9f5"), Color("#69d18c"), Color("#ffd15c")][selected_skin]
+	var outfit: Color = [Color("#293b4b"), Color("#164b62"), Color("#27563b"), Color("#8a5a16")][selected_skin]
+	var cap: Color = [Color("#263542"), Color("#123d59"), Color("#1e4a32"), Color("#5c3c12")][selected_skin]
+	var accent: Color = [Color("#e97832"), Color("#49d9f5"), Color("#69d18c"), Color("#ffd15c")][selected_skin]
 	var torso_y := py - lerpf(108.0, 53.0, sliding) + bob + squash * 16.0
 	var torso_h := 65.0 * (1.0 - squash)
 	var torso_x := PLAYER_X + lean
@@ -892,8 +892,8 @@ func _draw_worlds_menu() -> void:
 		var col := i % 2
 		var row := int(i / 2)
 		var rect := Rect2(78.0 + col * 286.0, 490.0 + row * 112.0, 270.0, 96.0)
-		var open := best >= unlocks[i]
-		var label := names[i] + "\\n" + ("ВЫБРАН" if selected_world == i else ("ОТКРЫТ" if open else "РЕКОРД %d м" % unlocks[i]))
+		var open: bool = best >= unlocks[i]
+		var label: String = names[i] + "\\n" + ("ВЫБРАН" if selected_world == i else ("ОТКРЫТ" if open else "РЕКОРД %d м" % unlocks[i]))
 		draw_rect(rect, Color("#e87932") if selected_world == i else Color("#38566b"), true, 10.0)
 		draw_string(ThemeDB.fallback_font, rect.position + Vector2(135, 39), label, HORIZONTAL_ALIGNMENT_CENTER, 250, 17, Color.WHITE if open else Color("#aab7c0"))
 	draw_rect(Rect2(110, 850, 500, 55), Color("#38566b"), true, 10.0)
@@ -941,7 +941,7 @@ func _draw_quests_menu() -> void:
 	var targets := [5000, 100, 50]
 	for i in range(3):
 		var y := 520.0 + i * 90.0
-		var done := progress[i] >= targets[i]
+		var done: bool = progress[i] >= targets[i]
 		draw_rect(Rect2(110, y, 500, 65), Color("#38566b"), true, 10.0)
 		draw_string(ThemeDB.fallback_font, Vector2(130, y + 25), labels[i], HORIZONTAL_ALIGNMENT_LEFT, 460, 17, Color.WHITE)
 		draw_string(ThemeDB.fallback_font, Vector2(130, y + 49), "%d/%d   •   %s" % [progress[i], targets[i], ("НАГРАДА ПОЛУЧЕНА" if quest_rewards[i] else ("ЗАБРАТЬ 100 МОНЕТ" if done else "В ПРОЦЕССЕ"))], HORIZONTAL_ALIGNMENT_LEFT, 460, 15, Color("#ffd15c"))
@@ -973,7 +973,7 @@ func _draw_upgrades_menu() -> void:
 	var levels := [upgrade_coin_level, upgrade_shield_level, upgrade_magnet_level]
 	for i in range(3):
 		var y := 520.0 + i * 80.0
-		var price := 50 * (levels[i] + 1)
+		var price: int = 50 * (levels[i] + 1)
 		draw_rect(Rect2(90, y, 540, 62), Color("#38566b"), true, 10.0)
 		draw_string(ThemeDB.fallback_font, Vector2(112, y + 25), names[i], HORIZONTAL_ALIGNMENT_LEFT, 490, 17, Color.WHITE)
 		draw_string(ThemeDB.fallback_font, Vector2(112, y + 48), "УРОВЕНЬ %d/3   •   ЦЕНА %d" % [levels[i], price], HORIZONTAL_ALIGNMENT_LEFT, 490, 15, Color("#ffd15c"))
@@ -984,7 +984,7 @@ func _buy_upgrade(kind: int) -> void:
 	var levels := [upgrade_coin_level, upgrade_shield_level, upgrade_magnet_level]
 	if levels[kind] >= 3:
 		return
-	var price := 50 * (levels[kind] + 1)
+	var price: int = 50 * (levels[kind] + 1)
 	if wallet_coins < price:
 		return
 	wallet_coins -= price
