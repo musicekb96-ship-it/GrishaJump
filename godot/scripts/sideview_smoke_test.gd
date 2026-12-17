@@ -127,6 +127,7 @@ func _run_sideview_tests() -> void:
 			failures.append("selected skin was not saved")
 
 	game.free()
+	await process_frame
 	if failures.is_empty():
 		print("SIDEVIEW_GAMEPLAY_TEST: PASS")
 		quit(0)
