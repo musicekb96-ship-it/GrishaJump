@@ -101,6 +101,43 @@ def make_rig(name, chaser=False):
         mod=o.modifiers.new("Deform | "+name,"ARMATURE"); mod.object=arm
         return o
 
+    def tailored_torso(n, rings, material, bone):
+        # Continuous tapered garment mesh: waist, ribcage and shoulder silhouette.
+        vertices=[]
+        faces=[]
+        segments=32
+        for z, radius_x, radius_y, center_y in rings:
+            for index in range(segments):
+                angle=2.0*math.pi*index/segments
+                vertices.append((radius_x*math.cos(angle), center_y+radius_y*math.sin(angle), z))
+        for ring_index in range(len(rings)-1):
+            for index in range(segments):
+                a=ring_index*segments+index
+                b=ring_index*segments+(index+1)%segments
+                c=(ring_index+1)*segments+(index+1)%segments
+                d=(ring_index+1)*segments+index
+                faces.append((a,b,c,d))
+        faces.append(tuple(reversed(range(segments))))
+        faces.append(tuple((len(rings)-1)*segments+i for i in range(segments)))
+        mesh=bpy.data.meshes.new(n+" tailored mesh")
+        mesh.from_pydata(vertices,[],faces)
+        mesh.materials.append(material)
+        mesh.update()
+        obj=bpy.data.objects.new(n,mesh)
+        bpy.context.collection.objects.link(obj)
+        for polygon in mesh.polygons:
+            polygon.use_smooth=True
+        group=obj.vertex_groups.new(name=bone)
+        group.add(list(range(len(vertices))),1.0,'REPLACE')
+        obj.parent=arm
+        obj.matrix_parent_inverse=arm.matrix_world.inverted()
+        deform=obj.modifiers.new("Deform | "+name,"ARMATURE")
+        deform.object=arm
+        smooth=obj.modifiers.new("Tailored silhouette","SUBSURF")
+        smooth.levels=2
+        smooth.render_levels=2
+        return obj
+
     def face_features(label, center_z=2.15):
         # Forward-facing facial landmarks, individually modeled and rigged to the head.
         for side in (-1,1):
@@ -115,7 +152,7 @@ def make_rig(name, chaser=False):
         part(label+" mouth", (0,-0.218,center_z-0.105), (0.062,0.016,0.014), MOUTH, "head")
 
     if not chaser:
-        part("Hoodie torso",(0,0,1.48),(0.43,0.27,0.55),HOOD,"chest")
+        tailored_torso("Hoodie torso",[(1.02,0.27,0.20,0.0),(1.15,0.36,0.24,0.0),(1.42,0.39,0.25,0.0),(1.68,0.43,0.26,0.0),(1.88,0.35,0.23,0.0),(1.98,0.25,0.19,0.0)],HOOD,"chest")
         part("Hood volume",(0,0.12,1.84),(0.32,0.28,0.28),HOOD,"chest")
         part("Hood opening",(0,-0.245,1.66),(0.22,0.035,0.22),DARK,"chest")
         part("Vest back panel",(0,0.286,1.52),(0.39,0.045,0.43),VEST,"chest")
@@ -149,7 +186,7 @@ def make_rig(name, chaser=False):
                 part("Sneaker lace",(side*0.18,-0.305,0.12+lace*0.035),(0.10,0.012,0.012),STRIPE,"shin.L" if side<0 else "shin.R")
             part("White side stripe",(side*0.302,0.0,0.67),(0.018,0.025,0.24),STRIPE,"thigh.L" if side<0 else "thigh.R")
     else:
-        part("Work jacket",(0,0,1.48),(0.49,0.29,0.58),DARK,"chest")
+        tailored_torso("Work jacket",[(1.00,0.30,0.22,0.0),(1.15,0.41,0.27,0.0),(1.42,0.45,0.28,0.0),(1.70,0.49,0.29,0.0),(1.90,0.38,0.25,0.0),(2.00,0.27,0.20,0.0)],DARK,"chest")
         part("Reflective belt",(0,0.0,1.12),(0.49,0.30,0.095),YELLOW,"spine")
         part("Back reflective yoke",(0,0.292,1.83),(0.39,0.035,0.075),YELLOW,"chest")
         for side in (-1,1):
