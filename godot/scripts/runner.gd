@@ -1030,7 +1030,7 @@ func _apply_3d_menu_button_styles() -> void:
 		button.add_theme_color_override("font_hover_color", Color(1.0, 0.97, 0.83))
 		button.add_theme_color_override("font_pressed_color", Color.WHITE)
 		button.resized.connect(_update_3d_button_pivot.bind(button))
-		button.call_deferred("_update_3d_button_pivot", button)
+		call_deferred("_update_3d_button_pivot", button)
 		button.button_down.connect(_animate_3d_button_down.bind(button))
 		button.button_up.connect(_animate_3d_button_up.bind(button))
 
@@ -1191,6 +1191,8 @@ func _upgrade_level(upgrade_id: String) -> int:
 	return 0
 
 func _purchase_upgrade(upgrade_id: String) -> void:
+	if upgrade_id not in ["magnet", "jet", "board"]:
+		return
 	var level := _upgrade_level(upgrade_id)
 	var price := 50 + level * 75
 	if total_coins < price or level >= 5:
