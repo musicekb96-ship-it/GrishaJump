@@ -77,6 +77,9 @@ var player_arms: Array[Node3D] = []
 var player_legs: Array[Node3D] = []
 var chaser_arms: Array[Node3D] = []
 var chaser_legs: Array[Node3D] = []
+var menu_music: AudioStreamPlayer
+var run_music: AudioStreamPlayer
+var active_music_mode := ""
 var dynamic_track_root: Node3D
 var static_environment_root: Node3D
 var track_segments: Array[Node3D] = []
@@ -93,8 +96,10 @@ func _ready() -> void:
 	_build_chaser()
 	_build_camera()
 	_build_hud()
+	_build_music_players()
 	_spawn_initial_items()
 	_show_main_menu()
+	_set_music_mode("menu")
 
 func _build_world() -> void:
 	var env := WorldEnvironment.new()
@@ -930,6 +935,7 @@ func _show_main_menu() -> void:
 	camera.fov = 66
 	_play_character_clip(player_animator, "Idle")
 	_play_character_clip(chaser_animator, "Idle")
+	_set_music_mode("menu")
 	menu_screen.visible = true
 	character_screen.visible = false
 	game_hud.visible = false
@@ -963,6 +969,7 @@ func _start_game() -> void:
 	character_screen.visible = false
 	game_hud.visible = true
 	game_started = true
+	_set_music_mode("run")
 
 func _reset_run_state(spawn_items: bool = true) -> void:
 	score = 0
@@ -1020,12 +1027,16 @@ func _pause_game() -> void:
 		return
 	paused = true
 	pause_screen.visible = true
+	if run_music != null:
+		run_music.volume_db = -20.0
 	get_tree().paused = true
 
 func _resume_game() -> void:
 	pause_screen.visible = false
 	paused = false
 	get_tree().paused = false
+	if run_music != null:
+		run_music.volume_db = -11.0
 
 func _return_to_menu() -> void:
 	# Return in-place instead of reloading the scene. Reloading could re-enter
@@ -1322,6 +1333,93 @@ func _trigger_hoverboard_hit(world_position: Vector3) -> void:
 	_play_pickup_sound("board")
 	camera_shake_time = maxf(camera_shake_time, 0.22)
 	camera_shake_strength = maxf(camera_shake_strength, 0.09)
+
+func _build_music_players() -> void:
+	menu_music = AudioStreamPlayer.new()
+	menu_music.name = "MenuMusic"
+	menu_music.stream = _make_original_music(false)
+	menu_music.volume_db = -11.0
+	menu_music.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(menu_music)
+
+	run_music = AudioStreamPlayer.new()
+	run_music.name = "RunMusic"
+	run_music.stream = _make_original_music(true)
+	run_music.volume_db = -11.0
+	run_music.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(run_music)
+
+
+func _set_music_mode(mode: String) -> void:
+	if active_music_mode == mode:
+		return
+	active_music_mode = mode
+	if menu_music == null or run_music == null:
+		return
+	menu_music.stop()
+	run_music.stop()
+	if mode == "menu":
+		menu_music.play()
+	elif mode == "run":
+		run_music.play()
+
+
+func _make_original_music(chase_theme: bool) -> AudioStreamWAV:
+	# Procedural, original 16-second loop. The menu theme is major and buoyant;
+	# the chase theme uses a minor ostinato, driving percussion and rising accents.
+	var sample_rate: int = 11025
+	var duration: float = 16.0
+	var sample_count: int = int(sample_rate * duration)
+	var data := PackedByteArray()
+	data.resize(sample_count * 2)
+	var menu_scale: Array[float] = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 493.88, 392.00]
+	var chase_scale: Array[float] = [220.00, 261.63, 293.66, 329.63, 392.00, 349.23, 293.66, 261.63]
+	var beat_duration: float = 0.5
+	for index in range(sample_count):
+		var time_sec: float = float(index) / float(sample_rate)
+		var beat_position: float = time_sec / beat_duration
+		var beat_index: int = int(floor(beat_position))
+		var beat_phase: float = fposmod(beat_position, 1.0)
+		var bar_step: int = int(floor(beat_position * 2.0)) % 16
+		var note_index: int = (bar_step + int(floor(float(bar_step) / 4.0))) % 8
+		var melody_frequency: float = chase_scale[note_index] if chase_theme else menu_scale[note_index]
+		var melody_gate: float = 1.0 - clampf(fposmod(beat_position * 2.0, 1.0) * 5.0, 0.0, 1.0)
+		var melody: float = sin(TAU * melody_frequency * time_sec) * melody_gate * (0.105 if chase_theme else 0.095)
+		var bass_frequency: float = melody_frequency * 0.5
+		var bass: float = sin(TAU * bass_frequency * time_sec) * 0.12
+		var kick: float = 0.0
+		if beat_phase < 0.18 and (beat_index % 4 == 0 or (chase_theme and beat_index % 4 == 2)):
+			var kick_envelope: float = exp(-beat_phase * 25.0)
+			kick = sin(TAU * (58.0 - beat_phase * 90.0) * time_sec) * kick_envelope * (0.34 if chase_theme else 0.25)
+		var snare: float = 0.0
+		if beat_phase < 0.12 and beat_index % 4 == 2:
+			var snare_envelope: float = exp(-beat_phase * 32.0)
+			var noise_value: float = sin(float(index) * 12.9898) * sin(float(index) * 78.233)
+			snare = noise_value * snare_envelope * (0.16 if chase_theme else 0.09)
+		var hat_phase: float = fposmod(beat_position * 2.0, 1.0)
+		var hat: float = 0.0
+		if hat_phase < 0.10:
+			hat = sin(float(index) * 91.7) * exp(-hat_phase * 55.0) * (0.045 if chase_theme else 0.025)
+		var accent: float = 0.0
+		if chase_theme and bar_step % 8 == 7:
+			accent = sin(TAU * melody_frequency * 2.0 * time_sec) * 0.055
+		elif not chase_theme and bar_step % 8 == 6:
+			accent = sin(TAU * melody_frequency * 1.5 * time_sec) * 0.045
+		var mixed: float = clampf((melody + bass + kick + snare + hat + accent) * 0.72, -0.92, 0.92)
+		# Tiny fade at both loop edges prevents clicks while preserving the beat.
+		var edge_fade: float = minf(1.0, minf(time_sec / 0.035, (duration - time_sec) / 0.035))
+		mixed *= maxf(0.0, edge_fade)
+		data.encode_s16(index * 2, int(mixed * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.data = data
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = sample_count
+	return stream
+
 
 func _play_pickup_sound(kind: String) -> void:
 	# Short synthesized UI/gameplay chime; no external copyrighted audio asset required.
