@@ -15,7 +15,7 @@ def make_packed_surface_texture(name, color):
     # glTF cannot carry Blender's procedural Noise/Bump node graph. Bake a
     # subtle, deterministic albedo texture so the Android model keeps its
     # fabric grain, skin variation and brushed material detail.
-    size=256
+    size=512
     lower=name.lower()
     if "skin" in lower or "eye" in lower or "mouth" in lower:
         surface="skin"
@@ -87,12 +87,15 @@ def mat(name, color, metallic=0.0, rough=0.55):
 
 SKIN=mat("Skin | warm natural", (0.62,0.36,0.24),0,0.48)
 HOOD=mat("Hoodie | warm white", (0.82,0.84,0.82),0,0.78)
-VEST=mat("Vest | charcoal black", (0.025,0.035,0.045),0,0.7)
+VEST=mat("Bomber jacket | deep teal", (0.018,0.19,0.22),0.08,0.48)
 PANTS=mat("Track pants | deep black", (0.025,0.035,0.05),0,0.8)
 STRIPE=mat("Reflective white stripe", (0.88,0.9,0.92),0.25,0.32)
 SHOE=mat("Sneakers | rubber and textile", (0.08,0.1,0.13),0.05,0.7)
 HAIR=mat("Hair | dark brown", (0.09,0.045,0.025),0,0.85)
 YELLOW=mat("Safety yellow", (0.95,0.68,0.04),0.15,0.4)
+ORANGE=mat("Hardware | vivid orange", (0.98,0.24,0.035),0.18,0.32)
+SKIN_LIGHT=mat("Skin | warm highlight", (0.73,0.46,0.33),0,0.52)
+SKIN_SHADOW=mat("Skin | warm contour", (0.42,0.22,0.16),0,0.58)
 DARK=mat("Workwear navy", (0.035,0.065,0.09),0,0.8)
 EYE_WHITE=mat("Eyes | ivory white", (0.94,0.91,0.84),0,0.28)
 IRIS=mat("Eyes | hazel iris", (0.24,0.12,0.055),0,0.32)
@@ -292,7 +295,14 @@ def make_rig(name, chaser=False):
             part(label+" eyebrow", (side*0.091,-0.211,center_z+0.112), (0.065,0.018,0.016), BROW, "head")
         part(label+" nose bridge", (0,-0.211,center_z+0.005), (0.035,0.038,0.075), SKIN, "head")
         part(label+" nose tip", (0,-0.245,center_z-0.022), (0.043,0.035,0.030), SKIN, "head")
-        part(label+" mouth", (0,-0.218,center_z-0.105), (0.062,0.016,0.014), MOUTH, "head")
+        for side in (-1,1):
+            part(label+" upper eyelid", (side*0.091,-0.232,center_z+0.086), (0.052,0.018,0.018), SKIN_LIGHT, "head")
+            part(label+" lower eyelid", (side*0.091,-0.229,center_z+0.025), (0.050,0.014,0.012), SKIN_SHADOW, "head")
+            part(label+" cheek plane", (side*0.145,-0.185,center_z-0.060), (0.070,0.035,0.055), SKIN_LIGHT, "head")
+            part(label+" nostril", (side*0.024,-0.274,center_z-0.042), (0.010,0.008,0.008), SKIN_SHADOW, "head")
+        part(label+" chin", (0,-0.178,center_z-0.165), (0.095,0.035,0.035), SKIN, "head")
+        part(label+" upper lip", (0,-0.239,center_z-0.102), (0.057,0.012,0.010), SKIN_LIGHT, "head")
+        part(label+" mouth", (0,-0.246,center_z-0.115), (0.058,0.010,0.010), MOUTH, "head")
 
     if not chaser:
         tailored_torso("Hoodie torso",[(1.02,0.27,0.20,0.0),(1.15,0.36,0.24,0.0),(1.42,0.39,0.25,0.0),(1.68,0.43,0.26,0.0),(1.88,0.35,0.23,0.0),(1.98,0.25,0.19,0.0)],HOOD,"chest")
@@ -304,13 +314,25 @@ def make_rig(name, chaser=False):
             part("Vest shoulder strap",(x,0.285,1.83),(0.075,0.035,0.22),VEST,"chest")
             part("Vest front pocket",(x,-0.278,1.40),(0.15,0.035,0.17),VEST,"chest")
             part("Pocket flap",(x,-0.310,1.50),(0.16,0.025,0.045),STRIPE,"chest")
-        part("Vest lower hem",(0,0.302,1.18),(0.34,0.018,0.025),STRIPE,"chest")
+        part("Bomber ribbed hem",(0,0.302,1.18),(0.35,0.025,0.045),DARK,"chest")
+        part("Bomber collar",(0,-0.02,1.91),(0.29,0.24,0.075),VEST,"chest")
+        part("Bomber zipper",(0,-0.322,1.51),(0.014,0.018,0.34),STRIPE,"chest")
+        part("Orange zipper pull",(0,-0.345,1.34),(0.035,0.018,0.055),ORANGE,"chest")
+        part("Left chest patch",(-0.22,-0.306,1.69),(0.105,0.018,0.075),ORANGE,"chest")
+        part("Right chest patch",(0.22,-0.306,1.69),(0.105,0.018,0.075),YELLOW,"chest")
         # A tailored back yoke, double stitching and utility pocket add readable
         # construction detail without hiding the ПТТ lettering.
         part("Vest back yoke",(0,0.318,1.78),(0.34,0.018,0.055),VEST,"chest")
         part("Vest center seam",(0,0.319,1.43),(0.012,0.016,0.34),STRIPE,"chest")
         part("Vest utility pocket",(0,0.322,1.25),(0.19,0.035,0.105),VEST,"chest")
         part("Vest utility flap",(0,0.344,1.31),(0.20,0.018,0.035),STRIPE,"chest")
+        # Compact everyday backpack, deliberately below the ПТТ lettering.
+        part("Backpack main shell",(0,0.365,1.20),(0.245,0.115,0.19),DARK,"chest")
+        part("Backpack front panel",(0,0.485,1.20),(0.19,0.018,0.13),VEST,"chest")
+        for x in (-0.205,0.205):
+            part("Backpack side pocket",(x,0.40,1.18),(0.055,0.09,0.12),VEST,"chest")
+            part("Backpack orange tab",(x,0.495,1.20),(0.025,0.012,0.045),ORANGE,"chest")
+        part("Backpack top handle",(0,0.40,1.42),(0.12,0.035,0.025),ORANGE,"chest")
         for x in (-0.34,0.34):
             part("Vest piping",(x,0.325,1.52),(0.025,0.018,0.42),STRIPE,"chest")
             part("Vest side buckle",(x,0.305,1.27),(0.055,0.035,0.075),YELLOW,"chest")
@@ -321,9 +343,12 @@ def make_rig(name, chaser=False):
         part("Head",(0,0,2.15),(0.235,0.22,0.29),SKIN,"head")
         face_features("Grisha face",2.15)
         part("Hair cap",(0,0.025,2.34),(0.24,0.22,0.12),HAIR,"head")
-        for i in range(7):
-            x=-0.18+i*0.06
-            part("Hair lock",(x,-0.02,2.40+0.02*math.sin(i)),(0.055,0.12,0.07),HAIR,"head")
+        for i in range(9):
+            x=-0.19+i*0.0475
+            lock=part("Sculpted hair clump",(x,-0.035,2.405+0.025*math.sin(i*0.8)),(0.045,0.105,0.075),HAIR,"head")
+            lock.rotation_euler[1]=(-0.18 if i%2 else 0.18)
+        part("Hair sideburn L",(-0.205,-0.005,2.20),(0.045,0.075,0.14),HAIR,"head")
+        part("Hair sideburn R",(0.205,-0.005,2.20),(0.045,0.075,0.14),HAIR,"head")
         for side in (-1,1):
             upper_bone = "upper_arm.L" if side<0 else "upper_arm.R"
             lower_bone = "lower_arm.L" if side<0 else "lower_arm.R"
