@@ -1,4 +1,5 @@
 import bpy, math, os, random
+import numpy as np
 from array import array
 from mathutils import Vector, Matrix
 
@@ -27,31 +28,30 @@ def make_packed_surface_texture(name, color):
         surface="hair"
     else:
         surface="fabric"
-    rng=random.Random(sum((index+1)*ord(char) for index,char in enumerate(name)))
-    pixels=array('f')
-    for y in range(size):
-        for x in range(size):
-            noise=rng.random()-0.5
-            if surface=="fabric":
-                weave=0.014 if ((x+y*2)%9)<4 else -0.010
-                variation=1.0+noise*0.055+weave+0.008*math.sin(y*0.18)
-            elif surface=="skin":
-                pore=0.004*math.sin(x*0.71)*math.sin(y*0.63)
-                variation=1.0+noise*0.026+pore
-            elif surface=="metal":
-                brush=0.025*math.sin(y*0.62)+0.008*math.sin(y*2.7)
-                variation=1.0+noise*0.035+brush
-            elif surface=="rubber":
-                grain=0.012*math.sin(x*1.1)*math.sin(y*1.1)
-                variation=0.96+noise*0.045+grain
-            else:
-                variation=1.0+noise*0.04+0.008*math.sin(x*0.21)
-            pixels.extend((
-                max(0.0,min(1.0,color[0]*variation)),
-                max(0.0,min(1.0,color[1]*variation)),
-                max(0.0,min(1.0,color[2]*variation)),
-                1.0
-            ))
+    seed=sum((index+1)*ord(char) for index,char in enumerate(name))
+    rng=np.random.default_rng(seed)
+    axis=np.arange(size,dtype=np.float32)
+    xx,yy=np.meshgrid(axis,axis)
+    noise=rng.random((size,size),dtype=np.float32)-0.5
+    if surface=="fabric":
+        weave=np.where(((xx+yy*2)%9)<4,0.014,-0.010)
+        variation=1.0+noise*0.055+weave+0.008*np.sin(yy*0.18)
+    elif surface=="skin":
+        pore=0.004*np.sin(xx*0.71)*np.sin(yy*0.63)
+        variation=1.0+noise*0.026+pore
+    elif surface=="metal":
+        brush=0.025*np.sin(yy*0.62)+0.008*np.sin(yy*2.7)
+        variation=1.0+noise*0.035+brush
+    elif surface=="rubber":
+        grain=0.012*np.sin(xx*1.1)*np.sin(yy*1.1)
+        variation=0.96+noise*0.045+grain
+    else:
+        variation=1.0+noise*0.04+0.008*np.sin(xx*0.21)
+    rgba=np.empty((size,size,4),dtype=np.float32)
+    for channel in range(3):
+        rgba[:,:,channel]=np.clip(float(color[channel])*variation,0.0,1.0)
+    rgba[:,:,3]=1.0
+    pixels=array('f',rgba.reshape(-1))
     image=bpy.data.images.new(name+" | packed albedo",width=size,height=size,alpha=True)
     image.pixels.foreach_set(pixels)
     image.pack()
