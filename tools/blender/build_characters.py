@@ -444,7 +444,7 @@ def make_rig(name, chaser=False):
             ((-0.13,-0.17,2.095),(0.085,0.07,0.06)),
             ((0.13,-0.17,2.095),(0.085,0.07,0.06)),
             ((0,-0.165,2.005),(0.11,0.07,0.05))
-        ],SKIN,"head",groups)
+        ],SKIN,"head",groups,arm)
         face_features("Pursuer face",2.16)
         # Pursuer identification uses a two-line industrial nameplate so the
         # full organisation and surname remain legible on a moving character.
