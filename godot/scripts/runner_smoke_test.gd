@@ -30,6 +30,55 @@ func _run_scene_smoke_test() -> void:
 		game.queue_free()
 		quit(1)
 		return
+	# Menu button pivot must be centered so press scaling does not drift.
+	var menu_buttons := game.find_children("*", "Button", true, false)
+	if menu_buttons.is_empty():
+		push_error("RUNNER_SMOKE_TEST: menu buttons were not created")
+		game.queue_free()
+		quit(1)
+		return
+	var first_menu_button := menu_buttons[0] as Button
+	game.call("_update_3d_button_pivot", first_menu_button)
+	if not first_menu_button.pivot_offset.is_equal_approx(first_menu_button.size * 0.5):
+		push_error("RUNNER_SMOKE_TEST: menu button pivot is not centered")
+		game.queue_free()
+		quit(1)
+		return
+	# Shop rejects unknown IDs, insufficient funds, and capped upgrades.
+	var original_coins := int(game.get("total_coins"))
+	var original_magnet := int(game.get("magnet_upgrade"))
+	var original_jet := int(game.get("jet_upgrade"))
+	game.set("total_coins", 100)
+	game.call("_purchase_upgrade", "not_a_real_upgrade")
+	if int(game.get("total_coins")) != 100:
+		push_error("RUNNER_SMOKE_TEST: unknown upgrade ID deducted coins")
+		game.queue_free()
+		quit(1)
+		return
+	game.call("_purchase_upgrade", "magnet")
+	if int(game.get("total_coins")) != 50 or int(game.get("magnet_upgrade")) != original_magnet + 1:
+		push_error("RUNNER_SMOKE_TEST: valid magnet purchase did not charge 50 coins and increment level")
+		game.queue_free()
+		quit(1)
+		return
+	game.set("total_coins", 0)
+	game.call("_purchase_upgrade", "jet")
+	if int(game.get("total_coins")) != 0 or int(game.get("jet_upgrade")) != original_jet:
+		push_error("RUNNER_SMOKE_TEST: purchase with insufficient coins changed wallet or upgrade")
+		game.queue_free()
+		quit(1)
+		return
+	game.set("magnet_upgrade", 5)
+	game.set("total_coins", 1000)
+	game.call("_purchase_upgrade", "magnet")
+	if int(game.get("magnet_upgrade")) != 5 or int(game.get("total_coins")) != 1000:
+		push_error("RUNNER_SMOKE_TEST: max-level upgrade was purchased")
+		game.queue_free()
+		quit(1)
+		return
+	game.set("total_coins", original_coins)
+	game.set("magnet_upgrade", original_magnet)
+	game.set("jet_upgrade", original_jet)
 	for property_name in ["player", "chaser", "camera", "game_hud", "menu_screen"]:
 		if game.get(property_name) == null:
 			push_error("RUNNER_SMOKE_TEST: missing runtime property " + property_name)
