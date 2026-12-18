@@ -51,6 +51,7 @@ var world_environment: Environment
 var sun_light: DirectionalLight3D
 var quality_profile := "high"
 var quality_buttons: Array[Button] = []
+var settings_quality_buttons: Array[Button] = []
 var settings_screen: Control
 var shop_screen: Control
 var sound_enabled := true
@@ -756,7 +757,7 @@ func _build_hud() -> void:
 		quality_button.add_theme_stylebox_override("normal", _menu_button_style(Color(0.12, 0.26, 0.34, 0.98)))
 		quality_button.pressed.connect(_select_quality_profile.bind(profile))
 		settings_box.add_child(quality_button)
-		quality_buttons.append(quality_button)
+		settings_quality_buttons.append(quality_button)
 	_add_menu_button(settings_box, "НАЗАД", _show_main_menu)
 	_update_settings_labels()
 
@@ -1030,9 +1031,9 @@ func _update_settings_labels() -> void:
 			elif child.pressed.is_connected(_toggle_music):
 				child.text = "МУЗЫКА: " + ("ВКЛ" if music_enabled else "ВЫКЛ")
 	var labels := {"low": "НИЗКОЕ", "medium": "СРЕДНЕЕ", "high": "ВЫСОКОЕ"}
-	for index in range(quality_buttons.size()):
+	for index in range(settings_quality_buttons.size()):
 		var profile: String = ["low", "medium", "high"][index]
-		quality_buttons[index].text = ("✓ " if quality_profile == profile else "") + str(labels[profile])
+		settings_quality_buttons[index].text = ("✓ " if quality_profile == profile else "") + str(labels[profile])
 
 func _select_quality_profile(profile: String) -> void:
 	_apply_quality_profile(profile)
