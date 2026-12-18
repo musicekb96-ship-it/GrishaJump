@@ -166,6 +166,36 @@ def capsule(name, a, b, radius, material, bone, groups, width=None):
         vertex.co=rotation @ vertex.co + mid
     return o
 
+def organic_union(name, elements, material, bone, groups, resolution=0.035):
+    # Fuse overlapping anatomical volumes into a single continuous skin surface.
+    data=bpy.data.metaballs.new(name+' fused skin')
+    data.resolution=resolution
+    data.render_resolution=resolution
+    data.threshold=0.62
+    obj=bpy.data.objects.new(name+' | continuous anatomy',data)
+    bpy.context.collection.objects.link(obj)
+    for position, radii in elements:
+        element=data.elements.new()
+        element.type='ELLIPSOID'
+        element.co=position
+        element.radius=1.0
+        element.size_x=radii[0]
+        element.size_y=radii[1]
+        element.size_z=radii[2]
+    bpy.context.view_layer.objects.active=obj
+    obj.select_set(True)
+    bpy.ops.object.convert(target='MESH')
+    obj=bpy.context.object
+    obj.name=name+' | fused anatomical mesh'
+    obj.data.materials.append(material)
+    for polygon in obj.data.polygons: polygon.use_smooth=True
+    obj.parent=arm
+    obj.matrix_parent_inverse=arm.matrix_world.inverted()
+    group=obj.vertex_groups.new(name=bone)
+    group.add(list(range(len(obj.data.vertices))),1.0,'REPLACE')
+    deform=obj.modifiers.new('Deform | '+name,'ARMATURE')
+    deform.object=arm
+    return obj
 def text_obj(body, loc, size, material, rotation=None):
     cu=bpy.data.curves.new("Embossed lettering","FONT"); cu.body=body; cu.align_x='CENTER'; cu.align_y='CENTER'
     cu.size=size; cu.extrude=0.006; cu.bevel_depth=0.0015; cu.bevel_resolution=2
@@ -285,24 +315,16 @@ def make_rig(name, chaser=False):
         return obj
 
     def face_features(label, center_z=2.15):
-        # Forward-facing facial landmarks, individually modeled and rigged to the head.
+        # Eyes and brows remain separate details over one fused anatomical head.
         for side in (-1,1):
-            part(label+" ear", (side*0.235,-0.005,center_z+0.005), (0.052,0.075,0.085), SKIN, "head")
-            part(label+" eye socket", (side*0.091,-0.194,center_z+0.055), (0.060,0.026,0.048), BROW, "head")
-            part(label+" eye white", (side*0.091,-0.215,center_z+0.055), (0.046,0.018,0.031), EYE_WHITE, "head")
-            part(label+" iris", (side*0.087,-0.231,center_z+0.054), (0.022,0.010,0.024), IRIS, "head")
-            part(label+" pupil", (side*0.086,-0.239,center_z+0.054), (0.010,0.006,0.014), PUPIL, "head")
-            part(label+" eyebrow", (side*0.091,-0.211,center_z+0.112), (0.065,0.018,0.016), BROW, "head")
-        part(label+" nose bridge", (0,-0.211,center_z+0.005), (0.035,0.038,0.075), SKIN, "head")
-        part(label+" nose tip", (0,-0.245,center_z-0.022), (0.043,0.035,0.030), SKIN, "head")
-        for side in (-1,1):
-            part(label+" upper eyelid", (side*0.091,-0.232,center_z+0.086), (0.052,0.018,0.018), SKIN_LIGHT, "head")
-            part(label+" lower eyelid", (side*0.091,-0.229,center_z+0.025), (0.050,0.014,0.012), SKIN_SHADOW, "head")
-            part(label+" cheek plane", (side*0.145,-0.185,center_z-0.060), (0.070,0.035,0.055), SKIN_LIGHT, "head")
-            part(label+" nostril", (side*0.024,-0.274,center_z-0.042), (0.010,0.008,0.008), SKIN_SHADOW, "head")
-        part(label+" chin", (0,-0.178,center_z-0.165), (0.095,0.035,0.035), SKIN, "head")
-        part(label+" upper lip", (0,-0.239,center_z-0.102), (0.057,0.012,0.010), SKIN_LIGHT, "head")
-        part(label+" mouth", (0,-0.246,center_z-0.115), (0.058,0.010,0.010), MOUTH, "head")
+            part(label+' eye socket',(side*0.091,-0.194,center_z+0.055),(0.060,0.026,0.048),BROW,'head')
+            part(label+' eye white',(side*0.091,-0.215,center_z+0.055),(0.046,0.018,0.031),EYE_WHITE,'head')
+            part(label+' iris',(side*0.087,-0.231,center_z+0.054),(0.022,0.010,0.024),IRIS,'head')
+            part(label+' pupil',(side*0.086,-0.239,center_z+0.054),(0.010,0.006,0.014),PUPIL,'head')
+            part(label+' eyebrow',(side*0.091,-0.211,center_z+0.112),(0.065,0.018,0.016),BROW,'head')
+            part(label+' upper eyelid',(side*0.091,-0.232,center_z+0.086),(0.052,0.018,0.018),SKIN_LIGHT,'head')
+            part(label+' lower eyelid',(side*0.091,-0.229,center_z+0.025),(0.050,0.014,0.012),SKIN_SHADOW,'head')
+        part(label+' mouth line',(0,-0.246,center_z-0.115),(0.058,0.010,0.010),MOUTH,'head')
 
     if not chaser:
         tailored_torso("Hoodie torso",[(1.02,0.27,0.20,0.0),(1.15,0.36,0.24,0.0),(1.42,0.39,0.25,0.0),(1.68,0.43,0.26,0.0),(1.88,0.35,0.23,0.0),(1.98,0.25,0.19,0.0)],HOOD,"chest")
@@ -340,7 +362,18 @@ def make_rig(name, chaser=False):
         for x in (-0.09,0.09):
             limb("Hood drawstring",(x,-0.29,1.68),(x,-0.30,1.48),0.012,STRIPE,"chest",0.012)
         text_obj("ПТТ",(0,0.338,1.53),0.23,STRIPE)
-        part("Head",(0,0,2.15),(0.235,0.22,0.29),SKIN,"head")
+        organic_union("Grisha head and neck",[
+            ((0,0,2.17),(0.235,0.215,0.285)),
+            ((0,-0.005,2.015),(0.145,0.145,0.16)),
+            ((0,-0.055,2.045),(0.155,0.17,0.105)),
+            ((-0.235,-0.005,2.16),(0.055,0.075,0.085)),
+            ((0.235,-0.005,2.16),(0.055,0.075,0.085)),
+            ((0,-0.205,2.145),(0.040,0.045,0.095)),
+            ((0,-0.245,2.125),(0.050,0.045,0.040)),
+            ((-0.125,-0.165,2.095),(0.080,0.065,0.055)),
+            ((0.125,-0.165,2.095),(0.080,0.065,0.055)),
+            ((0,-0.16,2.005),(0.105,0.065,0.045))
+        ],SKIN,"head",groups)
         face_features("Grisha face",2.15)
         part("Hair cap",(0,0.025,2.34),(0.24,0.22,0.12),HAIR,"head")
         for i in range(9):
@@ -391,7 +424,18 @@ def make_rig(name, chaser=False):
             part("Jacket reflective shoulder",(side*0.39,0.0,1.72),(0.07,0.30,0.045),YELLOW,"chest")
             part("Work jacket pocket",(side*0.27,-0.292,1.42),(0.15,0.035,0.15),DARK,"chest")
         part("Jacket seam",(0,0.305,1.24),(0.36,0.018,0.022),YELLOW,"chest")
-        part("Bald head",(0,0,2.16),(0.25,0.23,0.30),SKIN,"head")
+        organic_union("Pursuer bald head and neck",[
+            ((0,0,2.18),(0.25,0.23,0.30)),
+            ((0,-0.005,2.015),(0.15,0.15,0.17)),
+            ((0,-0.055,2.045),(0.165,0.18,0.11)),
+            ((-0.25,-0.005,2.16),(0.058,0.078,0.09)),
+            ((0.25,-0.005,2.16),(0.058,0.078,0.09)),
+            ((0,-0.215,2.145),(0.042,0.047,0.10)),
+            ((0,-0.255,2.125),(0.052,0.048,0.042)),
+            ((-0.13,-0.17,2.095),(0.085,0.07,0.06)),
+            ((0.13,-0.17,2.095),(0.085,0.07,0.06)),
+            ((0,-0.165,2.005),(0.11,0.07,0.05))
+        ],SKIN,"head",groups)
         face_features("Pursuer face",2.16)
         text_obj("УТЗ Груздев",(0,0.30,1.52),0.16,STRIPE)
         for side in (-1,1):
