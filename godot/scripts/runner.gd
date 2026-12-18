@@ -927,6 +927,7 @@ func _show_main_menu() -> void:
 	player_visual.rotation_degrees = Vector3(0, 180, 0)
 	camera.position = Vector3(0, 5.2, 13.0)
 	camera.rotation_degrees = Vector3(-15, 0, 0)
+	camera.fov = 66
 	_play_character_clip(player_animator, "Idle")
 	_play_character_clip(chaser_animator, "Idle")
 	menu_screen.visible = true
