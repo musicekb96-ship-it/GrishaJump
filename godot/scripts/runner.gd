@@ -792,7 +792,6 @@ func _build_hud() -> void:
 	select_box.add_theme_constant_override("separation", 8)
 	character_screen.add_child(select_box)
 	_add_menu_title(select_box, "ВЫБОР ПЕРСОНАЖА", "Проведи пальцем по герою, чтобы осмотреть его со всех сторон")
-	_add_grisha_photo_card(character_screen)
 	_add_character_card(select_box, "grisha", "ГРИША", "Доступен", true)
 	_add_menu_button(select_box, "ИСПОЛЬЗОВАТЬ ПЕРСОНАЖА", func(): _select_character(selected_character_id))
 	_add_menu_button(select_box, "НАЗАД", _show_main_menu)
@@ -947,58 +946,6 @@ func _add_character_card(parent: VBoxContainer, character_id: String, title: Str
 	else:
 		button.disabled = true
 	parent.add_child(button)
-
-func _add_grisha_photo_card(parent: Control) -> void:
-	var frame := PanelContainer.new()
-	frame.name = "GrishaPhotoCard"
-	frame.anchor_left = 1.0
-	frame.anchor_top = 0.13
-	frame.anchor_right = 1.0
-	frame.anchor_bottom = 0.51
-	frame.offset_left = -244
-	frame.offset_top = 0
-	frame.offset_right = -18
-	frame.offset_bottom = 0
-	frame.custom_minimum_size = Vector2(226, 0)
-	var frame_style := StyleBoxFlat.new()
-	frame_style.bg_color = Color(0.035, 0.075, 0.11, 0.96)
-	frame_style.border_color = Color(1.0, 0.68, 0.16, 0.98)
-	frame_style.set_border_width_all(3)
-	frame_style.set_corner_radius_all(14)
-	frame_style.content_margin_left = 9
-	frame_style.content_margin_right = 9
-	frame_style.content_margin_top = 9
-	frame_style.content_margin_bottom = 9
-	frame.add_theme_stylebox_override("panel", frame_style)
-	parent.add_child(frame)
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 7)
-	frame.add_child(content)
-	var heading := Label.new()
-	heading.text = "НАСТОЯЩИЙ ГРИША"
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("font_size", 17)
-	heading.add_theme_color_override("font_color", Color(1.0, 0.79, 0.27))
-	content.add_child(heading)
-	var portrait := TextureRect.new()
-	portrait.name = "GrishaPortrait"
-	portrait.custom_minimum_size = Vector2(196, 220)
-	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	var photo := Image.new()
-	var photo_error := photo.load("res://assets/characters/grisha_photo.webp")
-	if photo_error == OK:
-		portrait.texture = ImageTexture.create_from_image(photo)
-	else:
-		push_error("GRISHA_PHOTO: could not load portrait, error %s" % photo_error)
-	content.add_child(portrait)
-	var caption := Label.new()
-	caption.text = "ПЕРСОНАЖ ИЗ ИГРЫ"
-	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	caption.add_theme_font_size_override("font_size", 12)
-	caption.add_theme_color_override("font_color", Color(0.76, 0.84, 0.91))
-	content.add_child(caption)
 
 func _menu_button_style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
