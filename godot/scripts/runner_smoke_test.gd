@@ -67,7 +67,9 @@ func _run_scene_smoke_test() -> void:
 			game.queue_free()
 			quit(1)
 			return
-	var track_start_z := float(track_segments[0].position.z)
+	var track_start_positions: Array[float] = []
+	for track_segment in track_segments:
+		track_start_positions.append(float(track_segment.position.z))
 	var fixed_scenery_start_z := float(scenery_segments[0].position.z)
 	var fixed_root_transform := static_environment_root.global_transform
 	var fixed_wagons := static_environment_root.find_children("StaticFreightWagon_*", "Node3D", true, false)
@@ -91,8 +93,13 @@ func _run_scene_smoke_test() -> void:
 			return
 		wagon_start_positions.append(wagon.global_position)
 	game.call("_advance_track", 2.5)
-	if float(track_segments[0].position.z) <= track_start_z:
-		push_error("RUNNER_SMOKE_TEST: DynamicTrack did not advance")
+	var track_moved := false
+	for track_index in range(track_segments.size()):
+		if not is_equal_approx(float(track_segments[track_index].position.z), track_start_positions[track_index]):
+			track_moved = true
+			break
+	if not track_moved:
+		push_error("RUNNER_SMOKE_TEST: DynamicTrack did not advance or recycle any segment")
 		game.queue_free()
 		quit(1)
 		return
