@@ -45,6 +45,7 @@ var hud_coin_label: Label
 var hud_power_label: Label
 var fps_label: Label
 var hud_logo_label: Label
+var game_over_stats_label: Label
 var ui_layer: CanvasLayer
 var world_environment: Environment
 var sun_light: DirectionalLight3D
@@ -653,28 +654,14 @@ func _build_hud() -> void:
 	pause_button.pressed.connect(_pause_game)
 	game_hud.add_child(pause_button)
 
-	hud_logo_label = Label.new()
-	hud_logo_label.text = "GRISHA\nJUMP"
-	hud_logo_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	hud_logo_label.offset_left = 88
-	hud_logo_label.offset_top = 12
-	hud_logo_label.offset_right = 250
-	hud_logo_label.offset_bottom = 88
-	hud_logo_label.add_theme_font_size_override("font_size", 29)
-	hud_logo_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.16))
-	hud_logo_label.add_theme_color_override("font_shadow_color", Color(0.04, 0.06, 0.10, 0.95))
-	hud_logo_label.add_theme_constant_override("shadow_offset_x", 3)
-	hud_logo_label.add_theme_constant_override("shadow_offset_y", 3)
-	game_hud.add_child(hud_logo_label)
-
 	hud = Label.new()
 	hud.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	hud.offset_left = -228
-	hud.offset_top = 14
-	hud.offset_right = -16
-	hud.offset_bottom = 82
+	hud.offset_left = -280
+	hud.offset_top = 18
+	hud.offset_right = -18
+	hud.offset_bottom = 100
 	hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hud.add_theme_font_size_override("font_size", 25)
+	hud.add_theme_font_size_override("font_size", 30)
 	hud.add_theme_color_override("font_color", Color.WHITE)
 	hud.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	hud.add_theme_constant_override("shadow_offset_x", 2)
@@ -755,7 +742,13 @@ func _build_hud() -> void:
 	game_over_screen = _make_screen()
 	ui_layer.add_child(game_over_screen)
 	var over_box := _make_menu_box(game_over_screen)
-	_add_menu_title(over_box, "ЗАБЕГ ОКОНЧЕН", "Результат сохранён")
+	_add_menu_title(over_box, "ЗАБЕГ ОКОНЧЕН", "Результат забега")
+	game_over_stats_label = Label.new()
+	game_over_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	game_over_stats_label.add_theme_font_size_override("font_size", 27)
+	game_over_stats_label.add_theme_color_override("font_color", Color.WHITE)
+	game_over_stats_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	over_box.add_child(game_over_stats_label)
 	_add_menu_button(over_box, "ЕЩЁ РАЗ", _restart_run)
 	_add_menu_button(over_box, "В ГЛАВНОЕ МЕНЮ", _return_to_menu)
 	game_over_screen.visible = false
@@ -1693,15 +1686,11 @@ func _update_hud() -> void:
 	if hud == null:
 		return
 	var multiplier := 1 + int(run_time / 30.0)
-	hud.text = "x%d  |  %06d\nРЕКОРД %06d" % [multiplier, score, best_score]
+	hud.text = "ОЧКИ  %06d\nМНОЖИТЕЛЬ  x%d" % [score, multiplier]
 	if hud_coin_label != null:
 		hud_coin_label.text = "★  %d" % coins
 	if hud_power_label != null:
 		var active_powerups: Array[String] = []
-		if jet_time > 0.0:
-			active_powerups.append("РАНЕЦ  %.1fс" % jet_time)
-		if magnet_time > 0.0:
-			active_powerups.append("МАГНИТ  %.1fс" % magnet_time)
 		if board_time > 0.0:
 			active_powerups.append("ХОВЕРБОРД  %.1fс" % board_time)
 		if ladder_time > 0.0:
@@ -1714,7 +1703,12 @@ func _finish_run() -> void:
 	_play_character_clip(player_animator, "GameOverFall")
 	_play_character_clip(chaser_animator, "Chase")
 	game_over = true
+	var previous_best := best_score
+	var is_new_record := score > previous_best
 	best_score = maxi(best_score, score)
+	if game_over_stats_label != null:
+		var record_line := "НОВЫЙ РЕКОРД!" if is_new_record else "ЛУЧШИЙ РЕЗУЛЬТАТ: %06d" % previous_best
+		game_over_stats_label.text = "ОЧКИ: %06d\nМОНЕТЫ: %d\n%s" % [score, coins, record_line]
 	_save_progress()
 	game_hud.visible = false
 	game_over_screen.visible = true
