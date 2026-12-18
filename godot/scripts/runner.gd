@@ -926,6 +926,7 @@ func _apply_quality_profile(profile: String) -> void:
 			if jet_trail_right != null:
 				jet_trail_right.amount = 34
 	_update_quality_button_labels()
+	_update_settings_labels()
 
 func _update_quality_button_labels() -> void:
 	var labels := {"low": "НИЗКАЯ", "medium": "СРЕДНЯЯ", "high": "ВЫСОКАЯ"}
