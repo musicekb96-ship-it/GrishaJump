@@ -2127,6 +2127,15 @@ func _load_progress() -> void:
 		quality_profile = str(data.get_value("settings", "quality_profile", "high"))
 		sound_enabled = bool(data.get_value("settings", "sound_enabled", true))
 		music_enabled = bool(data.get_value("settings", "music_enabled", true))
+	_sanitize_progress()
+
+func _sanitize_progress() -> void:
+	# Defend persistent progression from truncated, edited or corrupted save data.
+	best_score = maxi(0, best_score)
+	total_coins = maxi(0, total_coins)
+	magnet_upgrade = clampi(magnet_upgrade, 0, 5)
+	jet_upgrade = clampi(jet_upgrade, 0, 5)
+	board_upgrade = clampi(board_upgrade, 0, 5)
 	if quality_profile not in ["low", "medium", "high"]:
 		quality_profile = "high"
 
