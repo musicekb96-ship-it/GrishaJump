@@ -56,6 +56,8 @@ var menu_screen: Control
 var character_screen: Control
 var game_hud: Control
 var selected_character_id := "grisha"
+var _character_drag_active := false
+var _character_drag_last := Vector2.ZERO
 var game_started := false
 var paused := false
 var pause_screen: Control
@@ -720,13 +722,22 @@ func _build_hud() -> void:
 
 	character_screen = _make_screen()
 	ui_layer.add_child(character_screen)
-	var select_box := _make_menu_box(character_screen)
-	_add_menu_title(select_box, "ВЫБОР ПЕРСОНАЖА", "Выбери героя для забега")
+	var select_box := VBoxContainer.new()
+	select_box.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	select_box.anchor_left = 0.08
+	select_box.anchor_right = 0.92
+	select_box.anchor_top = 0.57
+	select_box.anchor_bottom = 0.98
+	select_box.offset_left = 0
+	select_box.offset_right = 0
+	select_box.offset_top = 0
+	select_box.offset_bottom = -12
+	select_box.alignment = BoxContainer.ALIGNMENT_END
+	select_box.add_theme_constant_override("separation", 8)
+	character_screen.add_child(select_box)
+	_add_menu_title(select_box, "ВЫБОР ПЕРСОНАЖА", "Проведи пальцем по герою, чтобы осмотреть его со всех сторон")
 	_add_character_card(select_box, "grisha", "ГРИША", "Доступен", true)
-	_add_character_card(select_box, "slot_02", "ПЕРСОНАЖ 02", "Скоро появится", false)
-	_add_character_card(select_box, "slot_03", "ПЕРСОНАЖ 03", "Скоро появится", false)
-	_add_character_card(select_box, "slot_04", "ПЕРСОНАЖ 04", "Скоро появится", false)
-	_add_character_card(select_box, "slot_05", "ПЕРСОНАЖ 05", "Скоро появится", false)
+	_add_menu_button(select_box, "ИСПОЛЬЗОВАТЬ ПЕРСОНАЖА", func(): _select_character(selected_character_id))
 	_add_menu_button(select_box, "НАЗАД", _show_main_menu)
 
 	pause_screen = _make_screen()
@@ -911,6 +922,11 @@ func _show_main_menu() -> void:
 	get_tree().paused = false
 	paused = false
 	game_started = false
+	_character_drag_active = false
+	player.position = Vector3(0, 0, PLAYER_Z)
+	player_visual.rotation_degrees = Vector3(0, 180, 0)
+	camera.position = Vector3(0, 5.2, 13.0)
+	camera.rotation_degrees = Vector3(-15, 0, 0)
 	_play_character_clip(player_animator, "Idle")
 	_play_character_clip(chaser_animator, "Idle")
 	menu_screen.visible = true
@@ -920,6 +936,12 @@ func _show_main_menu() -> void:
 	game_over_screen.visible = false
 
 func _show_character_select() -> void:
+	_character_drag_active = false
+	player.position = Vector3(0, 0, 0)
+	player_visual.rotation_degrees = Vector3(0, 0, 0)
+	camera.position = Vector3(0, 1.65, 7.2)
+	camera.look_at(Vector3(0, 1.05, 0), Vector3.UP)
+	camera.fov = 43
 	_play_character_clip(player_animator, "Idle")
 	_play_character_clip(chaser_animator, "Idle")
 	menu_screen.visible = false
@@ -1728,6 +1750,28 @@ func _save_progress() -> void:
 	data.save("user://grisha_progress.cfg")
 
 func _input(event: InputEvent) -> void:
+	if not game_started and character_screen != null and character_screen.visible:
+		if event is InputEventScreenTouch:
+			if event.pressed and event.position.y < get_viewport().get_visible_rect().size.y * 0.57:
+				_character_drag_active = true
+				_character_drag_last = event.position
+			elif not event.pressed:
+				_character_drag_active = false
+		elif event is InputEventScreenDrag and _character_drag_active:
+			var drag_delta: Vector2 = event.position - _character_drag_last
+			player_visual.rotate_y(-drag_delta.x * 0.012)
+			_character_drag_last = event.position
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed and event.position.y < get_viewport().get_visible_rect().size.y * 0.57:
+				_character_drag_active = true
+				_character_drag_last = event.position
+			else:
+				_character_drag_active = false
+		elif event is InputEventMouseMotion and _character_drag_active:
+			var mouse_delta: Vector2 = event.position - _character_drag_last
+			player_visual.rotate_y(-mouse_delta.x * 0.012)
+			_character_drag_last = event.position
+		return
 	if not game_started or paused:
 		return
 	if event is InputEventScreenTouch:
