@@ -166,7 +166,7 @@ def capsule(name, a, b, radius, material, bone, groups, width=None):
         vertex.co=rotation @ vertex.co + mid
     return o
 
-def organic_union(name, elements, material, bone, groups, resolution=0.035):
+def organic_union(name, elements, material, bone, groups, arm, resolution=0.035):
     # Fuse overlapping anatomical volumes into a single continuous skin surface.
     data=bpy.data.metaballs.new(name+' fused skin')
     data.resolution=resolution
@@ -373,7 +373,7 @@ def make_rig(name, chaser=False):
             ((-0.125,-0.165,2.095),(0.080,0.065,0.055)),
             ((0.125,-0.165,2.095),(0.080,0.065,0.055)),
             ((0,-0.16,2.005),(0.105,0.065,0.045))
-        ],SKIN,"head",groups)
+        ],SKIN,"head",groups,arm)
         face_features("Grisha face",2.15)
         part("Hair cap",(0,0.025,2.34),(0.24,0.22,0.12),HAIR,"head")
         for i in range(9):
@@ -407,7 +407,7 @@ def make_rig(name, chaser=False):
                 ((side*(arm_wrist+0.065),0.0,0.970),(0.022,0.025,0.075)),
                 ((side*(arm_wrist+0.105),0.0,0.980),(0.021,0.024,0.065)),
                 ((side*(arm_wrist-0.075),-0.005,1.035),(0.030,0.030,0.070))
-            ],SKIN,hand_bone,groups)
+            ],SKIN,hand_bone,groups,arm)
             part("Sneaker",(side*0.18,-0.10,0.10),(0.16,0.27,0.105),SHOE,"shin.L" if side<0 else "shin.R")
             part("Sneaker sole",(side*0.18,-0.12,0.035),(0.17,0.28,0.035),STRIPE,"shin.L" if side<0 else "shin.R")
             part("Sneaker toe cap",(side*0.18,-0.245,0.115),(0.145,0.055,0.060),HOOD,"shin.L" if side<0 else "shin.R")
@@ -458,7 +458,7 @@ def make_rig(name, chaser=False):
                 ((side*(arm_wrist+0.079),0.0,0.970),(0.025,0.029,0.075)),
                 ((side*(arm_wrist+0.126),0.0,0.980),(0.024,0.028,0.065)),
                 ((side*(arm_wrist-0.075),-0.005,1.035),(0.034,0.036,0.070))
-            ],DARK,hand_bone,groups)
+            ],DARK,hand_bone,groups,arm)
             part("Work boot",(side*0.20,-0.1,0.10),(0.17,0.28,0.12),SHOE,"shin.L" if side<0 else "shin.R")
 
     # Parent lettering and non-deforming detail to the rig as a whole.
