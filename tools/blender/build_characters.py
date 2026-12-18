@@ -198,7 +198,13 @@ def organic_union(name, elements, material, bone, groups, arm, resolution=0.035)
     return obj
 def text_obj(body, loc, size, material, rotation=None):
     cu=bpy.data.curves.new("Embossed lettering","FONT"); cu.body=body; cu.align_x='CENTER'; cu.align_y='CENTER'
-    cu.size=size; cu.extrude=0.006; cu.bevel_depth=0.0015; cu.bevel_resolution=2
+    cu.size=size
+    cu.extrude=0.012
+    cu.bevel_depth=0.003
+    cu.bevel_resolution=4
+    cu.resolution_u=16
+    cu.space_character=1.08
+    cu.space_word=1.12
     o=bpy.data.objects.new(body,cu); bpy.context.collection.objects.link(o); o.location=loc; o.data.materials.append(material)
     if rotation is None:
         # Back-facing lettering: outward normal +Y, upright local text, readable from behind.
@@ -361,7 +367,11 @@ def make_rig(name, chaser=False):
         part("Hoodie front pocket",(0,-0.275,1.30),(0.30,0.035,0.11),HOOD,"chest")
         for x in (-0.09,0.09):
             limb("Hood drawstring",(x,-0.29,1.68),(x,-0.30,1.48),0.012,STRIPE,"chest",0.012)
-        text_obj("ПТТ",(0,0.338,1.53),0.23,STRIPE)
+        # Branded, layered back insignia: raised orange frame, dark inset and
+        # thick metallic lettering, positioned above the backpack silhouette.
+        part("PTT badge orange outer frame",(0,0.337,1.55),(0.245,0.026,0.145),ORANGE,"chest")
+        part("PTT badge dark inset",(0,0.361,1.55),(0.218,0.018,0.119),DARK,"chest")
+        text_obj("ПТТ",(0,0.383,1.55),0.235,STRIPE)
         organic_union("Grisha head and neck",[
             ((0,0,2.17),(0.235,0.215,0.285)),
             ((0,-0.005,2.015),(0.145,0.145,0.16)),
@@ -436,7 +446,12 @@ def make_rig(name, chaser=False):
             ((0,-0.165,2.005),(0.11,0.07,0.05))
         ],SKIN,"head",groups)
         face_features("Pursuer face",2.16)
-        text_obj("УТЗ Груздев",(0,0.30,1.52),0.16,STRIPE)
+        # Pursuer identification uses a two-line industrial nameplate so the
+        # full organisation and surname remain legible on a moving character.
+        part("UTZ badge orange outer frame",(0,0.300,1.55),(0.285,0.026,0.155),ORANGE,"chest")
+        part("UTZ badge dark inset",(0,0.324,1.55),(0.258,0.018,0.129),DARK,"chest")
+        text_obj("УТЗ",(0,0.346,1.585),0.145,STRIPE)
+        text_obj("ГРУЗДЕВ",(0,0.346,1.505),0.092,STRIPE)
         for side in (-1,1):
             upper_bone = "upper_arm.L" if side<0 else "upper_arm.R"
             lower_bone = "lower_arm.L" if side<0 else "lower_arm.R"
