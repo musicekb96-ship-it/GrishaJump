@@ -986,12 +986,11 @@ func _add_grisha_photo_card(parent: Control) -> void:
 	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	var photo := Image.new()
-	var photo_error := photo.load("res://assets/characters/grisha_photo.webp")
-	if photo_error == OK:
-		portrait.texture = ImageTexture.create_from_image(photo)
+	var photo_texture := load("res://assets/characters/grisha_photo.webp") as Texture2D
+	if photo_texture != null:
+		portrait.texture = photo_texture
 	else:
-		push_error("GRISHA_PHOTO: could not load portrait, error %s" % photo_error)
+		push_error("GRISHA_PHOTO: portrait texture resource is missing")
 	content.add_child(portrait)
 	var caption := Label.new()
 	caption.text = "ПЕРСОНАЖ ИЗ ИГРЫ"
