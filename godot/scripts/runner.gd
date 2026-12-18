@@ -51,6 +51,16 @@ var world_environment: Environment
 var sun_light: DirectionalLight3D
 var quality_profile := "high"
 var quality_buttons: Array[Button] = []
+var settings_screen: Control
+var shop_screen: Control
+var sound_enabled := true
+var music_enabled := true
+var total_coins := 0
+var magnet_upgrade := 0
+var jet_upgrade := 0
+var board_upgrade := 0
+var shop_status_label: Label
+var shop_buttons: Dictionary = {}
 var pickup_particle_amount := 18
 var menu_screen: Control
 var character_screen: Control
@@ -722,8 +732,48 @@ func _build_hud() -> void:
 	_add_menu_title(menu_box, "GRISHA JUMP", "ЖЕЛЕЗНОДОРОЖНЫЙ РАННЕР")
 	_add_menu_button(menu_box, "ИГРАТЬ", _start_game)
 	_add_menu_button(menu_box, "ВЫБРАТЬ ПЕРСОНАЖА", _show_character_select)
-	_add_quality_button(menu_box)
+	_add_menu_button(menu_box, "МАГАЗИН ПРОКАЧКИ", _show_shop)
+	_add_menu_button(menu_box, "НАСТРОЙКИ", _show_settings)
 	_add_menu_button(menu_box, "ВЫХОД", _quit_game)
+
+	settings_screen = _make_screen()
+	ui_layer.add_child(settings_screen)
+	var settings_box := _make_menu_box(settings_screen)
+	_add_menu_title(settings_box, "НАСТРОЙКИ", "Звук, музыка и качество графики")
+	_add_menu_button(settings_box, "ЗВУК: ВКЛ", _toggle_sound)
+	_add_menu_button(settings_box, "МУЗЫКА: ВКЛ", _toggle_music)
+	var quality_title := Label.new()
+	quality_title.text = "КАЧЕСТВО ГРАФИКИ"
+	quality_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	quality_title.add_theme_font_size_override("font_size", 20)
+	quality_title.add_theme_color_override("font_color", Color.WHITE)
+	settings_box.add_child(quality_title)
+	for profile in ["low", "medium", "high"]:
+		var quality_button := Button.new()
+		quality_button.custom_minimum_size = Vector2(0, 54)
+		quality_button.add_theme_font_size_override("font_size", 20)
+		quality_button.add_theme_color_override("font_color", Color.WHITE)
+		quality_button.add_theme_stylebox_override("normal", _menu_button_style(Color(0.12, 0.26, 0.34, 0.98)))
+		quality_button.pressed.connect(_select_quality_profile.bind(profile))
+		settings_box.add_child(quality_button)
+		quality_buttons.append(quality_button)
+	_add_menu_button(settings_box, "НАЗАД", _show_main_menu)
+	_update_settings_labels()
+
+	shop_screen = _make_screen()
+	ui_layer.add_child(shop_screen)
+	var shop_box := _make_menu_box(shop_screen)
+	_add_menu_title(shop_box, "МАГАЗИН ПРОКАЧКИ", "Усиливай бонусы за собранные монеты")
+	shop_status_label = Label.new()
+	shop_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shop_status_label.add_theme_font_size_override("font_size", 22)
+	shop_status_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.20))
+	shop_box.add_child(shop_status_label)
+	_add_shop_upgrade(shop_box, "magnet", "МАГНИТ", "Увеличивает время действия магнита")
+	_add_shop_upgrade(shop_box, "jet", "РЕАКТИВНЫЙ РАНЕЦ", "Увеличивает время полёта")
+	_add_shop_upgrade(shop_box, "board", "ХОВЕРБОРД", "Увеличивает время защиты")
+	_add_menu_button(shop_box, "НАЗАД", _show_main_menu)
+	_update_shop_labels()
 
 	character_screen = _make_screen()
 	ui_layer.add_child(character_screen)
@@ -938,9 +988,103 @@ func _show_main_menu() -> void:
 	_set_music_mode("menu")
 	menu_screen.visible = true
 	character_screen.visible = false
+	settings_screen.visible = false
+	shop_screen.visible = false
 	game_hud.visible = false
 	pause_screen.visible = false
 	game_over_screen.visible = false
+
+func _show_settings() -> void:
+	menu_screen.visible = false
+	character_screen.visible = false
+	shop_screen.visible = false
+	settings_screen.visible = true
+	_update_settings_labels()
+
+func _show_shop() -> void:
+	menu_screen.visible = false
+	character_screen.visible = false
+	settings_screen.visible = false
+	shop_screen.visible = true
+	_update_shop_labels()
+
+func _toggle_sound() -> void:
+	sound_enabled = not sound_enabled
+	_save_progress()
+	_update_settings_labels()
+
+func _toggle_music() -> void:
+	music_enabled = not music_enabled
+	active_music_mode = ""
+	_set_music_mode("menu" if not game_started else "run")
+	_save_progress()
+	_update_settings_labels()
+
+func _update_settings_labels() -> void:
+	if settings_screen == null:
+		return
+	for child in settings_screen.find_children("*", "Button", true, false):
+		if child is Button:
+			if child.pressed.is_connected(_toggle_sound):
+				child.text = "ЗВУК: " + ("ВКЛ" if sound_enabled else "ВЫКЛ")
+			elif child.pressed.is_connected(_toggle_music):
+				child.text = "МУЗЫКА: " + ("ВКЛ" if music_enabled else "ВЫКЛ")
+	var labels := {"low": "НИЗКОЕ", "medium": "СРЕДНЕЕ", "high": "ВЫСОКОЕ"}
+	for index in range(quality_buttons.size()):
+		var profile: String = ["low", "medium", "high"][index]
+		quality_buttons[index].text = ("✓ " if quality_profile == profile else "") + str(labels[profile])
+
+func _select_quality_profile(profile: String) -> void:
+	_apply_quality_profile(profile)
+	_save_progress()
+
+func _add_shop_upgrade(parent: VBoxContainer, upgrade_id: String, title: String, description: String) -> void:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(0, 72)
+	button.add_theme_font_size_override("font_size", 18)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	button.add_theme_stylebox_override("normal", _menu_button_style(Color(0.12, 0.26, 0.34, 0.98)))
+	button.pressed.connect(_purchase_upgrade.bind(upgrade_id))
+	parent.add_child(button)
+	shop_buttons[upgrade_id] = button
+	var detail := Label.new()
+	detail.text = description
+	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detail.add_theme_font_size_override("font_size", 14)
+	detail.add_theme_color_override("font_color", Color(0.78, 0.85, 0.92))
+	parent.add_child(detail)
+
+func _upgrade_level(upgrade_id: String) -> int:
+	match upgrade_id:
+		"magnet": return magnet_upgrade
+		"jet": return jet_upgrade
+		"board": return board_upgrade
+	return 0
+
+func _purchase_upgrade(upgrade_id: String) -> void:
+	var level := _upgrade_level(upgrade_id)
+	var price := 50 + level * 75
+	if total_coins < price or level >= 5:
+		return
+	total_coins -= price
+	match upgrade_id:
+		"magnet": magnet_upgrade += 1
+		"jet": jet_upgrade += 1
+		"board": board_upgrade += 1
+	_save_progress()
+	_update_shop_labels()
+
+func _update_shop_labels() -> void:
+	if shop_status_label == null:
+		return
+	shop_status_label.text = "МОНЕТЫ: %d" % total_coins
+	for upgrade_id in ["magnet", "jet", "board"]:
+		var level := _upgrade_level(upgrade_id)
+		var price := 50 + level * 75
+		var title := {"magnet": "МАГНИТ", "jet": "РЕАКТИВНЫЙ РАНЕЦ", "board": "ХОВЕРБОРД"}[upgrade_id]
+		var button: Button = shop_buttons[upgrade_id]
+		button.text = "%s  •  УРОВЕНЬ %d/5  •  %s" % [title, level, "МАКС." if level >= 5 else "%d МОНЕТ" % price]
+		button.disabled = level >= 5 or total_coins < price
 
 func _show_character_select() -> void:
 	_character_drag_active = false
@@ -1358,6 +1502,8 @@ func _set_music_mode(mode: String) -> void:
 		return
 	menu_music.stop()
 	run_music.stop()
+	if not music_enabled:
+		return
 	if mode == "menu":
 		menu_music.play()
 	elif mode == "run":
@@ -1422,6 +1568,8 @@ func _make_original_music(chase_theme: bool) -> AudioStreamWAV:
 
 
 func _play_pickup_sound(kind: String) -> void:
+	if not sound_enabled:
+		return
 	# Short synthesized UI/gameplay chime; no external copyrighted audio asset required.
 	var sample_rate := 22050
 	var duration := 0.24 if kind == "break" else (0.16 if kind == "coin" else 0.28)
@@ -1679,12 +1827,12 @@ func _process(delta: float) -> void:
 			elif item.has_meta("pickup"):
 				var type: String = item.get_meta("pickup")
 				if type == "board":
-					board_time = 12.0
+					board_time = 12.0 + float(board_upgrade) * 2.0
 					board_visual.visible = true
 					_spawn_pickup_burst(item.global_position, Color(0.05, 0.78, 1.0))
 					_play_pickup_sound("board")
 				elif type == "jet":
-					jet_time = 6.0
+					jet_time = 6.0 + float(jet_upgrade) * 1.0
 					if backpack_visual != null:
 						backpack_visual.visible = true
 					if jet_trail_left != null:
@@ -1695,13 +1843,16 @@ func _process(delta: float) -> void:
 					_spawn_pickup_burst(item.global_position, Color(1.0, 0.38, 0.06))
 					_play_pickup_sound("jet")
 				else:
-					magnet_time = 8.0
+					magnet_time = 8.0 + float(magnet_upgrade) * 1.5
 					_spawn_pickup_burst(item.global_position, Color(0.12, 0.78, 1.0))
 					_play_pickup_sound("magnet")
 				world_items.erase(item)
 				item.queue_free()
 			elif item.has_meta("coin"):
 				coins += 1
+				total_coins += 1
+				_save_progress()
+				_update_shop_labels()
 				_play_coin_pickup_feedback(item.global_position)
 				world_items.erase(item)
 				item.queue_free()
@@ -1838,14 +1989,26 @@ func _load_progress() -> void:
 	var data := ConfigFile.new()
 	if data.load("user://grisha_progress.cfg") == OK:
 		best_score = int(data.get_value("stats", "best_score", 0))
+		total_coins = int(data.get_value("wallet", "coins", 0))
+		magnet_upgrade = int(data.get_value("upgrades", "magnet", 0))
+		jet_upgrade = int(data.get_value("upgrades", "jet", 0))
+		board_upgrade = int(data.get_value("upgrades", "board", 0))
 		quality_profile = str(data.get_value("settings", "quality_profile", "high"))
+		sound_enabled = bool(data.get_value("settings", "sound_enabled", true))
+		music_enabled = bool(data.get_value("settings", "music_enabled", true))
 	if quality_profile not in ["low", "medium", "high"]:
 		quality_profile = "high"
 
 func _save_progress() -> void:
 	var data := ConfigFile.new()
 	data.set_value("stats", "best_score", best_score)
+	data.set_value("wallet", "coins", total_coins)
+	data.set_value("upgrades", "magnet", magnet_upgrade)
+	data.set_value("upgrades", "jet", jet_upgrade)
+	data.set_value("upgrades", "board", board_upgrade)
 	data.set_value("settings", "quality_profile", quality_profile)
+	data.set_value("settings", "sound_enabled", sound_enabled)
+	data.set_value("settings", "music_enabled", music_enabled)
 	data.save("user://grisha_progress.cfg")
 
 func _input(event: InputEvent) -> void:
