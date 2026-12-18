@@ -321,16 +321,26 @@ def make_rig(name, chaser=False):
         return obj
 
     def face_features(label, center_z=2.15):
-        # Eyes and brows remain separate details over one fused anatomical head.
+        # Layered facial planes: recessed sockets, iris rings, wet eye highlights,
+        # shaped brows, eyelids, nose bridge, nostrils and a subtle lip volume.
         for side in (-1,1):
             part(label+' eye socket',(side*0.091,-0.194,center_z+0.055),(0.060,0.026,0.048),BROW,'head')
             part(label+' eye white',(side*0.091,-0.215,center_z+0.055),(0.046,0.018,0.031),EYE_WHITE,'head')
-            part(label+' iris',(side*0.087,-0.231,center_z+0.054),(0.022,0.010,0.024),IRIS,'head')
-            part(label+' pupil',(side*0.086,-0.239,center_z+0.054),(0.010,0.006,0.014),PUPIL,'head')
+            part(label+' iris outer ring',(side*0.087,-0.229,center_z+0.054),(0.025,0.011,0.027),SKIN_SHADOW,'head')
+            part(label+' iris',(side*0.087,-0.235,center_z+0.054),(0.020,0.010,0.022),IRIS,'head')
+            part(label+' pupil',(side*0.086,-0.243,center_z+0.054),(0.010,0.006,0.014),PUPIL,'head')
+            part(label+' eye catchlight',(side*0.078,-0.249,center_z+0.064),(0.006,0.004,0.007),EYE_WHITE,'head')
             part(label+' eyebrow',(side*0.091,-0.211,center_z+0.112),(0.065,0.018,0.016),BROW,'head')
             part(label+' upper eyelid',(side*0.091,-0.232,center_z+0.086),(0.052,0.018,0.018),SKIN_LIGHT,'head')
             part(label+' lower eyelid',(side*0.091,-0.229,center_z+0.025),(0.050,0.014,0.012),SKIN_SHADOW,'head')
-        part(label+' mouth line',(0,-0.246,center_z-0.115),(0.058,0.010,0.010),MOUTH,'head')
+            part(label+' ear inner',(side*0.242,-0.066,center_z+0.005),(0.018,0.018,0.043),SKIN_SHADOW,'head')
+        part(label+' nose bridge',(0,-0.226,center_z-0.005),(0.035,0.040,0.075),SKIN_LIGHT,'head')
+        part(label+' nose tip',(0,-0.259,center_z-0.047),(0.044,0.038,0.032),SKIN_LIGHT,'head')
+        for side in (-1,1):
+            part(label+' nostril',(side*0.025,-0.286,center_z-0.064),(0.010,0.008,0.007),SKIN_SHADOW,'head')
+        part(label+' upper lip',(0,-0.250,center_z-0.105),(0.060,0.012,0.012),SKIN_SHADOW,'head')
+        part(label+' mouth line',(0,-0.260,center_z-0.118),(0.052,0.008,0.006),MOUTH,'head')
+        part(label+' lower lip',(0,-0.249,center_z-0.133),(0.045,0.010,0.010),SKIN_LIGHT,'head')
 
     if not chaser:
         tailored_torso("Hoodie torso",[(1.02,0.27,0.20,0.0),(1.15,0.36,0.24,0.0),(1.42,0.39,0.25,0.0),(1.68,0.43,0.26,0.0),(1.88,0.35,0.23,0.0),(1.98,0.25,0.19,0.0)],HOOD,"chest")
@@ -402,15 +412,19 @@ def make_rig(name, chaser=False):
             ((-0.125,-0.165,2.095),(0.080,0.065,0.055)),
             ((0.125,-0.165,2.095),(0.080,0.065,0.055)),
             ((0,-0.16,2.005),(0.105,0.065,0.045))
-        ],SKIN,"head",groups,arm)
+        ],SKIN,"head",groups,arm,0.025)
         face_features("Grisha face",2.15)
         part("Hair cap",(0,0.025,2.34),(0.24,0.22,0.12),HAIR,"head")
-        for i in range(9):
-            x=-0.19+i*0.0475
-            lock=part("Sculpted hair clump",(x,-0.035,2.405+0.025*math.sin(i*0.8)),(0.045,0.105,0.075),HAIR,"head")
-            lock.rotation_euler[1]=(-0.18 if i%2 else 0.18)
-        part("Hair sideburn L",(-0.205,-0.005,2.20),(0.045,0.075,0.14),HAIR,"head")
-        part("Hair sideburn R",(0.205,-0.005,2.20),(0.045,0.075,0.14),HAIR,"head")
+        # Layered swept fringe: varied tapered locks create a sculpted silhouette
+        # rather than a row of identical spheres, while keeping the approved haircut.
+        for i in range(13):
+            x=-0.205+i*0.034
+            phase=float(i)/12.0
+            lock=part("Sculpted swept hair lock",(x,-0.095,2.405+0.030*math.sin(i*0.62)),(0.032+0.006*math.sin(i),0.105,0.062+0.012*math.cos(i*0.7)),HAIR,"head")
+            lock.rotation_euler[1]=(-0.28+phase*0.56)
+        for side in (-1,1):
+            part("Hair temple transition",(side*0.207,-0.045,2.245),(0.038,0.070,0.095),HAIR,"head")
+            part("Hair sideburn",(side*0.205,-0.005,2.20),(0.045,0.075,0.14),HAIR,"head")
         for side in (-1,1):
             upper_bone = "upper_arm.L" if side<0 else "upper_arm.R"
             lower_bone = "lower_arm.L" if side<0 else "lower_arm.R"
@@ -463,7 +477,7 @@ def make_rig(name, chaser=False):
             ((-0.13,-0.17,2.095),(0.085,0.07,0.06)),
             ((0.13,-0.17,2.095),(0.085,0.07,0.06)),
             ((0,-0.165,2.005),(0.11,0.07,0.05))
-        ],SKIN,"head",groups,arm)
+        ],SKIN,"head",groups,arm,0.025)
         face_features("Pursuer face",2.16)
         # Pursuer identification uses a two-line industrial nameplate so the
         # full organisation and surname remain legible on a moving character.
