@@ -372,6 +372,25 @@ def make_rig(name, chaser=False):
         part("PTT badge orange outer frame",(0,0.337,1.55),(0.245,0.026,0.145),ORANGE,"chest")
         part("PTT badge dark inset",(0,0.361,1.55),(0.218,0.018,0.119),DARK,"chest")
         text_obj("ПТТ",(0,0.383,1.55),0.235,STRIPE)
+
+        # Compact crane emblem above the ПТТ plaque: tower, jib, counterweight,
+        # diagonal brace and hanging hook. All pieces are chest-weighted.
+        part("Crane logo | tower",(0,0.374,1.795),(0.018,0.012,0.075),YELLOW,"chest")
+        part("Crane logo | mast",(0,0.374,1.855),(0.014,0.012,0.025),ORANGE,"chest")
+        part("Crane logo | jib",(-0.005,0.374,1.895),(0.115,0.012,0.012),YELLOW,"chest")
+        part("Crane logo | counterweight",(-0.105,0.374,1.875),(0.025,0.012,0.025),ORANGE,"chest")
+        part("Crane logo | diagonal brace",(-0.045,0.374,1.825),(0.010,0.010,0.052),STRIPE,"chest")
+        part("Crane logo | cable",(0.075,0.374,1.855),(0.006,0.008,0.040),STRIPE,"chest")
+        part("Crane logo | hook",(0.075,0.374,1.812),(0.014,0.010,0.010),ORANGE,"chest")
+
+        # Small turbine mark on the backpack: four rounded blades around a
+        # bright hub, kept compact so it reads as a secondary manufacturer mark.
+        part("Turbine logo | upper blade",(0,0.509,1.255),(0.018,0.010,0.043),YELLOW,"chest")
+        part("Turbine logo | lower blade",(0,0.509,1.145),(0.018,0.010,0.043),YELLOW,"chest")
+        part("Turbine logo | left blade",(-0.055,0.509,1.20),(0.043,0.010,0.018),ORANGE,"chest")
+        part("Turbine logo | right blade",(0.055,0.509,1.20),(0.043,0.010,0.018),ORANGE,"chest")
+        part("Turbine logo | hub",(0,0.523,1.20),(0.022,0.012,0.022),STRIPE,"chest")
+
         organic_union("Grisha head and neck",[
             ((0,0,2.17),(0.235,0.215,0.285)),
             ((0,-0.005,2.015),(0.145,0.145,0.16)),
@@ -480,7 +499,7 @@ def make_rig(name, chaser=False):
     for obj in list(bpy.context.scene.objects):
         if obj.type=='MESH' and obj.parent is None and obj != arm:
             obj.parent=arm; obj.matrix_parent_inverse=arm.matrix_world.inverted()
-            if obj.name in ("ПТТ","УТЗ Груздев"):
+            if obj.name in ("ПТТ","УТЗ Груздев","УТЗ","ГРУЗДЕВ"):
                 vg=obj.vertex_groups.new(name="chest"); vg.add(list(range(len(obj.data.vertices))),1.0,'REPLACE')
                 md=obj.modifiers.new("Deform | "+name,"ARMATURE"); md.object=arm
 
