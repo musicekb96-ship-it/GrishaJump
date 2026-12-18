@@ -379,6 +379,39 @@ func _run_scene_smoke_test() -> void:
 		game.queue_free()
 		quit(1)
 		return
+	# Corrupt save values must be normalized before they reach shop or HUD.
+	var saved_progress := {
+		"best_score": int(game.get("best_score")),
+		"total_coins": int(game.get("total_coins")),
+		"magnet_upgrade": int(game.get("magnet_upgrade")),
+		"jet_upgrade": int(game.get("jet_upgrade")),
+		"board_upgrade": int(game.get("board_upgrade")),
+		"quality_profile": str(game.get("quality_profile"))
+	}
+	game.set("best_score", -10)
+	game.set("total_coins", -500)
+	game.set("magnet_upgrade", 99)
+	game.set("jet_upgrade", -2)
+	game.set("board_upgrade", 8)
+	game.set("quality_profile", "ultra_untrusted")
+	game.call("_sanitize_progress")
+	if int(game.get("best_score")) != 0 or int(game.get("total_coins")) != 0:
+		push_error("RUNNER_SMOKE_TEST: negative score or wallet was not sanitized")
+		game.queue_free()
+		quit(1)
+		return
+	if int(game.get("magnet_upgrade")) != 5 or int(game.get("jet_upgrade")) != 0 or int(game.get("board_upgrade")) != 5:
+		push_error("RUNNER_SMOKE_TEST: upgrade levels were not clamped to 0..5")
+		game.queue_free()
+		quit(1)
+		return
+	if str(game.get("quality_profile")) != "high":
+		push_error("RUNNER_SMOKE_TEST: invalid quality profile did not fall back to high")
+		game.queue_free()
+		quit(1)
+		return
+	for key in saved_progress:
+		game.set(key, saved_progress[key])
 	print("RUNNER_SMOKE_TEST: PASS")
 	game.queue_free()
 	quit(0)
