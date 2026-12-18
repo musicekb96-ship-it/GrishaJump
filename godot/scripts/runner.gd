@@ -1029,7 +1029,8 @@ func _apply_3d_menu_button_styles() -> void:
 		button.add_theme_stylebox_override("disabled", disabled)
 		button.add_theme_color_override("font_hover_color", Color(1.0, 0.97, 0.83))
 		button.add_theme_color_override("font_pressed_color", Color.WHITE)
-		button.pivot_offset = button.size * 0.5
+		button.resized.connect(_update_3d_button_pivot.bind(button))
+		button.call_deferred("_update_3d_button_pivot", button)
 		button.button_down.connect(_animate_3d_button_down.bind(button))
 		button.button_up.connect(_animate_3d_button_up.bind(button))
 
@@ -1051,14 +1052,18 @@ func _make_3d_button_style(fill: Color, edge: Color, depth: int) -> StyleBoxFlat
 	style.content_margin_bottom = 7
 	return style
 
+func _update_3d_button_pivot(button: Button) -> void:
+	if is_instance_valid(button):
+		button.pivot_offset = button.size * 0.5
+
 func _animate_3d_button_down(button: Button) -> void:
 	if not is_instance_valid(button) or button.disabled:
 		return
 	var tween := button.create_tween()
 	tween.set_trans(Tween.TRANS_BACK)
 	tween.set_ease(Tween.EASE_OUT)
-	tween.tween_property(button, "scale", Vector2(0.965, 0.94), 0.075)
-	tween.parallel().tween_property(button, "position:y", button.position.y + 4.0, 0.075)
+	tween.tween_property(button, "scale", Vector2(0.955, 0.925), 0.075)
+	tween.parallel().tween_property(button, "modulate", Color(1.12, 1.12, 1.12, 1.0), 0.075)
 
 func _animate_3d_button_up(button: Button) -> void:
 	if not is_instance_valid(button):
@@ -1066,8 +1071,8 @@ func _animate_3d_button_up(button: Button) -> void:
 	var tween := button.create_tween()
 	tween.set_trans(Tween.TRANS_BACK)
 	tween.set_ease(Tween.EASE_OUT)
-	tween.tween_property(button, "scale", Vector2.ONE, 0.14)
-	tween.parallel().tween_property(button, "position:y", button.position.y - 4.0, 0.14)
+	tween.tween_property(button, "scale", Vector2.ONE, 0.15)
+	tween.parallel().tween_property(button, "modulate", Color.WHITE, 0.15)
 
 func _menu_button_style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
