@@ -1083,7 +1083,7 @@ func _update_shop_labels() -> void:
 	for upgrade_id in ["magnet", "jet", "board"]:
 		var level := _upgrade_level(upgrade_id)
 		var price := 50 + level * 75
-		var title := {"magnet": "МАГНИТ", "jet": "РЕАКТИВНЫЙ РАНЕЦ", "board": "ХОВЕРБОРД"}[upgrade_id]
+		var title: String = str({"magnet": "МАГНИТ", "jet": "РЕАКТИВНЫЙ РАНЕЦ", "board": "ХОВЕРБОРД"}[upgrade_id])
 		var button: Button = shop_buttons[upgrade_id]
 		button.text = "%s  •  УРОВЕНЬ %d/5  •  %s" % [title, level, "МАКС." if level >= 5 else "%d МОНЕТ" % price]
 		button.disabled = level >= 5 or total_coins < price
