@@ -820,6 +820,7 @@ func _build_hud() -> void:
 	_add_menu_button(over_box, "ЕЩЁ РАЗ", _restart_run)
 	_add_menu_button(over_box, "В ГЛАВНОЕ МЕНЮ", _return_to_menu)
 	game_over_screen.visible = false
+	_apply_3d_menu_button_styles()
 
 func _make_screen() -> Control:
 	var screen := Control.new()
@@ -998,6 +999,75 @@ func _add_grisha_photo_card(parent: Control) -> void:
 	caption.add_theme_font_size_override("font_size", 12)
 	caption.add_theme_color_override("font_color", Color(0.76, 0.84, 0.91))
 	content.add_child(caption)
+
+func _apply_3d_menu_button_styles() -> void:
+	for node in ui_layer.find_children("*", "Button", true, false):
+		var button := node as Button
+		if button == null or button.has_meta("3d_menu_style"):
+			continue
+		button.set_meta("3d_menu_style", true)
+		var caption := button.text.to_upper()
+		var base := Color(0.10, 0.39, 0.60, 1.0)
+		if "ИГРАТЬ" in caption or "ЕЩЁ РАЗ" in caption or "ПРОДОЛЖИТЬ" in caption:
+			base = Color(0.86, 0.30, 0.07, 1.0)
+		elif "МАГАЗИН" in caption or "МАГНИТ" in caption or "РАНЕЦ" in caption or "ХОВЕРБОРД" in caption:
+			base = Color(0.39, 0.20, 0.68, 1.0)
+		elif "ПЕРСОНАЖ" in caption or "ГРИША" in caption or "ИСПОЛЬЗОВАТЬ" in caption:
+			base = Color(0.04, 0.49, 0.48, 1.0)
+		elif "НАСТРОЙКИ" in caption or "ЗВУК" in caption or "МУЗЫКА" in caption or "КАЧЕСТВО" in caption:
+			base = Color(0.10, 0.32, 0.64, 1.0)
+		elif "ВЫХОД" in caption:
+			base = Color(0.58, 0.13, 0.18, 1.0)
+		var normal := _make_3d_button_style(base, Color(1.0, 0.79, 0.34, 0.98), 7)
+		var hover := _make_3d_button_style(base.lightened(0.22), Color(1.0, 0.91, 0.58, 1.0), 9)
+		var pressed := _make_3d_button_style(base.darkened(0.24), Color(0.65, 0.79, 0.90, 0.95), 2)
+		var disabled := _make_3d_button_style(Color(0.12, 0.16, 0.20, 0.95), Color(0.35, 0.42, 0.48, 0.75), 2)
+		button.add_theme_stylebox_override("normal", normal)
+		button.add_theme_stylebox_override("hover", hover)
+		button.add_theme_stylebox_override("pressed", pressed)
+		button.add_theme_stylebox_override("focus", hover)
+		button.add_theme_stylebox_override("disabled", disabled)
+		button.add_theme_color_override("font_hover_color", Color(1.0, 0.97, 0.83))
+		button.add_theme_color_override("font_pressed_color", Color.WHITE)
+		button.pivot_offset = button.size * 0.5
+		button.button_down.connect(_animate_3d_button_down.bind(button))
+		button.button_up.connect(_animate_3d_button_up.bind(button))
+
+func _make_3d_button_style(fill: Color, edge: Color, depth: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.set_corner_radius_all(13)
+	style.border_width_left = 2
+	style.border_width_right = 2
+	style.border_width_top = 3
+	style.border_width_bottom = 3
+	style.border_color = edge
+	style.shadow_color = Color(0.008, 0.018, 0.035, 0.88)
+	style.shadow_size = depth
+	style.shadow_offset = Vector2(0, depth)
+	style.content_margin_left = 20
+	style.content_margin_right = 20
+	style.content_margin_top = 7 + depth * 0.25
+	style.content_margin_bottom = 7
+	return style
+
+func _animate_3d_button_down(button: Button) -> void:
+	if not is_instance_valid(button) or button.disabled:
+		return
+	var tween := button.create_tween()
+	tween.set_trans(Tween.TRANS_BACK)
+	tween.set_ease(Tween.EASE_OUT)
+	tween.tween_property(button, "scale", Vector2(0.965, 0.94), 0.075)
+	tween.parallel().tween_property(button, "position:y", button.position.y + 4.0, 0.075)
+
+func _animate_3d_button_up(button: Button) -> void:
+	if not is_instance_valid(button):
+		return
+	var tween := button.create_tween()
+	tween.set_trans(Tween.TRANS_BACK)
+	tween.set_ease(Tween.EASE_OUT)
+	tween.tween_property(button, "scale", Vector2.ONE, 0.14)
+	tween.parallel().tween_property(button, "position:y", button.position.y - 4.0, 0.14)
 
 func _menu_button_style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
