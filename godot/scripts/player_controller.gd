@@ -3,6 +3,7 @@ class_name GrishaPlayerController
 
 signal landed
 signal jumped
+signal super_jumped
 signal jetpack_started
 signal jetpack_ended
 
@@ -44,9 +45,13 @@ func _physics_process(delta: float) -> void:
 
 func request_jump() -> void:
 	if is_on_floor() and not _jetpack_active:
+		var is_super_jump := _super_jump_multiplier > 1.0
 		velocity.y = jump_velocity * _super_jump_multiplier
 		_super_jump_multiplier = 1.0
-		jumped.emit()
+		if is_super_jump:
+			super_jumped.emit()
+		else:
+			jumped.emit()
 
 func activate_jetpack(duration: float = 4.0) -> void:
 	if _jetpack_active:
