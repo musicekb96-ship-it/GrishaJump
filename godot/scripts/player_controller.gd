@@ -4,6 +4,7 @@ class_name GrishaPlayerController
 signal landed
 signal jumped
 signal super_jumped
+signal falling
 signal jetpack_started
 signal jetpack_ended
 
@@ -13,6 +14,7 @@ signal jetpack_ended
 @export var jetpack_lift_speed: float = 6.8
 
 var _was_airborne := false
+var _falling_animation_sent := false
 var _visual_root: Node3D
 var _jetpack_particles: GPUParticles3D
 var _boots_light: OmniLight3D
@@ -44,10 +46,14 @@ func _physics_process(delta: float) -> void:
 		_coyote_time_left = maxf(0.0, _coyote_time_left - delta)
 		velocity.y -= gravity * delta
 		_was_airborne = true
+		if velocity.y < -0.5 and not _falling_animation_sent and not _jetpack_active:
+			_falling_animation_sent = true
+			falling.emit()
 	else:
 		_coyote_time_left = coyote_time
 		if _was_airborne:
 			landed.emit()
+			_falling_animation_sent = false
 			if is_instance_valid(_boots_light):
 				_boots_light.visible = false
 		_was_airborne = false
@@ -73,6 +79,7 @@ func _perform_jump() -> void:
 	_super_jump_multiplier = 1.0
 	_jump_buffer_left = 0.0
 	_coyote_time_left = 0.0
+	_falling_animation_sent = false
 	if is_super_jump:
 		super_jumped.emit()
 	else:
