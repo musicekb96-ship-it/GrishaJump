@@ -2,10 +2,20 @@ extends Node3D
 
 const PLAYER_SCRIPT := preload("res://scripts/player_controller.gd")
 const GENERATOR_SCRIPT := preload("res://scripts/obstacle_generator.gd")
+const SAVE_SCRIPT := preload("res://scripts/save_manager.gd")
+const SHOP_SCRIPT := preload("res://scripts/shop_manager.gd")
+const AUDIO_SCRIPT := preload("res://scripts/audio_manager.gd")
 
 enum GameState { MENU, RUNNING, PAUSED, GAME_OVER }
 
 var game_state: GameState = GameState.MENU
+var save_manager: GrishaSaveManager
+var shop_manager: GrishaShopManager
+var audio_manager: GrishaAudioManager
+var shop_panel: VBoxContainer
+var shop_open := false
+var wallet_coins := 0
+var rewards_settled := false
 var player: GrishaPlayerController
 var obstacle_generator: GrishaObstacleGenerator
 var distance_score := 0.0
@@ -22,10 +32,26 @@ var status_label: Label
 var primary_button: Button
 var secondary_button: Button
 var map_button: Button
+var shop_button: Button
 
 const MAP_NAMES := ["УЛИЦА", "ЗАВОД", "ЖЕЛЕЗНАЯ ДОРОГА"]
 
 func _ready() -> void:
+	save_manager = GrishaSaveManager.new()
+	add_child(save_manager)
+	shop_manager = GrishaShopManager.new()
+	add_child(shop_manager)
+	audio_manager = GrishaAudioManager.new()
+	add_child(audio_manager)
+	wallet_coins = int(save_manager.get_value("wallet", 0))
+	best_distance = int(save_manager.get_value("best_distance", 0))
+	selected_map = int(save_manager.get_value("selected_map", 0))
+	audio_manager.configure(
+		bool(save_manager.get_value("music_enabled", true)),
+		bool(save_manager.get_value("sfx_enabled", true)),
+		float(save_manager.get_value("music_volume", 0.75)),
+		float(save_manager.get_value("sfx_volume", 0.9))
+	)
 	_build_world()
 	_build_player()
 	_build_generator()
@@ -145,6 +171,7 @@ func _build_player() -> void:
 	player.add_child(visual_root)
 	add_child(player)
 	player.landed.connect(_on_player_landed)
+	player.set_jump_upgrade(int(save_manager.get_value("jump_level", 0)))
 
 func _build_generator() -> void:
 	obstacle_generator = GrishaObstacleGenerator.new()
@@ -253,12 +280,31 @@ func _build_touch_hud() -> void:
 	map_button.pressed.connect(_on_map_pressed)
 	panel.add_child(map_button)
 
+	shop_button = Button.new()
+	shop_button.text = "УЛУЧШЕНИЯ"
+	shop_button.position = Vector2(30.0, 174.0)
+	shop_button.custom_minimum_size = Vector2(190.0, 54.0)
+	shop_button.add_theme_font_size_override("font_size", 18)
+	shop_button.pressed.connect(_toggle_shop)
+	panel.add_child(shop_button)
+
+	shop_panel = VBoxContainer.new()
+	shop_panel.visible = false
+	shop_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	shop_panel.position = Vector2(-220.0, -170.0)
+	shop_panel.size = Vector2(440.0, 340.0)
+	shop_panel.add_theme_constant_override("separation", 12)
+	panel.add_child(shop_panel)
+
 func _show_menu() -> void:
 	game_state = GameState.MENU
 	get_tree().paused = false
 	jetpack_available = false
 	jetpack_button.visible = false
-	status_label.text = "GRISHAJUMP\n" + MAP_NAMES[selected_map]
+	shop_open = false
+	shop_panel.visible = false
+	shop_button.visible = true
+	status_label.text = "GRISHAJUMP\n" + MAP_NAMES[selected_map] + "\nМОНЕТЫ: %d  •  РЕКОРД: %d м" % [wallet_coins, best_distance]
 	primary_button.text = "ИГРАТЬ"
 	primary_button.visible = true
 	secondary_button.text = "ВЫБРАТЬ КАРТУ"
@@ -271,6 +317,7 @@ func _start_run() -> void:
 	get_tree().paused = false
 	distance_score = 0.0
 	coins = 0
+	rewards_settled = false
 	jetpack_available = false
 	jetpack_button.visible = false
 	player.position = Vector3(-3.2, 0.0, 0.0)
@@ -281,6 +328,8 @@ func _start_run() -> void:
 	primary_button.visible = false
 	secondary_button.visible = false
 	map_button.visible = false
+	shop_button.visible = false
+	shop_panel.visible = false
 	hud_score.visible = true
 	hud_coins.visible = true
 	hud_score.text = "ДИСТАНЦИЯ  00000 м"
@@ -305,9 +354,16 @@ func _show_game_over() -> void:
 	game_state = GameState.GAME_OVER
 	jetpack_button.visible = false
 	obstacle_generator.set_run_active(false)
-	best_distance = maxi(best_distance, int(distance_score))
+if not rewards_settled:
+		var payout := coins * shop_manager.get_coin_multiplier(save_manager)
+		wallet_coins += payout
+		save_manager.set_value("wallet", wallet_coins)
+		best_distance = maxi(best_distance, int(distance_score))
+		save_manager.set_value("best_distance", best_distance)
+		save_manager.save_progress()
+		rewards_settled = true
 	status_label.visible = true
-	status_label.text = "ЗАБЕГ ОКОНЧЕН\n%d м   ◆ %d" % [int(distance_score), coins]
+	status_label.text = "ЗАБЕГ ОКОНЧЕН\n%d м   ◆ %d\nБАНК: %d" % [int(distance_score), coins, wallet_coins]
 	primary_button.text = "ЕЩЁ РАЗ"
 	primary_button.visible = true
 	secondary_button.text = "В МЕНЮ"
@@ -348,7 +404,7 @@ func _on_obstacle_hit() -> void:
 	_show_game_over()
 
 func _on_coin_collected() -> void:
-	coins += 1
+	coins += shop_manager.get_coin_multiplier(save_manager)
 	hud_coins.text = "◆  %d" % coins
 
 func _on_powerup_collected(kind: String) -> void:
@@ -363,7 +419,53 @@ func _on_jetpack_pressed() -> void:
 	if game_state == GameState.RUNNING and jetpack_available:
 		jetpack_available = false
 		jetpack_button.visible = false
-		player.activate_jetpack(4.5)
+		player.activate_jetpack(shop_manager.get_jetpack_duration(save_manager))
 
 func _on_player_landed() -> void:
 	pass
+
+func _toggle_shop() -> void:
+	if game_state != GameState.MENU:
+		return
+	shop_open = not shop_open
+	shop_panel.visible = shop_open
+	status_label.visible = not shop_open
+	primary_button.visible = not shop_open
+	secondary_button.visible = not shop_open
+	map_button.visible = not shop_open
+	shop_button.text = "ЗАКРЫТЬ" if shop_open else "УЛУЧШЕНИЯ"
+	if shop_open:
+		_refresh_shop()
+
+func _refresh_shop() -> void:
+	for child in shop_panel.get_children():
+		child.queue_free()
+	var heading := Label.new()
+	heading.text = "МАГАЗИН  •  БАНК: %d" % wallet_coins
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 24)
+	shop_panel.add_child(heading)
+	for upgrade_id in ["jump_level", "jetpack_level", "coin_level"]:
+		var level := shop_manager.get_level(save_manager, upgrade_id)
+		var cost := shop_manager.get_cost(upgrade_id, level)
+		var title := str(shop_manager.UPGRADES[upgrade_id].title)
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(420.0, 62.0)
+		button.add_theme_font_size_override("font_size", 18)
+		if cost < 0:
+			button.text = "%s  •  УРОВЕНЬ %d  •  MAX" % [title, level]
+			button.disabled = true
+		else:
+			button.text = "%s  •  УР. %d/%d  •  %d ◆" % [title, level, GrishaShopManager.MAX_LEVEL, cost]
+			button.pressed.connect(_buy_upgrade.bind(upgrade_id))
+		shop_panel.add_child(button)
+
+func _buy_upgrade(upgrade_id: String) -> void:
+	if shop_manager.purchase(upgrade_id, save_manager):
+		wallet_coins = int(save_manager.get_value("wallet", 0))
+		player.set_jump_upgrade(int(save_manager.get_value("jump_level", 0)))
+		_refresh_shop()
+		status_label.text = "ПОКУПКА УСПЕШНА"
+	else:
+		status_label.text = "НЕ ХВАТАЕТ МОНЕТ"
+
