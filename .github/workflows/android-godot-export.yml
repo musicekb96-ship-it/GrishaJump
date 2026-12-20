@@ -214,6 +214,14 @@ jobs:
             exit 1
           fi
 
+      - name: Preserve gameplay test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GRISHAJUMP-gameplay-test-diagnostics
+          path: /tmp/godot-gameplay-test.log
+          if-no-files-found: ignore
+
       - name: Export Godot Android debug APK
         run: |
           mkdir -p godot/build
