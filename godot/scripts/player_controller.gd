@@ -125,11 +125,11 @@ func _build_powerup_visuals() -> void:
 	_jetpack_particles.visibility_aabb = AABB(Vector3(-2.0, -2.0, -2.0), Vector3(4.0, 4.0, 4.0))
 	var particle_material := ParticleProcessMaterial.new()
 	particle_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINT
-	particle_material.direction = Vector3(-1.0, 0.0, 0.0)
+	particle_material.direction = Vector3(-0.12, -1.0, 0.0)
 	particle_material.spread = 22.0
 	particle_material.initial_velocity_min = 1.4
 	particle_material.initial_velocity_max = 3.2
-	particle_material.gravity = Vector3(-0.4, -0.5, 0.0)
+	particle_material.gravity = Vector3(-0.08, -0.85, 0.0)
 	particle_material.scale_min = 0.055
 	particle_material.scale_max = 0.13
 	_jetpack_particles.process_material = particle_material
