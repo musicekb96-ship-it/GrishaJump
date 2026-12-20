@@ -1,15 +1,19 @@
 extends Node3D
 class_name GrishaObstacleGenerator
 
-@export var spawn_distance: float = 24.0
-@export var despawn_distance: float = -12.0
-@export var base_speed: float = 10.0
-@export var spawn_interval_min: float = 1.35
-@export var spawn_interval_max: float = 2.15
+signal obstacle_hit
+signal coin_collected
 
-var _timer := 0.8
+@export var spawn_distance: float = 25.0
+@export var despawn_distance: float = -14.0
+@export var base_speed: float = 10.0
+@export var spawn_interval_min: float = 1.45
+@export var spawn_interval_max: float = 2.1
+
+var _timer := 0.9
 var _rng := RandomNumberGenerator.new()
 var _active := true
+var _spawn_count := 0
 
 func _ready() -> void:
 	_rng.randomize()
@@ -19,12 +23,13 @@ func _process(delta: float) -> void:
 		return
 	_timer -= delta
 	if _timer <= 0.0:
-		_spawn_obstacle()
+		_spawn_pattern()
 		_timer = _rng.randf_range(spawn_interval_min, spawn_interval_max)
-	for obstacle in get_children():
-		obstacle.position.z -= base_speed * delta
-		if obstacle.position.z < despawn_distance:
-			obstacle.queue_free()
+
+	for item in get_children():
+		item.position.z -= base_speed * delta
+		if item.position.z < despawn_distance:
+			item.queue_free()
 
 func set_run_active(value: bool) -> void:
 	_active = value
@@ -32,23 +37,85 @@ func set_run_active(value: bool) -> void:
 func set_difficulty_speed(value: float) -> void:
 	base_speed = clampf(value, 7.0, 22.0)
 
-func _spawn_obstacle() -> void:
-	# Temporary collision blockout. Replace with authored Blender scene assets.
-	var body := StaticBody3D.new()
-	body.name = "Obstacle_Blockout"
-	body.position = Vector3(0.0, 0.65, spawn_distance)
+func reset() -> void:
+	for item in get_children():
+		item.queue_free()
+	_timer = 0.8
+	_spawn_count = 0
+	_active = true
+	base_speed = 10.0
+
+func _spawn_pattern() -> void:
+	_spawn_count += 1
+	var pattern := _rng.randi_range(0, 4)
+	var obstacle_z := spawn_distance
+	_spawn_obstacle(obstacle_z, pattern == 4)
+	# Coin arcs use a separate height so a jump can collect them.
+	if pattern == 1 or pattern == 3:
+		_spawn_coin_line(obstacle_z + 1.5, 5, 1.45)
+	elif pattern == 2:
+		_spawn_coin_line(obstacle_z + 1.0, 3, 0.85)
+
+func _spawn_obstacle(z_pos: float, tall: bool) -> void:
+	var area := Area3D.new()
+	area.name = "Obstacle"
+	area.position = Vector3(-3.2, 0.58 if not tall else 0.95, z_pos)
+	area.collision_layer = 0
+	area.collision_mask = 1
+	area.monitoring = true
 	var mesh_instance := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(_rng.randf_range(0.9, 1.35), 1.3, 0.8)
+	mesh.size = Vector3(1.05, 1.15 if not tall else 1.9, 0.9)
 	mesh_instance.mesh = mesh
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.82, 0.28, 0.12)
-	material.roughness = 0.82
+	material.albedo_color = Color(0.82, 0.25, 0.12) if not tall else Color(0.93, 0.55, 0.12)
+	material.roughness = 0.72
 	mesh_instance.material_override = material
-	body.add_child(mesh_instance)
+	mesh_instance.position.y = 0.55 if not tall else 0.95
+	area.add_child(mesh_instance)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = mesh.size
 	collision.shape = shape
-	body.add_child(collision)
-	add_child(body)
+	area.add_child(collision)
+	area.body_entered.connect(_on_obstacle_body_entered)
+	add_child(area)
+
+func _spawn_coin_line(z_pos: float, count: int, height: float) -> void:
+	for index in range(count):
+		var coin := Area3D.new()
+		coin.name = "Coin"
+		coin.position = Vector3(-3.2, height + (0.25 if index % 2 == 0 else 0.0), z_pos + float(index) * 1.1)
+		coin.collision_layer = 0
+		coin.collision_mask = 1
+		var mesh_instance := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.28
+		mesh.bottom_radius = 0.28
+		mesh.height = 0.09
+		mesh.radial_segments = 20
+		mesh_instance.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(1.0, 0.72, 0.12)
+		material.metallic = 0.78
+		material.roughness = 0.24
+		mesh_instance.material_override = material
+		mesh_instance.rotation_degrees.x = 90.0
+		coin.add_child(mesh_instance)
+		var collision := CollisionShape3D.new()
+		var shape := SphereShape3D.new()
+		shape.radius = 0.42
+		collision.shape = shape
+		coin.add_child(collision)
+		coin.body_entered.connect(_on_coin_body_entered.bind(coin))
+		add_child(coin)
+
+func _on_obstacle_body_entered(body: Node3D) -> void:
+	if body is GrishaPlayerController:
+		_active = false
+		obstacle_hit.emit()
+
+func _on_coin_body_entered(body: Node3D, coin: Area3D) -> void:
+	if body is GrishaPlayerController and is_instance_valid(coin):
+		coin_collected.emit()
+		coin.queue_free()
