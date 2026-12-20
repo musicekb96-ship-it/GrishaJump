@@ -275,18 +275,18 @@ ellipsoid("Head", (0.055, 2.83, 0), (0.34, 0.43, 0.315), skin, "head", 48, 32)
 ellipsoid("Hair_Back", (-0.12, 2.91, 0), (0.22, 0.36, 0.30), hair, "head")
 for sign, side in ((-1, "L"), (1, "R")):
     ellipsoid("Ear_" + side, (0.02, 2.82, sign * 0.302), (0.10, 0.13, 0.075), skin, "head")
-    ellipsoid("EyeWhite_" + side, (0.337, 2.91, sign * 0.135), (0.045, 0.064, 0.047), white, "head", 24, 16)
-    ellipsoid("Iris_" + side, (0.373, 2.91, sign * 0.135), (0.021, 0.037, 0.029), iris, "head", 20, 12)
-    ellipsoid("Pupil_" + side, (0.391, 2.91, sign * 0.135), (0.010, 0.022, 0.018), black, "head", 16, 10)
-    curve_object("Eyebrow_" + side, [(0.355, 3.005, sign * 0.19), (0.365, 3.035, sign * 0.135), (0.35, 3.01, sign * 0.08)], hair, 0.018)
+    ellipsoid("EyeWhite_" + side, (0.105, 2.91, sign * 0.305), (0.060, 0.066, 0.035), white, "head", 24, 16)
+    ellipsoid("Iris_" + side, (0.105, 2.91, sign * 0.335), (0.034, 0.039, 0.018), iris, "head", 20, 12)
+    ellipsoid("Pupil_" + side, (0.105, 2.91, sign * 0.349), (0.020, 0.024, 0.010), black, "head", 16, 10)
+    curve_object("Eyebrow_" + side, [(0.015, 3.005, sign * 0.315), (0.105, 3.035, sign * 0.34), (0.195, 3.01, sign * 0.315)], hair, 0.018)
 ellipsoid("Nose", (0.386, 2.78, 0), (0.075, 0.085, 0.07), skin, "head", 24, 16)
-curve_object("Smile", [(0.365, 2.675, -0.085), (0.385, 2.645, 0), (0.365, 2.675, 0.085)], mouth_mat, 0.012)
+curve_object("Smile", [(0.015, 2.675, 0.305), (0.105, 2.645, 0.333), (0.195, 2.675, 0.305)], mouth_mat, 0.012)
 
 # Signature cap, curved visor and readable Cyrillic mark.
 ellipsoid("Cap_Crown", (0.015, 3.205, 0), (0.385, 0.205, 0.35), cap_mat, "head", 40, 24)
 ellipsoid("Cap_Visor", (0.30, 3.145, 0), (0.34, 0.052, 0.34), cap_mat, "head", 40, 16)
 curve_object("Cap_Seam", [(0.29, 3.22, -0.22), (0.34, 3.22, 0), (0.29, 3.22, 0.22)], trim, 0.009)
-text_object("Cap_PTT_Logo", "ПТТ", (0.385, 3.205, 0), (0, math.radians(90), 0), 0.105, white)
+text_object("Cap_PTT_Logo", "ПТТ", (0.02, 3.205, 0.352), (0, 0, 0), 0.115, white)
 
 # Pants and articulated legs.
 loft("Shorts_Waist", [
@@ -321,7 +321,7 @@ curve_object("Jacket_Zipper", [(0.252, 1.38, 0), (0.279, 1.78, 0), (0.258, 2.20,
 for sign, side in ((-1, "L"), (1, "R")):
     curve_object("Pocket_Outline_" + side, [(0.247, 1.60, sign * 0.10), (0.265, 1.48, sign * 0.12), (0.245, 1.47, sign * 0.24)], trim, 0.012)
     curve_object("Hoodie_Drawstring_" + side, [(0.275, 2.19, sign * 0.075), (0.29, 2.02, sign * 0.08), (0.28, 1.91, sign * 0.08)], white, 0.009)
-text_object("Chest_Mark", "G", (0.286, 1.91, 0.23), (0, math.radians(90), 0), 0.16, trim)
+text_object("Chest_Mark", "G", (0.0, 1.91, 0.395), (0, 0, 0), 0.14, trim)
 
 # Compact twin-cylinder jetpack mounted on the back.
 ellipsoid("Jetpack_Core", (-0.28, 1.82, 0), (0.18, 0.42, 0.28), metal, "spine")
