@@ -147,6 +147,7 @@ jobs:
               for map_id in range(3):
                   game.map_manager.configure(map_id)
                   game.obstacle_generator.set_map(map_id)
+                  await process_frame
                   assert(game.map_manager.selected_map == map_id, "Each biome must configure")
                   assert(game.map_manager.get_child_count() >= 2, "Each biome must instantiate its art packs")
                   assert(ResourceLoader.exists([
