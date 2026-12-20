@@ -90,7 +90,8 @@ jobs:
           git restore godot/assets/characters/grisha.glb
           rm -rf godot/assets/characters/textures godot/assets/characters/grisha_preview.png
           git fetch origin "${GITHUB_REF_NAME}"
-          git rebase "origin/${GITHUB_REF_NAME}"
+          git reset --hard "origin/${GITHUB_REF_NAME}"
+          git clean -fd
           cp /tmp/grisha-generated.glb godot/assets/characters/grisha.glb
           cp /tmp/grisha-generated-preview.png godot/assets/characters/grisha_preview.png
           mkdir -p godot/assets/environments
