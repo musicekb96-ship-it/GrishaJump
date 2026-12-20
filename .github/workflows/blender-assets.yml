@@ -66,7 +66,10 @@ jobs:
               env_gltf = json.loads(env_data[20:20 + env_json_len].decode("utf-8"))
               assert len(env_gltf.get("meshes", [])) >= 20, f"{biome} pack lacks detailed meshes"
               assert env_gltf.get("materials"), f"{biome} pack has no PBR materials"
-              print(f"{biome} environment valid: {len(env_gltf['meshes'])} meshes, {len(env_gltf.get('materials', []))} materials, {len(env_data)} bytes")
+              assert env_gltf.get("images"), f"{biome} pack has no embedded image textures"
+              assert env_gltf.get("textures"), f"{biome} pack has no exported texture bindings"
+              assert all(mesh.get("primitives") for mesh in env_gltf["meshes"]), f"{biome} contains an empty mesh"
+              print(f"{biome} environment valid: {len(env_gltf['meshes'])} meshes, {len(env_gltf.get('materials', []))} materials, {len(env_gltf['images'])} embedded images, {len(env_data)} bytes")
           PY
       - name: Import and smoke-test the Blender asset in Godot 4.8
         run: |
