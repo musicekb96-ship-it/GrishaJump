@@ -24,10 +24,14 @@ func configure(map_id: int) -> void:
 	]
 	var packed_environment := load(environment_paths[selected_map]) as PackedScene
 	if packed_environment != null:
-		var environment_root := packed_environment.instantiate() as Node3D
-		environment_root.name = "Biome_Art_Pack"
-		add_child(environment_root)
-		_moving_props.append(environment_root)
+		# Two full-width environment packs overlap end-to-end. Recycle each only
+		# after it has moved one complete loop behind the camera.
+		for pack_index in range(2):
+			var environment_root := packed_environment.instantiate() as Node3D
+			environment_root.name = "Biome_Art_Pack_%d" % pack_index
+			environment_root.position.x = float(pack_index) * 52.0
+			add_child(environment_root)
+			_moving_props.append(environment_root)
 	else:
 		# Development fallback while the Blender environment pack is being generated.
 		_build_skyline()
@@ -49,7 +53,10 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(prop):
 			continue
 		prop.position.x -= scroll_speed * delta
-		if prop.position.x < -24.0:
+		if prop.name.begins_with("Biome_Art_Pack"):
+			if prop.position.x < -52.0:
+				prop.position.x += 104.0
+		elif prop.position.x < -24.0:
 			prop.position.x += 52.0
 
 func _build_skyline() -> void:
