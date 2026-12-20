@@ -122,6 +122,27 @@ jobs:
               assert(game.shop_panel.visible, "Shop must open from menu")
               game._toggle_shop()
               assert(not game.shop_panel.visible, "Shop must close from menu")
+
+              # Validate all upgrade paths, currency accounting and save/load persistence.
+              game.save_manager.set_value("wallet", 5000)
+              assert(game.shop_manager.purchase("jump_level", game.save_manager), "Jump upgrade purchase must succeed")
+              assert(game.save_manager.get_value("jump_level") == 1, "Jump level must increment")
+              assert(game.save_manager.get_value("wallet") == 4920, "Jump upgrade must deduct its exact cost")
+              game.player.set_jump_upgrade(int(game.save_manager.get_value("jump_level", 0)))
+              assert(is_equal_approx(game.player.jump_velocity, 11.15), "Jump upgrade must affect player physics")
+              assert(game.shop_manager.purchase("jetpack_level", game.save_manager), "Jetpack upgrade purchase must succeed")
+              assert(is_equal_approx(game.shop_manager.get_jetpack_duration(game.save_manager), 5.05), "Jetpack upgrade must extend duration")
+              assert(game.shop_manager.purchase("coin_level", game.save_manager), "Coin upgrade purchase must succeed")
+              assert(game.shop_manager.get_coin_multiplier(game.save_manager) == 2, "Coin upgrade must double coin value")
+              var reloaded_save := load("res://scripts/save_manager.gd").new()
+              root.add_child(reloaded_save)
+              await process_frame
+              assert(reloaded_save.get_value("jump_level") == 1, "Jump upgrade must persist")
+              assert(reloaded_save.get_value("jetpack_level") == 1, "Jetpack upgrade must persist")
+              assert(reloaded_save.get_value("coin_level") == 1, "Coin upgrade must persist")
+              assert(reloaded_save.get_value("wallet") == 4665, "Wallet balance must persist")
+              reloaded_save.queue_free()
+
               var old_map: int = game.selected_map
               game._on_map_pressed()
               assert(game.selected_map == (old_map + 1) % game.MAP_NAMES.size(), "Map selection must advance")
@@ -138,9 +159,11 @@ jobs:
               assert(not paused, "Continue must unpause the scene tree")
               game.distance_score = 125.0
               game.coins = 7
+              var wallet_before_results := int(game.save_manager.get_value("wallet", 0))
               game._show_game_over()
               assert(game.game_state == 4, "Results must enter GAME_OVER")
               assert(game.rewards_settled, "Results must settle rewards exactly once")
+              assert(int(game.save_manager.get_value("wallet", 0)) == wallet_before_results + 7, "Run rewards must be credited to wallet")
               print("GRISHA_GAMEPLAY_TEST_OK")
               quit()
           GDSCRIPT
