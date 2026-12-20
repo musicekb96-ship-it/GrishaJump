@@ -1,8 +1,6 @@
-name: Build Grisha Jump APK
+name: Legacy Kotlin prototype (not the Godot game)
 
 on:
-  push:
-    branches: [ main, master ]
   workflow_dispatch:
 
 permissions:
