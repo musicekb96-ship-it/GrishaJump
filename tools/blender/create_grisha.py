@@ -25,7 +25,7 @@ def clamp(v, lo=0.0, hi=1.0):
     return max(lo, min(hi, v))
 
 def texture_image(name, base, mode, seed):
-    size = 128
+    size = 512
     image = bpy.data.images.new(name, width=size, height=size, alpha=False)
     pixels = []
     for y in range(size):
