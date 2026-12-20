@@ -1,4 +1,5 @@
 import bpy
+import bmesh
 import math
 import os
 from mathutils import Vector
@@ -139,6 +140,11 @@ def mesh_object(name, vertices, faces, uv_values, material, bone_name):
     mesh = bpy.data.meshes.new(name + "_Mesh")
     mesh.from_pydata(vertices, [], faces)
     mesh.update()
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
     uv_layer = mesh.uv_layers.new(name="UVMap")
     for poly in mesh.polygons:
         for loop_index in poly.loop_indices:
@@ -327,7 +333,6 @@ curve_object("Jetpack_Harness", [(-0.15, 2.12, -0.24), (-0.12, 1.85, -0.30), (-0
 
 # Lighting and camera are not exported as runtime requirements; they are for review in Blender.
 scene = bpy.context.scene
-scene.render.engine = "BLENDER_EEVEE_NEXT" if hasattr(bpy.types, "BLENDER_EEVEE_NEXT") else "BLENDER_EEVEE"
 scene.render.resolution_x = 1024
 scene.render.resolution_y = 1024
 scene.render.resolution_percentage = 100
