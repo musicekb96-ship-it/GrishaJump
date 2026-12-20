@@ -2,6 +2,7 @@ import bpy
 import bmesh
 import math
 import os
+import numpy as np
 from mathutils import Vector, Matrix
 
 # GRISHAJUMP hero asset generator.
@@ -26,23 +27,23 @@ def clamp(v, lo=0.0, hi=1.0):
     return max(lo, min(hi, v))
 
 def texture_image(name, base, mode, seed):
-    size = 512
+    # 1K material maps keep face and clothing details crisp on modern Android displays.
+    # NumPy vectorization avoids the cost of nested Python pixel loops at this resolution.
+    size = 1024
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32)
+    n = np.sin((x + seed * 13) * 0.17) * np.sin((y + seed * 7) * 0.13)
+    n += 0.35 * np.sin((x + y + seed * 3) * 0.31)
+    if mode == "base":
+        factor = 0.965 + n * 0.018
+        rgb = np.clip(np.asarray(base, dtype=np.float32)[None, None, :] * factor[:, :, None], 0.0, 1.0)
+    elif mode == "rough":
+        value = np.clip(float(base[0]) + n * 0.035, 0.0, 1.0)
+        rgb = np.repeat(value[:, :, None], 3, axis=2)
+    else:
+        rgb = np.stack((np.clip(0.5 + n * 0.025, 0.0, 1.0), np.clip(0.5 - n * 0.018, 0.0, 1.0), np.ones_like(n)), axis=2)
+    rgba = np.concatenate((rgb, np.ones((size, size, 1), dtype=np.float32)), axis=2)
     image = bpy.data.images.new(name, width=size, height=size, alpha=False)
-    pixels = []
-    for y in range(size):
-        for x in range(size):
-            n = math.sin((x + seed * 13) * 0.17) * math.sin((y + seed * 7) * 0.13)
-            n += 0.35 * math.sin((x + y + seed * 3) * 0.31)
-            if mode == "base":
-                factor = 0.965 + n * 0.018
-                rgb = [clamp(c * factor) for c in base]
-            elif mode == "rough":
-                value = clamp(base[0] + n * 0.035)
-                rgb = [value, value, value]
-            else:
-                rgb = [clamp(0.5 + n * 0.025), clamp(0.5 - n * 0.018), 1.0]
-            pixels.extend([rgb[0], rgb[1], rgb[2], 1.0])
-    image.pixels.foreach_set(pixels)
+    image.pixels.foreach_set(rgba.astype(np.float32, copy=False).ravel())
     image.filepath_raw = os.path.join(TEX_DIR, name + ".png")
     image.file_format = "PNG"
     image.save()
