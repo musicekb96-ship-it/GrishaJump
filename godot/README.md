@@ -27,10 +27,10 @@ The Blender hero is the first integrated art draft, not yet final art-approved: 
 Create the high-detail source character and environment assets in Blender, retopologize and bake PBR detail, then export glTF 2.0. Use Mixamo only as a motion source where appropriate; retarget and polish clips in Blender. Final assets must be reviewed in Godot at phone resolution before approval.
 
 ## Run
-Open this folder as a Godot 4.8 project. The existing CI APK artifact is built from the legacy Kotlin Canvas prototype, not this Godot runtime. It is retained temporarily for regression reference only. The Godot project currently has editor validation and a headless main-scene smoke test; a dedicated Godot Android export preset, SDK/template setup, and verified Godot APK/AAB pipeline are still required.
+Open this folder as a Godot 4.8 project. The existing APK artifact in the legacy Android workflow is built from the Kotlin Canvas prototype, not this Godot runtime; it is retained temporarily for regression reference only. The Godot project has editor validation and a headless main-scene smoke test. A separate workflow now installs the Android SDK and Godot 4.8 export templates, then attempts a native Godot arm64 debug APK export. That export is not considered complete until the workflow produces and validates the APK.
 
 ## Current art status
-The hero model, rig, animation clips and PBR maps are now present in the Godot project. The art pass is still incomplete: the hero requires in-engine visual QA and animation polish, and all three environment kits remain greybox. Do not publish this build as the finished game.
+The hero model, rig, animation clips and PBR maps are now present in the Godot project. The art pass is still incomplete: the hero requires in-engine visual QA and animation polish, and all three environment kits remain greybox. An Android arm64 APK export preset and dedicated CI workflow have been added; the first successful Godot APK export is still pending. A Play Store AAB release pipeline is not yet configured. Do not publish this build as the finished game.
 
 ## Android orientation and frame pacing
 The project uses Godot's landscape orientation enum value, 60 FPS cap, Android Swappy frame pacing, and keep-screen-on setting. These settings are configuration targets; actual frame rate still requires profiling on physical Android devices.
