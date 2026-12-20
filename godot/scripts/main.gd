@@ -8,9 +8,9 @@ const AUDIO_SCRIPT := preload("res://scripts/audio_manager.gd")
 const MAP_SCRIPT := preload("res://scripts/map_manager.gd")
 const ANIMATION_SCRIPT := preload("res://scripts/character_animation_controller.gd")
 
-enum GameState { MENU, RUNNING, PAUSED, GAME_OVER }
+enum GameState { INTRO, MENU, RUNNING, PAUSED, GAME_OVER }
 
-var game_state: GameState = GameState.MENU
+var game_state: GameState = GameState.INTRO
 var save_manager: GrishaSaveManager
 var shop_manager: GrishaShopManager
 var audio_manager: GrishaAudioManager
@@ -64,7 +64,7 @@ func _ready() -> void:
 	_build_player()
 	_build_generator()
 	_build_touch_hud()
-	_show_menu()
+	_show_intro()
 
 func _process(delta: float) -> void:
 	if game_state != GameState.RUNNING:
@@ -358,6 +358,34 @@ func _build_touch_hud() -> void:
 	settings_panel.size = Vector2(440.0, 320.0)
 	settings_panel.add_theme_constant_override("separation", 14)
 	panel.add_child(settings_panel)
+
+
+func _show_intro() -> void:
+	game_state = GameState.INTRO
+	map_manager.set_scrolling(false)
+	status_label.visible = true
+	status_label.text = "GRISHAJUMP"
+	status_label.modulate.a = 0.0
+	status_label.scale = Vector2(0.92, 0.92)
+	primary_button.visible = false
+	secondary_button.visible = false
+	map_button.visible = false
+	shop_button.visible = false
+	settings_button.visible = false
+	shop_panel.visible = false
+	settings_panel.visible = false
+	hud_score.visible = false
+	hud_coins.visible = false
+	jetpack_button.visible = false
+	powerup_label.text = ""
+	animation_controller.play_state("dance")
+	var intro_tween := create_tween()
+	intro_tween.set_parallel(true)
+	intro_tween.tween_property(status_label, "modulate:a", 1.0, 0.65)
+	intro_tween.tween_property(status_label, "scale", Vector2.ONE, 0.65).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(3.6).timeout
+	if game_state == GameState.INTRO:
+		_show_menu()
 
 func _show_menu() -> void:
 	game_state = GameState.MENU
