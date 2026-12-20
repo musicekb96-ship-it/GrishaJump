@@ -550,6 +550,31 @@ func _show_menu() -> void:
 	map_button.visible = false
 	hud_score.visible = false
 	hud_coins.visible = false
+	_animate_menu_entry()
+
+func _animate_menu_entry() -> void:
+	var menu_items: Array[Control] = [
+		status_label,
+		primary_button,
+		secondary_button,
+		shop_button,
+		settings_button,
+		character_button,
+		exit_button
+	]
+	var index := 0
+	for item in menu_items:
+		if not is_instance_valid(item) or not item.visible:
+			continue
+		item.modulate.a = 0.0
+		item.scale = Vector2(0.94, 0.94)
+		var tween := create_tween()
+		tween.set_parallel(true)
+		tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.tween_property(item, "modulate:a", 1.0, 0.24).set_delay(float(index) * 0.055)
+		tween.tween_property(item, "scale", Vector2.ONE, 0.28).set_delay(float(index) * 0.055)
+		index += 1
+
 
 func _start_run() -> void:
 	get_tree().paused = false
