@@ -488,6 +488,86 @@ for material_name, objects in material_groups.items():
         modifier = merged.modifiers.new("Grisha_Armature", "ARMATURE")
         modifier.object = arm
 
+
+# Integrate the user's supplied Grisha body as the anatomical base mesh.
+# The reference script is evaluated in an isolated scene so its scene cleanup
+# cannot delete the production character assembled above.
+reference_path = os.path.join(ROOT, "tools", "blender", "grisha_body_reference.py")
+if not os.path.isfile(reference_path):
+    raise RuntimeError("User Grisha body reference script is missing: " + reference_path)
+
+production_scene = bpy.context.scene
+staging_scene = bpy.data.scenes.new("Grisha_UserBody_Staging")
+bpy.context.window.scene = staging_scene
+reference_scope = {"__name__": "__main__"}
+with open(reference_path, "r", encoding="utf-8") as reference_file:
+    exec(compile(reference_file.read(), reference_path, "exec"), reference_scope, reference_scope)
+
+source_body = reference_scope.get("body")
+source_rig = reference_scope.get("rig")
+if source_body is None or source_rig is None:
+    raise RuntimeError("User body script did not expose body and rig objects")
+
+if source_rig.mode != "OBJECT":
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+# Rebase the source mesh at world origin, then convert Z-up to the game's Y-up.
+bpy.context.scene.cursor.location = (0.0, 0.0, 0.0)
+bpy.ops.object.select_all(action="DESELECT")
+source_body.select_set(True)
+bpy.context.view_layer.objects.active = source_body
+bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+source_body.rotation_euler.x = -math.pi / 2.0
+source_body.scale = (0.80, 0.80, 0.80)
+bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+
+# Keep the supplied anatomical mesh, but use the production rig so all game
+# animation clips drive one consistent skeleton. The head is supplied by the
+# detailed production face/cap assembly; trim the redundant source head.
+bm = bmesh.new()
+bm.from_mesh(source_body.data)
+remove_verts = [v for v in bm.verts if v.co.y > 2.48]
+if remove_verts:
+    bmesh.ops.delete(bm, geom=remove_verts, context="VERTS")
+bm.to_mesh(source_body.data)
+bm.free()
+source_body.data.update()
+
+# Map the source chest weights onto the production spine bone.
+chest_group = source_body.vertex_groups.get("chest")
+spine_group = source_body.vertex_groups.get("spine")
+if chest_group and spine_group:
+    for vertex in source_body.data.vertices:
+        for assignment in vertex.groups:
+            if assignment.group == chest_group.index and assignment.weight > 0.0:
+                try:
+                    spine_group.add([vertex.index], assignment.weight, "ADD")
+                except RuntimeError:
+                    pass
+    source_body.vertex_groups.remove(chest_group)
+
+# Transfer the body object into the production scene and discard its temporary rig.
+staging_scene.collection.objects.unlink(source_body)
+production_scene.collection.objects.link(source_body)
+bpy.data.objects.remove(source_rig, do_unlink=True)
+bpy.data.scenes.remove(staging_scene)
+bpy.context.window.scene = production_scene
+
+source_body.name = "Grisha_User_Anatomical_Base"
+source_body.data.name = "Grisha_User_Anatomical_Base_Mesh"
+source_body.data.materials.clear()
+source_body.data.materials.append(skin)
+source_body.parent = arm
+source_body.matrix_parent_inverse = arm.matrix_world.inverted()
+source_body.location = (0.0, 0.0, 0.0)
+source_body.rotation_euler = (0.0, 0.0, 0.0)
+source_body.scale = (1.0, 1.0, 1.0)
+body_modifier = source_body.modifiers.new("Grisha_Production_Armature", "ARMATURE")
+body_modifier.object = arm
+
+print("GRISHA_USER_BODY_INTEGRATED=1")
+print("GRISHA_USER_BODY_VERTICES=" + str(len(source_body.data.vertices)))
+
 # Render a neutral review image so the hero silhouette and branding can be checked.
 scene.render.engine = "BLENDER_WORKBENCH"
 scene.render.resolution_x = 1024
