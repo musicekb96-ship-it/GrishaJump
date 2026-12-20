@@ -216,7 +216,8 @@ private class MenuView(context: Context, private val onPlay: (Int) -> Unit, priv
                 invalidate()
                 return true
             }
-            if(play.contains(event.x,event.y)) { onPlay(selectedMap); return true }\n            if(shop.contains(event.x,event.y)) { onShop(); return true }
+            if(play.contains(event.x,event.y)) { onPlay(selectedMap); return true }
+            if(shop.contains(event.x,event.y)) { onShop(); return true }
         }
         return true
     }
@@ -285,7 +286,8 @@ private class ShopView(context: Context, private val onBack: () -> Unit) : View(
         return true
     }
 }
-\nprivate data class Platform(var x: Float, var y: Float, var w: Float, var moving: Boolean = false)
+
+private data class Platform(var x: Float, var y: Float, var w: Float, var moving: Boolean = false)
 private data class Hazard(var x: Float, var y: Float, var r: Float)
 
 private class GameView(context: Context) : View(context) {
@@ -641,9 +643,11 @@ private class GameView(context: Context) : View(context) {
 private class SideRunnerView(context: Context, private val mapIndex: Int, private val onExit: () -> Unit) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private data class Obstacle(var x: Float, val width: Float, val height: Float, val kind: Int)
-    private data class Coin(var x: Float, val yOffset: Float, var taken: Boolean = false)\n    private data class Powerup(var x: Float, val yOffset: Float, var taken: Boolean = false)
+    private data class Coin(var x: Float, val yOffset: Float, var taken: Boolean = false)
+    private data class Powerup(var x: Float, val yOffset: Float, var taken: Boolean = false)
     private val obstacles = mutableListOf<Obstacle>()
-    private val coins = mutableListOf<Coin>()\n    private val powerups = mutableListOf<Powerup>()
+    private val coins = mutableListOf<Coin>()
+    private val powerups = mutableListOf<Powerup>()
     private var lastFrame = System.nanoTime()
     private var elapsed = 0f
     private var speed = 440f
@@ -652,7 +656,13 @@ private class SideRunnerView(context: Context, private val mapIndex: Int, privat
     private var grounded = true
     private var jetpackUntil = 0f
     private var jetpackFuel = 0f
-    private var jetpackUsed = false\n    private var bootsUntil = 0f\n    private var bootsActive = false\n    private val prefs = context.getSharedPreferences("grisha_jump", Context.MODE_PRIVATE)\n    private val jumpLevel = prefs.getInt("upgrade_0", 0)\n    private val jetLevel = prefs.getInt("upgrade_1", 0)\n    private val coinLevel = prefs.getInt("upgrade_2", 0)
+    private var jetpackUsed = false
+    private var bootsUntil = 0f
+    private var bootsActive = false
+    private val prefs = context.getSharedPreferences("grisha_jump", Context.MODE_PRIVATE)
+    private val jumpLevel = prefs.getInt("upgrade_0", 0)
+    private val jetLevel = prefs.getInt("upgrade_1", 0)
+    private val coinLevel = prefs.getInt("upgrade_2", 0)
     private var runSettled = false
     private var score = 0
     private var runCoins = 0
@@ -683,7 +693,8 @@ private class SideRunnerView(context: Context, private val mapIndex: Int, privat
     private fun resetRun() {
         elapsed = 0f; speed = width * .62f
         playerY = height * ground; playerVY = 0f; grounded = true
-        jetpackUntil = 0f; jetpackFuel = 0f; jetpackUsed = false\n        bootsUntil = 0f; bootsActive = false
+        jetpackUntil = 0f; jetpackFuel = 0f; jetpackUsed = false
+        bootsUntil = 0f; bootsActive = false
         score = 0; runCoins = 0; runSettled = false
         obstacles.clear(); coins.clear(); powerups.clear()
         nextSpawn = .8f
@@ -701,7 +712,8 @@ private class SideRunnerView(context: Context, private val mapIndex: Int, privat
             val oh = h * (.09f + Random.nextFloat() * .12f)
             obstacles.add(Obstacle(w + 20f, ow, oh, kind))
             // A varied, optional coin arc after the obstacle; not every spawn is identical.
-            if (Random.nextFloat() < .13f) powerups.add(Powerup(w + ow + w*.20f, .20f))\n            if (Random.nextFloat() < .72f) {
+            if (Random.nextFloat() < .13f) powerups.add(Powerup(w + ow + w*.20f, .20f))
+            if (Random.nextFloat() < .72f) {
                 val count = Random.nextInt(2, 6)
                 for (i in 0 until count) coins.add(Coin(w + ow + w*.08f + i*w*.045f,
                     h * (.10f + Random.nextFloat() * .025f)))
@@ -712,11 +724,14 @@ private class SideRunnerView(context: Context, private val mapIndex: Int, privat
         obstacles.forEach { it.x -= moving }
         obstacles.removeAll { it.x + it.width < -20f }
         coins.forEach { it.x -= moving }
-        coins.removeAll { it.x < -30f || it.taken }\n        powerups.forEach { it.x -= moving }\n        powerups.removeAll { it.x < -30f || it.taken }
+        coins.removeAll { it.x < -30f || it.taken }
+        powerups.forEach { it.x -= moving }
+        powerups.removeAll { it.x < -30f || it.taken }
 
         val px = width * .19f
         val baseY = height * ground
-        val flying = elapsed < jetpackUntil\n        bootsActive = elapsed < bootsUntil
+        val flying = elapsed < jetpackUntil
+        bootsActive = elapsed < bootsUntil
         if (flying) {
             playerY = height * .38f + kotlin.math.sin(elapsed * 9f) * height * .025f
             playerVY = 0f
@@ -742,7 +757,16 @@ private class SideRunnerView(context: Context, private val mapIndex: Int, privat
                 runCoins += 1 + coinLevel
             }
         }
-        powerups.forEach { item ->\n            val bx=item.x-px\n            val by=(baseY-height*item.yOffset)-(playerY-height*.08f)\n            if(bx*bx+by*by < (width*.065f)*(width*.065f)) {\n                item.taken=true\n                bootsUntil=elapsed+5.0f\n                bootsActive=true\n            }\n        }\n        score += (dt * 100).toInt()
+        powerups.forEach { item ->
+            val bx=item.x-px
+            val by=(baseY-height*item.yOffset)-(playerY-height*.08f)
+            if(bx*bx+by*by < (width*.065f)*(width*.065f)) {
+                item.taken=true
+                bootsUntil=elapsed+5.0f
+                bootsActive=true
+            }
+        }
+        score += (dt * 100).toInt()
     }
 
     private fun settleRun() {
@@ -868,7 +892,8 @@ private class SideRunnerView(context: Context, private val mapIndex: Int, privat
         }
         // HUD
         p.color=Color.WHITE; p.textAlign=Paint.Align.LEFT; p.textSize=h*.035f
-        c.drawText(arrayOf("УЛИЦА","ЗАВОД","Ж/Д")[mapIndex],w*.035f,h*.17f,p)\n        c.drawText("СЧЁТ  $score",w*.035f,h*.07f,p)
+        c.drawText(arrayOf("УЛИЦА","ЗАВОД","Ж/Д")[mapIndex],w*.035f,h*.17f,p)
+        c.drawText("СЧЁТ  $score",w*.035f,h*.07f,p)
         c.drawText("МОНЕТЫ  $bankCoins (+$runCoins)",w*.035f,h*.12f,p)
         p.textAlign=Paint.Align.RIGHT
         c.drawText("РЕКОРД  $best",w*.86f,h*.07f,p)
