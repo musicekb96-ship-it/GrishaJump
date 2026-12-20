@@ -195,9 +195,9 @@ func _make_obstacle_mesh(tall: bool, size: Vector3) -> Mesh:
 			return industrial_crate
 		2:
 			if tall:
-				var signal := BoxMesh.new()
-				signal.size = Vector3(size.x * 0.7, size.y, size.z * 0.7)
-				return signal
+				var signal_mesh := BoxMesh.new()
+				signal_mesh.size = Vector3(size.x * 0.7, size.y, size.z * 0.7)
+				return signal_mesh
 			var cargo := BoxMesh.new()
 			cargo.size = size
 			return cargo
