@@ -836,7 +836,7 @@ func _on_character_chosen() -> void:
 func _on_exit_pressed() -> void:
 	get_tree().quit()
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not character_open:
 		return
 	if event is InputEventScreenDrag:
