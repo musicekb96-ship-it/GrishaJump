@@ -6,7 +6,8 @@ var sfx_enabled := true
 var music_volume := 0.75
 var sfx_volume := 0.9
 var _music_player: AudioStreamPlayer
-var _sfx_player: AudioStreamPlayer
+var _sfx_players: Array[AudioStreamPlayer] = []
+var _sfx_index := 0
 var _event_streams: Dictionary = {}
 var _music_streams: Dictionary = {}
 
@@ -14,9 +15,13 @@ func _ready() -> void:
 	_music_player = AudioStreamPlayer.new()
 	_music_player.name = "MusicPlayer"
 	add_child(_music_player)
-	_sfx_player = AudioStreamPlayer.new()
-	_sfx_player.name = "SfxPlayer"
-	add_child(_sfx_player)
+	# Small voice pool lets coin and pickup sounds overlap instead of cutting
+	# each other off when the player collects a chain rapidly.
+	for index in range(4):
+		var player := AudioStreamPlayer.new()
+		player.name = "SfxPlayer_%d" % index
+		add_child(player)
+		_sfx_players.append(player)
 	_build_event_sounds()
 	_music_streams["menu"] = _make_music_loop("menu")
 	_music_streams["run"] = _make_music_loop("run")
@@ -29,13 +34,19 @@ func configure(enabled_music: bool, enabled_sfx: bool, volume_music: float, volu
 	music_volume = clampf(volume_music, 0.0, 1.0)
 	sfx_volume = clampf(volume_sfx, 0.0, 1.0)
 	_apply_settings()
+	# If music was disabled when a theme was selected, start it when the user
+	# enables music again; changing stream_paused alone cannot start a stopped player.
+	if music_enabled and _music_player.stream != null and not _music_player.playing:
+		_music_player.play()
 
 func play_sfx(stream: AudioStream) -> void:
 	if not sfx_enabled or stream == null:
 		return
-	_sfx_player.stream = stream
-	_sfx_player.volume_db = linear_to_db(maxf(sfx_volume, 0.001))
-	_sfx_player.play()
+	var player := _sfx_players[_sfx_index]
+	_sfx_index = (_sfx_index + 1) % _sfx_players.size()
+	player.stream = stream
+	player.volume_db = linear_to_db(maxf(sfx_volume, 0.001))
+	player.play()
 
 func set_music(stream: AudioStream) -> void:
 	_music_player.stop()
@@ -49,11 +60,13 @@ func set_music_theme(theme: String) -> void:
 		set_music(_music_streams[theme])
 
 func _apply_settings() -> void:
-	if not is_instance_valid(_music_player) or not is_instance_valid(_sfx_player):
+	if not is_instance_valid(_music_player):
 		return
 	_music_player.volume_db = linear_to_db(maxf(music_volume, 0.001))
 	_music_player.stream_paused = not music_enabled
-	_sfx_player.volume_db = linear_to_db(maxf(sfx_volume, 0.001))
+	for player in _sfx_players:
+		if is_instance_valid(player):
+			player.volume_db = linear_to_db(maxf(sfx_volume, 0.001))
 
 func play_event(event_name: String) -> void:
 	if _event_streams.has(event_name):
