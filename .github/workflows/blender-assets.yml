@@ -28,7 +28,7 @@ jobs:
           blender --version
           blender --background --python-expr "import numpy; print('numpy', numpy.__version__)"
       - name: Generate rigged Grisha character and PBR textures
-        run: blender --background --python tools/blender/create_grisha.py
+        run: EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 blender --background --python tools/blender/create_grisha.py
       - name: Validate GLB structure and animation clips
         run: |
           python3 - <<'PY'
