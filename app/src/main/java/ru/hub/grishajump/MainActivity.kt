@@ -672,7 +672,6 @@ private class SideRunnerView(context: Context, private val mapIndex: Int, privat
     private var dead = false
     private var started = false
     private var nextSpawn = 0f
-    private var mapIndex = 0
     private val ground = 0.78f
     private val pauseRect = RectF()
     private val jetRect = RectF()
