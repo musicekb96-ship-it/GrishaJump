@@ -526,6 +526,8 @@ private class SideRunnerView(context: Context, private val onExit: () -> Unit) :
     private var grounded = true
     private var jetpackUntil = 0f
     private var jetpackFuel = 0f
+    private var jetpackUsed = false
+    private var runSettled = false
     private var score = 0
     private var runCoins = 0
     private var bankCoins = context.getSharedPreferences("grisha_jump", Context.MODE_PRIVATE).getInt("coins", 0)
@@ -538,6 +540,8 @@ private class SideRunnerView(context: Context, private val onExit: () -> Unit) :
     private val ground = 0.78f
     private val pauseRect = RectF()
     private val jetRect = RectF()
+    private val menuRect = RectF()
+    private val actionRect = RectF()
 
     override fun onDraw(c: Canvas) {
         super.onDraw(c)
@@ -553,8 +557,8 @@ private class SideRunnerView(context: Context, private val onExit: () -> Unit) :
     private fun resetRun() {
         elapsed = 0f; speed = width * .62f
         playerY = height * ground; playerVY = 0f; grounded = true
-        jetpackUntil = 0f; jetpackFuel = 0f
-        score = 0; runCoins = 0
+        jetpackUntil = 0f; jetpackFuel = 0f; jetpackUsed = false
+        score = 0; runCoins = 0; runSettled = false
         obstacles.clear(); coins.clear()
         nextSpawn = .8f
         dead = false; paused = false; started = true
@@ -601,14 +605,7 @@ private class SideRunnerView(context: Context, private val onExit: () -> Unit) :
             RectF.intersects(playerBox, box)
         }) {
             dead = true
-            bankCoins += runCoins
-            context.getSharedPreferences("grisha_jump", Context.MODE_PRIVATE).edit()
-                .putInt("coins", bankCoins).apply()
-            if (score > best) {
-                best = score
-                context.getSharedPreferences("grisha_jump", Context.MODE_PRIVATE).edit()
-                    .putInt("runner_best", best).apply()
-            }
+            settleRun()
         }
         coins.forEach { coin ->
             val cy = baseY - height * coin.yOffset
@@ -622,6 +619,15 @@ private class SideRunnerView(context: Context, private val onExit: () -> Unit) :
         score += (dt * 100).toInt()
     }
 
+    private fun settleRun() {
+        if (runSettled) return
+        runSettled = true
+        bankCoins += runCoins
+        val prefs = context.getSharedPreferences("grisha_jump", Context.MODE_PRIVATE)
+        if (score > best) best = score
+        prefs.edit().putInt("coins", bankCoins).putInt("runner_best", best).apply()
+    }
+
     private fun jump() {
         if (!started || dead) { resetRun(); return }
         if (paused) return
@@ -633,12 +639,12 @@ private class SideRunnerView(context: Context, private val onExit: () -> Unit) :
 
     private fun activateJetpack() {
         if (!started || dead || paused) return
-        val duration = 2.2f // Shop upgrade will drive this value in the shop milestone.
-        if (jetpackFuel <= 0f) jetpackFuel = duration
-        if (jetpackFuel > 0f) {
-            jetpackUntil = elapsed + jetpackFuel
-            jetpackFuel = 0f
-        }
+        if (jetpackUsed) return
+        val duration = 2.2f // Will be read from the upgrade profile in the shop milestone.
+        jetpackFuel = duration
+        jetpackUntil = elapsed + jetpackFuel
+        jetpackFuel = 0f
+        jetpackUsed = true
     }
 
     private fun drawWorld(c: Canvas) {
@@ -697,6 +703,8 @@ private class SideRunnerView(context: Context, private val onExit: () -> Unit) :
         p.color=Color.WHITE; p.textAlign=Paint.Align.LEFT; p.textSize=h*.035f
         c.drawText("СЧЁТ  $score",w*.035f,h*.07f,p)
         c.drawText("МОНЕТЫ  $bankCoins (+$runCoins)",w*.035f,h*.12f,p)
+        p.textAlign=Paint.Align.RIGHT
+        c.drawText("РЕКОРД  $best",w*.86f,h*.07f,p)
         pauseRect.set(w*.91f,h*.035f,w*.975f,h*.14f)
         p.color=Color.argb(210,255,255,255); c.drawRoundRect(pauseRect,14f,14f,p)
         p.color=Color.rgb(20,30,48); p.textAlign=Paint.Align.CENTER; p.textSize=h*.045f
@@ -713,9 +721,20 @@ private class SideRunnerView(context: Context, private val onExit: () -> Unit) :
             p.textSize=h*.035f
             val sub=when { dead -> "Счёт: $score   Монеты: $runCoins"; paused -> "Коснись, чтобы продолжить"; else -> "Коснись экрана, чтобы начать" }
             c.drawText(sub,w*.5f,h*.49f,p)
-            c.drawText(if(dead) "ЕЩЁ РАЗ" else "ПРОДОЛЖИТЬ",w*.5f,h*.59f,p)
-            if (dead) c.drawText("РЕКОРД: $best",w*.5f,h*.66f,p)
-            c.drawText("В МЕНЮ",w*.5f,h*.78f,p)
+            actionRect.set(w*.36f,h*.53f,w*.64f,h*.65f)
+            menuRect.set(w*.36f,h*.72f,w*.64f,h*.84f)
+            p.color=Color.rgb(255,183,64)
+            c.drawRoundRect(actionRect,16f,16f,p)
+            p.color=Color.rgb(25,34,52)
+            c.drawText(if(dead) "ЕЩЁ РАЗ" else "ПРОДОЛЖИТЬ",w*.5f,h*.605f,p)
+            if (dead) {
+                p.color=Color.WHITE
+                c.drawText("РЕКОРД: $best",w*.5f,h*.69f,p)
+            }
+            p.color=Color.rgb(205,216,235)
+            c.drawRoundRect(menuRect,16f,16f,p)
+            p.color=Color.rgb(25,34,52)
+            c.drawText("В МЕНЮ",w*.5f,h*.795f,p)
         }
     }
 
@@ -725,9 +744,15 @@ private class SideRunnerView(context: Context, private val onExit: () -> Unit) :
             if (pauseRect.contains(x,y) && started && !dead) { paused=!paused; return true }
             if (jetRect.contains(x,y) && started && !paused && !dead) { activateJetpack(); return true }
             if (!started || paused || dead) {
-                if (y > height*.70f) { onExit(); return true }
-                if (paused) { paused=false; return true }
-                resetRun(); return true
+                if (started && (paused || dead) && menuRect.contains(x,y)) {
+                    settleRun()
+                    onExit()
+                    return true
+                }
+                if (paused && actionRect.contains(x,y)) { paused=false; return true }
+                if (dead && actionRect.contains(x,y)) { resetRun(); return true }
+                if (!started) { resetRun(); return true }
+                return true
             }
             jump(); return true
         }
