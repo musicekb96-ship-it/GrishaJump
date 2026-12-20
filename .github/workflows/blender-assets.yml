@@ -8,6 +8,10 @@ on:
       - ".github/workflows/blender-assets.yml"
   workflow_dispatch:
 
+concurrency:
+  group: blender-assets-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -50,12 +54,14 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase "origin/${GITHUB_REF_NAME}"
           git add godot/assets/characters/grisha.glb
-          if git diff --cached --quiet; then
-            echo "Generated GLB is unchanged."
+          if git diff --cached --quiet "origin/${GITHUB_REF_NAME}" -- godot/assets/characters/grisha.glb; then
+            echo "Generated GLB already matches the remote branch."
           else
             git commit -m "Add generated Blender Grisha hero asset"
-            git push
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
       - name: Upload Blender asset artifact
         uses: actions/upload-artifact@v4
