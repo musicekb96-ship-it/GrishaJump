@@ -3,20 +3,32 @@ class_name GrishaPlayerController
 
 signal landed
 signal jumped
+signal jetpack_started
+signal jetpack_ended
 
 @export var jump_velocity: float = 10.5
 @export var gravity: float = 24.0
 @export var forward_lane_x: float = -3.2
+@export var jetpack_lift_speed: float = 6.8
 
 var _was_airborne := false
 var _visual_root: Node3D
+var _jetpack_time_left := 0.0
+var _jetpack_active := false
+var _super_jump_multiplier := 1.0
 
 func _ready() -> void:
 	position.x = forward_lane_x
 	_visual_root = get_node_or_null("VisualRoot")
 
 func _physics_process(delta: float) -> void:
-	if not is_on_floor():
+	if _jetpack_active:
+		_jetpack_time_left -= delta
+		velocity.y = move_toward(velocity.y, jetpack_lift_speed, delta * 15.0)
+		if _jetpack_time_left <= 0.0:
+			_jetpack_active = false
+			jetpack_ended.emit()
+	elif not is_on_floor():
 		velocity.y -= gravity * delta
 		_was_airborne = true
 	else:
@@ -30,9 +42,27 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func request_jump() -> void:
-	if is_on_floor():
-		velocity.y = jump_velocity
+	if is_on_floor() and not _jetpack_active:
+		velocity.y = jump_velocity * _super_jump_multiplier
+		_super_jump_multiplier = 1.0
 		jumped.emit()
+
+func activate_jetpack(duration: float = 4.0) -> void:
+	if _jetpack_active:
+		_jetpack_time_left = maxf(_jetpack_time_left, duration)
+		return
+	_jetpack_active = true
+	_jetpack_time_left = maxf(duration, 0.5)
+	velocity.y = maxf(velocity.y, 2.0)
+	jetpack_started.emit()
+
+func activate_super_jump(multiplier: float = 1.65) -> void:
+	_super_jump_multiplier = clampf(multiplier, 1.1, 2.5)
+	if is_on_floor():
+		request_jump()
+
+func is_jetpack_active() -> bool:
+	return _jetpack_active
 
 func set_jump_upgrade(level: int) -> void:
 	jump_velocity = 10.5 + clampi(level, 0, 10) * 0.65
