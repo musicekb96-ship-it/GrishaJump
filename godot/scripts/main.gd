@@ -379,6 +379,8 @@ func _show_intro() -> void:
 	hud_score.visible = false
 	hud_coins.visible = false
 	jetpack_button.visible = false
+	jump_button.visible = false
+	pause_button.visible = false
 	powerup_label.text = ""
 	animation_controller.play_state("dance")
 	var intro_tween := create_tween()
