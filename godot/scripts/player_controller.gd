@@ -66,7 +66,6 @@ func _perform_jump() -> void:
 	_super_jump_multiplier = 1.0
 	_jump_buffer_left = 0.0
 	_coyote_time_left = 0.0
-	_was_airborne = true
 	if is_super_jump:
 		super_jumped.emit()
 	else:
