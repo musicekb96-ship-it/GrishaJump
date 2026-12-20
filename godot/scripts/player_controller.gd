@@ -24,7 +24,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _jetpack_active:
 		_jetpack_time_left -= delta
-		velocity.y = move_toward(velocity.y, jetpack_lift_speed, delta * 15.0)
+		position.y = move_toward(position.y, 3.0, delta * 3.5)
+		velocity.y = 0.0
 		if _jetpack_time_left <= 0.0:
 			_jetpack_active = false
 			jetpack_ended.emit()
@@ -53,7 +54,7 @@ func activate_jetpack(duration: float = 4.0) -> void:
 		return
 	_jetpack_active = true
 	_jetpack_time_left = maxf(duration, 0.5)
-	velocity.y = maxf(velocity.y, 2.0)
+	velocity.y = 0.0
 	jetpack_started.emit()
 
 func activate_super_jump(multiplier: float = 1.65) -> void:
