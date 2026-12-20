@@ -134,7 +134,7 @@ jobs:
               assert(is_equal_approx(game.shop_manager.get_jetpack_duration(game.save_manager), 5.05), "Jetpack upgrade must extend duration")
               assert(game.shop_manager.purchase("coin_level", game.save_manager), "Coin upgrade purchase must succeed")
               assert(game.shop_manager.get_coin_multiplier(game.save_manager) == 2, "Coin upgrade must double coin value")
-              var reloaded_save := load("res://scripts/save_manager.gd").new()
+              var reloaded_save = (load("res://scripts/save_manager.gd") as GDScript).new()
               root.add_child(reloaded_save)
               await process_frame
               assert(reloaded_save.get_value("jump_level") == 1, "Jump upgrade must persist")
