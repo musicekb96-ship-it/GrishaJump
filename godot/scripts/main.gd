@@ -225,7 +225,7 @@ func _build_touch_hud() -> void:
 	secondary_button.size = Vector2(220.0, 60.0)
 	secondary_button.add_theme_font_size_override("font_size", 20)
 	secondary_button.text = "СМЕНИТЬ КАРТУ"
-	secondary_button.pressed.connect(_on_map_pressed)
+	secondary_button.pressed.connect(_on_secondary_pressed)
 	panel.add_child(secondary_button)
 
 	map_button = Button.new()
@@ -309,6 +309,12 @@ func _on_primary_pressed() -> void:
 			status_label.visible = false
 			primary_button.visible = false
 			secondary_button.visible = false
+
+func _on_secondary_pressed() -> void:
+	if game_state == GameState.MENU:
+		_on_map_pressed()
+	elif game_state == GameState.PAUSED or game_state == GameState.GAME_OVER:
+		_show_menu()
 
 func _on_map_pressed() -> void:
 	selected_map = (selected_map + 1) % MAP_NAMES.size()
