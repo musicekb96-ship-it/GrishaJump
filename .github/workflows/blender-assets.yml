@@ -104,8 +104,11 @@ jobs:
       - name: Upload Blender asset artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GrishaJump-Blender-hero-GLB
+          name: GrishaJump-Blender-Assets
           path: |
             godot/assets/characters/grisha.glb
             godot/assets/characters/grisha_preview.png
+            godot/assets/environments/street.glb
+            godot/assets/environments/factory.glb
+            godot/assets/environments/railway.glb
           if-no-files-found: error
