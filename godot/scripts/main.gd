@@ -6,6 +6,7 @@ const SAVE_SCRIPT := preload("res://scripts/save_manager.gd")
 const SHOP_SCRIPT := preload("res://scripts/shop_manager.gd")
 const AUDIO_SCRIPT := preload("res://scripts/audio_manager.gd")
 const MAP_SCRIPT := preload("res://scripts/map_manager.gd")
+const ANIMATION_SCRIPT := preload("res://scripts/character_animation_controller.gd")
 
 enum GameState { MENU, RUNNING, PAUSED, GAME_OVER }
 
@@ -20,6 +21,7 @@ var shop_open := false
 var wallet_coins := 0
 var rewards_settled := false
 var player: GrishaPlayerController
+var animation_controller: GrishaAnimationController
 var obstacle_generator: GrishaObstacleGenerator
 var map_manager: GrishaMapManager
 var distance_score := 0.0
@@ -177,8 +179,15 @@ func _build_player() -> void:
 	silhouette.position.y = 0.9
 	visual_root.add_child(silhouette)
 	player.add_child(visual_root)
+	animation_controller = GrishaAnimationController.new()
+	animation_controller.name = "AnimationController"
+	player.add_child(animation_controller)
+	animation_controller.bind_to(visual_root)
 	add_child(player)
+	player.jumped.connect(_on_player_jumped)
 	player.landed.connect(_on_player_landed)
+	player.jetpack_started.connect(_on_jetpack_started)
+	player.jetpack_ended.connect(_on_jetpack_ended)
 	player.set_jump_upgrade(int(save_manager.get_value("jump_level", 0)))
 
 func _build_generator() -> void:
@@ -332,6 +341,7 @@ func _show_menu() -> void:
 	settings_panel.visible = false
 	shop_button.visible = true
 	settings_button.visible = true
+	animation_controller.play_state("dance")
 	status_label.text = "GRISHAJUMP\n" + MAP_NAMES[selected_map] + "\nМОНЕТЫ: %d  •  РЕКОРД: %d м" % [wallet_coins, best_distance]
 	primary_button.text = "ИГРАТЬ"
 	primary_button.visible = true
@@ -350,6 +360,7 @@ func _start_run() -> void:
 	jetpack_button.visible = false
 	player.position = Vector3(-3.2, 0.0, 0.0)
 	player.velocity = Vector3.ZERO
+	animation_controller.play_state("run")
 	obstacle_generator.reset()
 	map_manager.set_scrolling(true)
 	game_state = GameState.RUNNING
@@ -370,6 +381,7 @@ func _show_pause() -> void:
 	if game_state != GameState.RUNNING:
 		return
 	game_state = GameState.PAUSED
+	animation_controller.play_state("idle")
 	map_manager.set_scrolling(false)
 	obstacle_generator.set_run_active(false)
 	get_tree().paused = true
@@ -384,6 +396,7 @@ func _show_game_over() -> void:
 	if game_state != GameState.RUNNING:
 		return
 	game_state = GameState.GAME_OVER
+	animation_controller.play_state("death")
 	map_manager.set_scrolling(false)
 	jetpack_button.visible = false
 	obstacle_generator.set_run_active(false)
@@ -418,6 +431,7 @@ func _on_primary_pressed() -> void:
 			_start_run()
 		GameState.PAUSED:
 			game_state = GameState.RUNNING
+			animation_controller.play_state("run")
 			map_manager.set_scrolling(true)
 			get_tree().paused = false
 			obstacle_generator.set_run_active(true)
@@ -462,7 +476,20 @@ func _on_jetpack_pressed() -> void:
 		player.activate_jetpack(shop_manager.get_jetpack_duration(save_manager))
 
 func _on_player_landed() -> void:
-	pass
+	animation_controller.play_state("landing")
+
+func _on_player_jumped() -> void:
+	animation_controller.play_state("jump")
+
+func _on_jetpack_started() -> void:
+	animation_controller.play_state("jetpack_start")
+	await get_tree().create_timer(0.35).timeout
+	if game_state == GameState.RUNNING and player.is_jetpack_active():
+		animation_controller.play_state("jetpack_fly")
+
+func _on_jetpack_ended() -> void:
+	animation_controller.play_state("jetpack_end")
+
 
 func _toggle_shop() -> void:
 	if game_state != GameState.MENU:
