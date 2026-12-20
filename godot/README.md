@@ -5,8 +5,10 @@ This directory is the parallel Godot 4.8 migration foundation. The existing Kotl
 ## Current milestone
 - Android-first landscape project configuration and Mobile/Compatibility renderer profile.
 - 3D world, fixed side camera, physics player root and modular obstacle generator.
-- Touch HUD with jump, pause and jetpack activation controls.
-- Run states: menu, active run, pause, game over and retry.
+- Touch HUD with jump, pause and jetpack activation controls, including a live jetpack timer.
+- Startup dance intro before the main menu; main menu character dance loop.
+- One-character selection panel with touch rotation, dance preview, saved selection identity and run statistics; architecture can be extended with more characters.
+- Android exit control and run states: menu, active run, pause, game over and retry.
 - Distance score, coin pickup, procedural obstacle patterns and collision handling.
 - Collectible jetpack and super-boots gameplay abilities.
 - Three distinct scrolling environment blockouts: street, factory and railway.
