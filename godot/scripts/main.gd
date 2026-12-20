@@ -37,6 +37,7 @@ var jump_button: Button
 var pause_button: Button
 
 var hud_layer: CanvasLayer
+var menu_backdrop: Panel
 var hud_score: Label
 var hud_coins: Label
 var powerup_label: Label
@@ -233,6 +234,26 @@ func _build_touch_hud() -> void:
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud_layer.add_child(panel)
 
+	menu_backdrop = Panel.new()
+	menu_backdrop.name = "MainMenuGlassPanel"
+	menu_backdrop.anchor_left = 0.515
+	menu_backdrop.anchor_top = 0.075
+	menu_backdrop.anchor_right = 0.975
+	menu_backdrop.anchor_bottom = 0.925
+	menu_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var glass := StyleBoxFlat.new()
+	glass.bg_color = Color(0.018, 0.035, 0.065, 0.88)
+	glass.border_color = Color(0.12, 0.78, 0.95, 0.42)
+	glass.set_border_width_all(1)
+	glass.corner_radius_top_left = 28
+	glass.corner_radius_top_right = 28
+	glass.corner_radius_bottom_left = 28
+	glass.corner_radius_bottom_right = 28
+	glass.shadow_color = Color(0.0, 0.65, 0.9, 0.18)
+	glass.shadow_size = 24
+	menu_backdrop.add_theme_stylebox_override("panel", glass)
+	panel.add_child(menu_backdrop)
+
 	hud_score = Label.new()
 	hud_score.position = Vector2(30.0, 22.0)
 	hud_score.add_theme_font_size_override("font_size", 27)
@@ -397,6 +418,35 @@ func _build_touch_hud() -> void:
 	character_panel.add_theme_constant_override("separation", 14)
 	panel.add_child(character_panel)
 
+	# Landscape menu: live 3D hero remains on the left, all navigation on the right.
+	status_label.anchor_left = 0.555
+	status_label.anchor_top = 0.13
+	status_label.anchor_right = 0.945
+	status_label.anchor_bottom = 0.31
+	status_label.offset_left = 18.0
+	status_label.offset_top = 0.0
+	status_label.offset_right = -18.0
+	status_label.offset_bottom = 0.0
+	status_label.position = Vector2.ZERO
+	status_label.size = Vector2.ZERO
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	status_label.add_theme_font_size_override("font_size", 34)
+	primary_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	primary_button.position = Vector2(720.0, 282.0)
+	primary_button.size = Vector2(420.0, 76.0)
+	secondary_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	secondary_button.position = Vector2(720.0, 374.0)
+	secondary_button.size = Vector2(420.0, 62.0)
+	shop_button.position = Vector2(720.0, 456.0)
+	shop_button.size = Vector2(200.0, 56.0)
+	settings_button.position = Vector2(940.0, 456.0)
+	settings_button.size = Vector2(200.0, 56.0)
+	character_button.position = Vector2(720.0, 526.0)
+	character_button.size = Vector2(200.0, 56.0)
+	exit_button.position = Vector2(940.0, 526.0)
+	exit_button.size = Vector2(200.0, 56.0)
+	menu_backdrop.visible = false
+
 
 
 # Premium UI feedback: mouse hover for desktop testing and press feedback for touch.
@@ -488,6 +538,7 @@ func _style_menu_button(button: Button, accent: Color = Color(0.10, 0.88, 1.0)) 
 
 func _show_intro() -> void:
 	game_state = GameState.INTRO
+	menu_backdrop.visible = false
 	map_manager.set_scrolling(false)
 	status_label.visible = true
 	status_label.text = "GRISHAJUMP"
@@ -520,6 +571,7 @@ func _show_intro() -> void:
 
 func _show_menu() -> void:
 	game_state = GameState.MENU
+	menu_backdrop.visible = true
 	map_manager.set_scrolling(false)
 	get_tree().paused = false
 	jetpack_available = false
@@ -592,6 +644,7 @@ func _start_run() -> void:
 	obstacle_generator.reset()
 	map_manager.set_scrolling(true)
 	game_state = GameState.RUNNING
+	menu_backdrop.visible = false
 	status_label.visible = false
 	primary_button.visible = false
 	secondary_button.visible = false
@@ -620,6 +673,7 @@ func _show_pause() -> void:
 	map_manager.set_scrolling(false)
 	obstacle_generator.set_run_active(false)
 	get_tree().paused = true
+	menu_backdrop.visible = true
 	status_label.visible = true
 	status_label.text = "ПАУЗА"
 	primary_button.text = "ПРОДОЛЖИТЬ"
@@ -650,6 +704,7 @@ func _show_game_over() -> void:
 		save_manager.set_value("total_coins", int(save_manager.get_value("total_coins", 0)) + payout)
 		save_manager.save_progress()
 		rewards_settled = true
+	menu_backdrop.visible = true
 	status_label.visible = true
 	status_label.text = "ЗАБЕГ ОКОНЧЕН\n%d м   ◆ %d\nБАНК: %d" % [int(distance_score), coins, wallet_coins]
 	primary_button.text = "ЕЩЁ РАЗ"
