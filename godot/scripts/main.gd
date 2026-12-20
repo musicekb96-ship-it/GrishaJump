@@ -38,6 +38,7 @@ var pause_button: Button
 
 var hud_layer: CanvasLayer
 var menu_backdrop: Panel
+var menu_stage_root: Node3D
 var hud_score: Label
 var hud_coins: Label
 var powerup_label: Label
@@ -158,6 +159,9 @@ func _build_world() -> void:
 
 func _build_menu_hero_stage() -> void:
 	# A dedicated hero plinth gives the menu character a deliberate showcase stage.
+	menu_stage_root = Node3D.new()
+	menu_stage_root.name = "Menu_Hero_Stage"
+	add_child(menu_stage_root)
 	var plinth := MeshInstance3D.new()
 	plinth.name = "Hero_Showcase_Plinth"
 	var plinth_mesh := CylinderMesh.new()
@@ -172,7 +176,7 @@ func _build_menu_hero_stage() -> void:
 	plinth_material.roughness = 0.28
 	plinth.material_override = plinth_material
 	plinth.position = Vector3(-3.2, -0.105, 0.12)
-	add_child(plinth)
+	menu_stage_root.add_child(plinth)
 
 	var rim := MeshInstance3D.new()
 	rim.name = "Hero_Showcase_Neon_Rim"
@@ -190,7 +194,7 @@ func _build_menu_hero_stage() -> void:
 	rim_material.emission_energy_multiplier = 1.8
 	rim.material_override = rim_material
 	rim.position = Vector3(-3.2, -0.012, 0.12)
-	add_child(rim)
+	menu_stage_root.add_child(rim)
 
 	var key_light := SpotLight3D.new()
 	key_light.name = "Hero_Showcase_Key_Light"
@@ -201,7 +205,7 @@ func _build_menu_hero_stage() -> void:
 	key_light.spot_range = 10.0
 	key_light.spot_angle = 52.0
 	key_light.shadow_enabled = true
-	add_child(key_light)
+	menu_stage_root.add_child(key_light)
 
 	var fill_light := OmniLight3D.new()
 	fill_light.name = "Hero_Showcase_Fill_Light"
@@ -209,7 +213,7 @@ func _build_menu_hero_stage() -> void:
 	fill_light.light_color = Color(0.58, 0.28, 1.0)
 	fill_light.light_energy = 0.8
 	fill_light.omni_range = 5.5
-	add_child(fill_light)
+	menu_stage_root.add_child(fill_light)
 
 func _build_background_silhouette() -> void:
 	var palette := [Color(0.18, 0.22, 0.29), Color(0.24, 0.25, 0.3), Color(0.3, 0.25, 0.23)]
@@ -428,7 +432,8 @@ func _build_touch_hud() -> void:
 	shop_panel.visible = false
 	shop_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	shop_panel.position = Vector2(-220.0, -170.0)
-	shop_panel.size = Vector2(440.0, 340.0)
+	shop_panel.position = Vector2(720.0, 170.0)
+	shop_panel.size = Vector2(420.0, 430.0)
 	shop_panel.add_theme_constant_override("separation", 12)
 	panel.add_child(shop_panel)
 
@@ -445,7 +450,8 @@ func _build_touch_hud() -> void:
 	settings_panel.visible = false
 	settings_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	settings_panel.position = Vector2(-220.0, -160.0)
-	settings_panel.size = Vector2(440.0, 320.0)
+	settings_panel.position = Vector2(720.0, 170.0)
+	settings_panel.size = Vector2(420.0, 430.0)
 	settings_panel.add_theme_constant_override("separation", 14)
 	panel.add_child(settings_panel)
 
@@ -471,7 +477,8 @@ func _build_touch_hud() -> void:
 	character_panel.visible = false
 	character_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	character_panel.position = Vector2(-250.0, -180.0)
-	character_panel.size = Vector2(500.0, 360.0)
+	character_panel.position = Vector2(720.0, 170.0)
+	character_panel.size = Vector2(420.0, 430.0)
 	character_panel.add_theme_constant_override("separation", 14)
 	panel.add_child(character_panel)
 
@@ -667,7 +674,12 @@ func _show_menu() -> void:
 	character_open = false
 	character_panel.visible = false
 	animation_controller.play_state("dance")
-	status_label.text = "GRISHAJUMP\n" + MAP_NAMES[selected_map] + "\nМОНЕТЫ: %d  •  РЕКОРД: %d м" % [wallet_coins, best_distance]
+	status_label.text = "GRISHAJUMP\n" + MAP_NAMES[selected_map] + "\nБЕСКОНЕЧНЫЙ ЗАБЕГ"
+	var wallet_header := get_meta("menu_wallet_header") as Label
+	if is_instance_valid(wallet_header):
+		wallet_header.text = "◆  %d     РЕКОРД  %d м" % [wallet_coins, best_distance]
+	if is_instance_valid(menu_stage_root):
+		menu_stage_root.visible = true
 	primary_button.text = "ИГРАТЬ"
 	primary_button.visible = true
 	secondary_button.text = "ВЫБРАТЬ КАРТУ"
@@ -718,6 +730,7 @@ func _start_run() -> void:
 	map_manager.set_scrolling(true)
 	game_state = GameState.RUNNING
 	menu_backdrop.visible = false
+	menu_stage_root.visible = false
 	status_label.visible = false
 	primary_button.visible = false
 	secondary_button.visible = false
@@ -739,6 +752,7 @@ func _show_pause() -> void:
 	if game_state != GameState.RUNNING:
 		return
 	game_state = GameState.PAUSED
+	menu_stage_root.visible = false
 	jump_button.visible = false
 	pause_button.visible = false
 	jetpack_button.visible = false
@@ -758,6 +772,7 @@ func _show_game_over() -> void:
 	if game_state != GameState.RUNNING:
 		return
 	game_state = GameState.GAME_OVER
+	menu_stage_root.visible = false
 	jump_button.visible = false
 	pause_button.visible = false
 	jetpack_button.visible = false
