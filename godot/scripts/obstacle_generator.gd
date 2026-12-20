@@ -21,6 +21,14 @@ var _same_pattern_streak := 0
 var _coin_mesh: CylinderMesh
 var _coin_material: StandardMaterial3D
 var _coin_collision_shape: SphereShape3D
+var _powerup_mesh: SphereMesh
+var _powerup_collision_shape: SphereShape3D
+var _powerup_materials: Dictionary = {}
+var _obstacle_mesh_cache: Dictionary = {}
+var _obstacle_material_cache: Dictionary = {}
+var _obstacle_collision_cache: Dictionary = {}
+var _hazard_plate_mesh: BoxMesh
+var _hazard_plate_material: StandardMaterial3D
 var current_map := 0
 
 func _ready() -> void:
@@ -41,6 +49,21 @@ func _ready() -> void:
 	_coin_material.emission_energy_multiplier = 0.22
 	_coin_collision_shape = SphereShape3D.new()
 	_coin_collision_shape.radius = 0.42
+	_powerup_mesh = SphereMesh.new()
+	_powerup_mesh.radius = 0.42
+	_powerup_mesh.height = 0.84
+	_powerup_mesh.radial_segments = 24
+	_powerup_collision_shape = SphereShape3D.new()
+	_powerup_collision_shape.radius = 0.58
+	_hazard_plate_mesh = BoxMesh.new()
+	_hazard_plate_mesh.size = Vector3(1.05 * 0.72, 0.12, 0.035)
+	_hazard_plate_material = StandardMaterial3D.new()
+	_hazard_plate_material.albedo_color = Color(1.0, 0.68, 0.12)
+	_hazard_plate_material.metallic = 0.28
+	_hazard_plate_material.roughness = 0.32
+	_hazard_plate_material.emission_enabled = true
+	_hazard_plate_material.emission = Color(0.55, 0.22, 0.015)
+	_hazard_plate_material.emission_energy_multiplier = 0.35
 
 func _process(delta: float) -> void:
 	if not _active:
@@ -159,38 +182,23 @@ func _spawn_obstacle(z_pos: float, tall: bool) -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(1.05, obstacle_height, 0.9)
 	mesh_instance.mesh = _make_obstacle_mesh(tall, mesh.size)
-	var material := StandardMaterial3D.new()
-	var palettes := [
-		[Color(0.67, 0.31, 0.15), Color(0.93, 0.55, 0.12)],
-		[Color(0.42, 0.48, 0.52), Color(0.95, 0.55, 0.12)],
-		[Color(0.28, 0.42, 0.48), Color(0.95, 0.72, 0.18)]
-	]
-	material.albedo_color = palettes[current_map][1 if tall else 0]
-	material.metallic = 0.42 if current_map != 0 else 0.08
-	material.roughness = 0.72
-	mesh_instance.material_override = material
+	mesh_instance.material_override = _get_obstacle_material(tall)
 	mesh_instance.position.y = 0.0
 	area.add_child(mesh_instance)
 	# Reflective hazard plate gives each obstacle a readable front-facing detail.
 	var warning_plate := MeshInstance3D.new()
 	warning_plate.name = "Reflective_Hazard_Plate"
-	var plate_mesh := BoxMesh.new()
-	plate_mesh.size = Vector3(mesh.size.x * 0.72, 0.12, 0.035)
-	warning_plate.mesh = plate_mesh
-	var plate_material := StandardMaterial3D.new()
-	plate_material.albedo_color = Color(1.0, 0.68, 0.12)
-	plate_material.metallic = 0.28
-	plate_material.roughness = 0.32
-	plate_material.emission_enabled = true
-	plate_material.emission = Color(0.55, 0.22, 0.015)
-	plate_material.emission_energy_multiplier = 0.35
-	warning_plate.material_override = plate_material
+	warning_plate.mesh = _hazard_plate_mesh
+	warning_plate.material_override = _hazard_plate_material
 	warning_plate.position = Vector3(0.0, obstacle_height * 0.18, 0.47)
 	area.add_child(warning_plate)
 	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = mesh.size
-	collision.shape = shape
+	var shape_key := "obstacle_%d" % int(tall)
+	if not _obstacle_collision_cache.has(shape_key):
+		var cached_shape := BoxShape3D.new()
+		cached_shape.size = mesh.size
+		_obstacle_collision_cache[shape_key] = cached_shape
+	collision.shape = _obstacle_collision_cache[shape_key]
 	area.add_child(collision)
 	area.body_entered.connect(_on_obstacle_body_entered)
 	add_child(area)
@@ -224,23 +232,11 @@ func _spawn_powerup(z_pos: float, kind: String) -> void:
 	pickup.collision_layer = 0
 	pickup.collision_mask = 1
 	var mesh_instance := MeshInstance3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.42
-	mesh.height = 0.84
-	mesh.radial_segments = 24
-	mesh_instance.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.1, 0.8, 1.0) if kind == "jetpack" else Color(0.45, 1.0, 0.28)
-	material.emission_enabled = true
-	material.emission = material.albedo_color
-	material.emission_energy_multiplier = 0.65
-	material.metallic = 0.35
-	mesh_instance.material_override = material
+	mesh_instance.mesh = _powerup_mesh
+	mesh_instance.material_override = _get_powerup_material(kind)
 	pickup.add_child(mesh_instance)
 	var collision := CollisionShape3D.new()
-	var shape := SphereShape3D.new()
-	shape.radius = 0.58
-	collision.shape = shape
+	collision.shape = _powerup_collision_shape
 	pickup.add_child(collision)
 	pickup.body_entered.connect(_on_powerup_body_entered.bind(pickup, kind))
 	add_child(pickup)
@@ -263,8 +259,17 @@ func _on_coin_body_entered(body: Node3D, coin: Area3D) -> void:
 		coin.queue_free()
 
 func _make_obstacle_mesh(tall: bool, size: Vector3) -> Mesh:
-	# Three readable silhouettes per biome; collision stays conservative and predictable.
+	# Cache immutable geometry by biome, height class and silhouette variant.
 	var variant := _spawn_count % 3
+	var cache_key := "%d_%d_%d" % [current_map, int(tall), variant]
+	if _obstacle_mesh_cache.has(cache_key):
+		return _obstacle_mesh_cache[cache_key]
+	var mesh := _build_obstacle_mesh(tall, size, variant)
+	_obstacle_mesh_cache[cache_key] = mesh
+	return mesh
+
+func _build_obstacle_mesh(tall: bool, size: Vector3, variant: int) -> Mesh:
+	# Three readable silhouettes per biome; collision stays conservative and predictable.
 	match current_map:
 		0:
 			if tall:
@@ -323,6 +328,32 @@ func _make_obstacle_mesh(tall: bool, size: Vector3) -> Mesh:
 			cargo.size = size
 			return cargo
 	return BoxMesh.new()
+
+func _get_obstacle_material(tall: bool) -> StandardMaterial3D:
+	var key := "%d_%d" % [current_map, int(tall)]
+	if not _obstacle_material_cache.has(key):
+		var palettes := [
+			[Color(0.67, 0.31, 0.15), Color(0.93, 0.55, 0.12)],
+			[Color(0.42, 0.48, 0.52), Color(0.95, 0.55, 0.12)],
+			[Color(0.28, 0.42, 0.48), Color(0.95, 0.72, 0.18)]
+		]
+		var material := StandardMaterial3D.new()
+		material.albedo_color = palettes[current_map][1 if tall else 0]
+		material.metallic = 0.42 if current_map != 0 else 0.08
+		material.roughness = 0.72
+		_obstacle_material_cache[key] = material
+	return _obstacle_material_cache[key]
+
+func _get_powerup_material(kind: String) -> StandardMaterial3D:
+	if not _powerup_materials.has(kind):
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.1, 0.8, 1.0) if kind == "jetpack" else Color(0.45, 1.0, 0.28)
+		material.emission_enabled = true
+		material.emission = material.albedo_color
+		material.emission_energy_multiplier = 0.65
+		material.metallic = 0.35
+		_powerup_materials[kind] = material
+	return _powerup_materials[kind]
 
 func _spawn_pickup_burst(at: Vector3, tint: Color) -> void:
 	var burst := GPUParticles3D.new()
