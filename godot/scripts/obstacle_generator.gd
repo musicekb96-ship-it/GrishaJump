@@ -3,6 +3,7 @@ class_name GrishaObstacleGenerator
 
 signal obstacle_hit
 signal coin_collected
+signal powerup_collected(kind: String)
 
 @export var spawn_distance: float = 25.0
 @export var despawn_distance: float = -14.0
@@ -51,6 +52,8 @@ func _spawn_pattern() -> void:
 	var obstacle_z := spawn_distance
 	_spawn_obstacle(obstacle_z, pattern == 4)
 	# Coin arcs use a separate height so a jump can collect them.
+	if _spawn_count % 7 == 0:
+		_spawn_powerup(obstacle_z + 4.0, "jetpack" if _spawn_count % 14 == 0 else "boots")
 	if pattern == 1 or pattern == 3:
 		_spawn_coin_line(obstacle_z + 1.5, 5, 1.45)
 	elif pattern == 2:
@@ -109,6 +112,39 @@ func _spawn_coin_line(z_pos: float, count: int, height: float) -> void:
 		coin.add_child(collision)
 		coin.body_entered.connect(_on_coin_body_entered.bind(coin))
 		add_child(coin)
+
+func _spawn_powerup(z_pos: float, kind: String) -> void:
+	var pickup := Area3D.new()
+	pickup.name = "Powerup_" + kind
+	pickup.position = Vector3(-3.2, 1.15, z_pos)
+	pickup.collision_layer = 0
+	pickup.collision_mask = 1
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.42
+	mesh.height = 0.84
+	mesh.radial_segments = 24
+	mesh_instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.1, 0.8, 1.0) if kind == "jetpack" else Color(0.45, 1.0, 0.28)
+	material.emission_enabled = true
+	material.emission = material.albedo_color
+	material.emission_energy_multiplier = 0.65
+	material.metallic = 0.35
+	mesh_instance.material_override = material
+	pickup.add_child(mesh_instance)
+	var collision := CollisionShape3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = 0.58
+	collision.shape = shape
+	pickup.add_child(collision)
+	pickup.body_entered.connect(_on_powerup_body_entered.bind(pickup, kind))
+	add_child(pickup)
+
+func _on_powerup_body_entered(body: Node3D, pickup: Area3D, kind: String) -> void:
+	if body is GrishaPlayerController and is_instance_valid(pickup):
+		powerup_collected.emit(kind)
+		pickup.queue_free()
 
 func _on_obstacle_body_entered(body: Node3D) -> void:
 	if body is GrishaPlayerController:
