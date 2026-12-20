@@ -115,6 +115,7 @@ jobs:
               root.add_child(game)
               await process_frame
               await process_frame
+              print("GRISHA_TEST_STAGE: scene_ready")
 
               # Menu/shop/map wiring must be alive before the first run.
               game.game_state = 1 # MENU
@@ -123,6 +124,7 @@ jobs:
               game._toggle_shop()
               assert(not game.shop_panel.visible, "Shop must close from menu")
 
+              print("GRISHA_TEST_STAGE: menu_ok")
               # Validate all upgrade paths, currency accounting and save/load persistence.
               game.save_manager.set_value("wallet", 5000)
               assert(game.shop_manager.purchase("jump_level", game.save_manager), "Jump upgrade purchase must succeed")
@@ -143,6 +145,7 @@ jobs:
               assert(reloaded_save.get_value("wallet") == 4670, "Wallet balance must persist")
               reloaded_save.queue_free()
 
+              print("GRISHA_TEST_STAGE: economy_save_ok")
               var old_map: int = game.selected_map
               for map_id in range(3):
                   game.map_manager.configure(map_id)
@@ -155,6 +158,7 @@ jobs:
                       "res://assets/environments/factory.glb",
                       "res://assets/environments/railway.glb"
                   ][map_id]), "Biome GLB resource must exist")
+              print("GRISHA_TEST_STAGE: maps_ok")
               game._on_map_pressed()
               assert(game.selected_map == (old_map + 1) % game.MAP_NAMES.size(), "Map selection must advance")
 
@@ -171,6 +175,7 @@ jobs:
               assert(is_equal_approx(game.player._super_jump_multiplier, 1.0), "Run reset must clear super jump")
               assert(is_equal_approx(game.player.get_jetpack_time_left(), 0.0), "Run reset must clear jetpack timer")
 
+              print("GRISHA_TEST_STAGE: powerups_ok")
               # Generator difficulty is bounded and reset clears old spawned content.
               game.obstacle_generator.set_difficulty_speed(99.0)
               assert(is_equal_approx(game.obstacle_generator.base_speed, 22.0), "Difficulty speed must be clamped")
@@ -178,6 +183,7 @@ jobs:
               assert(is_equal_approx(game.obstacle_generator.base_speed, 10.0), "Run reset must restore base speed")
               assert(game.obstacle_generator.get_child_count() == 0, "Run reset must clear previous obstacles and pickups")
 
+              print("GRISHA_TEST_STAGE: generator_ok")
               # Exercise the complete run -> pause -> resume -> results lifecycle.
               game._start_run()
               assert(game.game_state == 2, "Starting a run must enter RUNNING")
@@ -191,6 +197,7 @@ jobs:
               game.distance_score = 125.0
               game.coins = 7
               var wallet_before_results := int(game.save_manager.get_value("wallet", 0))
+              print("GRISHA_TEST_STAGE: pause_resume_ok")
               game._show_game_over()
               assert(game.game_state == 4, "Results must enter GAME_OVER")
               assert(game.rewards_settled, "Results must settle rewards exactly once")
@@ -201,7 +208,7 @@ jobs:
               quit()
           GDSCRIPT
           set -o pipefail
-          godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot --script /tmp/grishajump-gameplay-test.gd 2>&1 | tee /tmp/godot-gameplay-test.log
+          timeout 180s godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot --script /tmp/grishajump-gameplay-test.gd 2>&1 | tee /tmp/godot-gameplay-test.log
           grep -q "GRISHA_GAMEPLAY_TEST_OK" /tmp/godot-gameplay-test.log
           if grep -E "SCRIPT ERROR:|Assertion failed|ERROR: Failed to load script" /tmp/godot-gameplay-test.log; then
             exit 1
