@@ -50,6 +50,7 @@ var shop_button: Button
 var settings_button: Button
 var character_button: Button
 var exit_button: Button
+var _hero_rotation_velocity := 0.0
 
 const MAP_NAMES := ["УЛИЦА", "ЗАВОД", "ЖЕЛЕЗНАЯ ДОРОГА"]
 
