@@ -58,14 +58,12 @@ jobs:
         run: godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --editor --path godot --quit
 
       - name: Export Godot Android debug APK
-        env:
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/.github/android/debug.keystore
-          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
-          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           mkdir -p godot/build
-          cp "$HOME/.android/debug.keystore" .github/android/debug.keystore
-          godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot --export-debug "Android APK" build/GRISHAJUMP-debug.apk
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
+          godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot --export-debug "Android APK" "$GITHUB_WORKSPACE/godot/build/GRISHAJUMP-debug.apk"
           test -s godot/build/GRISHAJUMP-debug.apk
           unzip -t godot/build/GRISHAJUMP-debug.apk
 
