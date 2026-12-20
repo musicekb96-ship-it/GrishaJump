@@ -11,6 +11,7 @@ var data: Dictionary = {
 	"total_distance": 0,
 	"total_coins": 0,
 	"selected_map": 0,
+	"selected_character": "grisha",
 	"jump_level": 0,
 	"jetpack_level": 0,
 	"coin_level": 0,
@@ -72,6 +73,7 @@ func _sanitize(source: Dictionary) -> Dictionary:
 	clean["total_distance"] = clampi(int(source.get("total_distance", 0)), 0, 2000000000)
 	clean["total_coins"] = clampi(int(source.get("total_coins", 0)), 0, 2000000000)
 	clean["selected_map"] = clampi(int(source.get("selected_map", 0)), 0, 2)
+	clean["selected_character"] = "grisha"
 	clean["jump_level"] = clampi(int(source.get("jump_level", 0)), 0, 10)
 	clean["jetpack_level"] = clampi(int(source.get("jetpack_level", 0)), 0, 10)
 	clean["coin_level"] = clampi(int(source.get("coin_level", 0)), 0, 10)
