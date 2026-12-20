@@ -12,13 +12,13 @@ This directory is the parallel Godot 4.8 migration foundation. The existing Kotl
 - Three distinct scrolling environment blockouts: street, factory and railway.
 - Persistent wallet, best distance, lifetime statistics, map choice and upgrade levels with save integrity check.
 - Upgrade shop with jump, jetpack-duration and coin-multiplier purchases.
-- Persistent music/SFX toggles and volume controls; audio streams are not yet supplied.
+- Persistent music/SFX toggles and volume controls; synthesized placeholder event SFX for jump, landing, coin, power-up, jetpack, death and purchase.
 - Character animation state adapter prepared for imported Blender/Mixamo clips.
 - Android landscape orientation, 60 FPS cap, Swappy frame pacing and keep-screen-on settings.
 - 60 Hz physics configuration.
 
 ## Explicitly unfinished
-The capsule player and box obstacles are temporary physics blockout only. They are not approved art assets and must not ship as final visuals. The hero character, animation clips, PBR materials, map kits, power-ups, audio, shop, save system and Android export preset remain future implementation work.
+The capsule player and box obstacles are temporary physics blockout only. They are not approved art assets and must not ship as final visuals. The hero character, production animation clips, PBR materials, final map kits, polished audio/music and Android export preset remain future implementation work. The shop and save systems are implemented as gameplay foundations; event SFX are synthesized placeholders, not final sound design.
 
 ## Art acceptance
 Create the high-detail source character and environment assets in Blender, retopologize and bake PBR detail, then export glTF 2.0. Use Mixamo only as a motion source where appropriate; retarget and polish clips in Blender. Final assets must be reviewed in Godot at phone resolution before approval.
