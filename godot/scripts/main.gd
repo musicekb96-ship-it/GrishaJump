@@ -640,6 +640,7 @@ func _show_intro() -> void:
 	jump_button.visible = false
 	pause_button.visible = false
 	powerup_label.text = ""
+	visual_root.scale = Vector3.ONE * 1.0
 	animation_controller.play_state("dance")
 	var intro_tween := create_tween()
 	intro_tween.set_parallel(true)
@@ -673,6 +674,7 @@ func _show_menu() -> void:
 	exit_button.visible = true
 	character_open = false
 	character_panel.visible = false
+	visual_root.scale = Vector3.ONE * 1.0
 	animation_controller.play_state("dance")
 	status_label.text = "GRISHAJUMP\n" + MAP_NAMES[selected_map] + "\nБЕСКОНЕЧНЫЙ ЗАБЕГ"
 	var wallet_header := get_meta("menu_wallet_header") as Label
@@ -723,6 +725,7 @@ func _start_run() -> void:
 	jetpack_button.visible = false
 	jump_button.visible = true
 	pause_button.visible = true
+	visual_root.scale = Vector3.ONE * 0.72
 	player.position = Vector3(-3.2, 0.0, 0.0)
 	player.velocity = Vector3.ZERO
 	animation_controller.play_state("run")
