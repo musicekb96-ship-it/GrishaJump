@@ -356,6 +356,7 @@ func _show_menu() -> void:
 
 func _start_run() -> void:
 	get_tree().paused = false
+	player.set_physics_process(true)
 	distance_score = 0.0
 	coins = 0
 	rewards_settled = false
@@ -399,6 +400,7 @@ func _show_game_over() -> void:
 	if game_state != GameState.RUNNING:
 		return
 	game_state = GameState.GAME_OVER
+	player.set_physics_process(false)
 	animation_controller.play_state("death")
 	map_manager.set_scrolling(false)
 	jetpack_button.visible = false
