@@ -20,7 +20,7 @@ var current_state := "idle"
 
 func bind_to(root: Node) -> void:
 	animation_player = null
-var players := root.find_children("*", "AnimationPlayer", true, false)
+	var players := root.find_children("*", "AnimationPlayer", true, false)
 	assert(not players.is_empty(), "Blender Grisha GLB must contain an AnimationPlayer")
 	animation_player = players[0] as AnimationPlayer
 	var required_states := ["idle", "run", "jump", "fall", "landing", "jetpack_start", "jetpack_fly", "jetpack_end", "super_jump", "dance", "death"]
