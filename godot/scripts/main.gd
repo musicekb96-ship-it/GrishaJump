@@ -38,6 +38,7 @@ var pause_button: Button
 
 var hud_layer: CanvasLayer
 var menu_backdrop: Panel
+var menu_ambience: ColorRect
 var menu_stage_root: Node3D
 var hud_score: Label
 var hud_coins: Label
@@ -297,7 +298,76 @@ func _build_touch_hud() -> void:
 	var panel := Control.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud_layer.add_child(panel)
-
+	menu_ambience = ColorRect.new()
+	menu_ambience.name = "CinematicAmberBackdrop"
+	menu_ambience.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_ambience.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ambience_shader := Shader.new()
+	ambience_shader.code = """
+shader_type canvas_item;
+render_mode unshaded;
+void fragment() {
+	vec2 uv = UV;
+	float glow = exp(-distance(uv, vec2(0.52, 0.46)) * 2.1);
+	float low_glow = exp(-distance(uv, vec2(0.70, 0.78)) * 3.2);
+	float diagonal = uv.x * 0.78 + uv.y * 0.34;
+	float ray_a = pow(max(0.0, sin(diagonal * 18.0 + 0.4)), 22.0);
+	float ray_b = pow(max(0.0, sin(diagonal * 10.0 - 0.7)), 30.0);
+	float vignette = smoothstep(0.96, 0.20, distance(uv, vec2(0.50, 0.48)));
+	float grain = fract(sin(dot(floor(uv * vec2(1280.0, 720.0)), vec2(12.9898,78.233))) * 43758.5453);
+	vec3 color = vec3(0.035, 0.025, 0.012);
+	color += vec3(0.55, 0.29, 0.055) * (0.32 + glow * 0.62 + low_glow * 0.30);
+	color += vec3(0.52, 0.29, 0.075) * (ray_a * 0.42 + ray_b * 0.18);
+	color *= 0.48 + vignette * 0.64;
+	color += (grain - 0.5) * 0.018;
+	COLOR = vec4(color, 0.88);
+}
+"""
+	var ambience_material := ShaderMaterial.new()
+	ambience_material.shader = ambience_shader
+	menu_ambience.material = ambience_material
+	panel.add_child(menu_ambience)
+	var brand_title := Label.new()
+	brand_title.name = "GrishaJumpBrand"
+	brand_title.position = Vector2(54.0, 28.0)
+	brand_title.size = Vector2(330.0, 48.0)
+	brand_title.text = "GRISHA JUMP"
+	brand_title.add_theme_font_size_override("font_size", 32)
+	brand_title.add_theme_color_override("font_color", Color(0.96, 0.78, 0.39))
+	panel.add_child(brand_title)
+	var brand_subtitle := Label.new()
+	brand_subtitle.position = Vector2(57.0, 70.0)
+	brand_subtitle.size = Vector2(320.0, 24.0)
+	brand_subtitle.text = "ПТТ  •  БЕСКОНЕЧНЫЙ ЗАБЕГ"
+	brand_subtitle.add_theme_font_size_override("font_size", 13)
+	brand_subtitle.add_theme_color_override("font_color", Color(0.82, 0.70, 0.48, 0.88))
+	panel.add_child(brand_subtitle)
+	var footer := Label.new()
+	footer.anchor_left = 0.0
+	footer.anchor_top = 1.0
+	footer.anchor_right = 0.55
+	footer.anchor_bottom = 1.0
+	footer.offset_left = 54.0
+	footer.offset_top = -34.0
+	footer.offset_bottom = -8.0
+	footer.text = "GRISHAJUMP  •  ANDROID EDITION"
+	footer.add_theme_font_size_override("font_size", 12)
+	footer.add_theme_color_override("font_color", Color(0.72, 0.62, 0.44, 0.72))
+	panel.add_child(footer)
+	var build_label := Label.new()
+	build_label.anchor_left = 1.0
+	build_label.anchor_top = 1.0
+	build_label.anchor_right = 1.0
+	build_label.anchor_bottom = 1.0
+	build_label.offset_left = -220.0
+	build_label.offset_top = -34.0
+	build_label.offset_right = -48.0
+	build_label.offset_bottom = -8.0
+	build_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	build_label.text = "BUILD  •  MOBILE"
+	build_label.add_theme_font_size_override("font_size", 12)
+	build_label.add_theme_color_override("font_color", Color(0.72, 0.62, 0.44, 0.72))
+	panel.add_child(build_label)
 	menu_backdrop = Panel.new()
 	menu_backdrop.name = "MainMenuGlassPanel"
 	menu_backdrop.anchor_left = 0.515
@@ -306,15 +376,14 @@ func _build_touch_hud() -> void:
 	menu_backdrop.anchor_bottom = 0.925
 	menu_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var glass := StyleBoxFlat.new()
-	glass.bg_color = Color(0.018, 0.035, 0.065, 0.88)
-	glass.border_color = Color(0.12, 0.78, 0.95, 0.42)
-	glass.set_border_width_all(1)
-	glass.corner_radius_top_left = 28
-	glass.corner_radius_top_right = 28
-	glass.corner_radius_bottom_left = 28
-	glass.corner_radius_bottom_right = 28
-	glass.shadow_color = Color(0.0, 0.65, 0.9, 0.18)
-	glass.shadow_size = 24
+	glass.bg_color = Color(0.025, 0.018, 0.008, 0.0)
+	glass.border_color = Color(0.0, 0.0, 0.0, 0.0)
+	glass.set_border_width_all(0)
+	glass.corner_radius_top_left = 0
+	glass.corner_radius_top_right = 0
+	glass.corner_radius_bottom_left = 0
+	glass.corner_radius_bottom_right = 0
+	glass.shadow_size = 0
 	menu_backdrop.add_theme_stylebox_override("panel", glass)
 	panel.add_child(menu_backdrop)
 
@@ -434,8 +503,7 @@ func _build_touch_hud() -> void:
 	shop_panel = VBoxContainer.new()
 	shop_panel.visible = false
 	shop_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	shop_panel.position = Vector2(-220.0, -170.0)
-	shop_panel.position = Vector2(720.0, 170.0)
+	shop_panel.position = Vector2(400.0, 170.0)
 	shop_panel.size = Vector2(420.0, 430.0)
 	shop_panel.add_theme_constant_override("separation", 12)
 	panel.add_child(shop_panel)
@@ -452,8 +520,7 @@ func _build_touch_hud() -> void:
 	settings_panel = VBoxContainer.new()
 	settings_panel.visible = false
 	settings_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	settings_panel.position = Vector2(-220.0, -160.0)
-	settings_panel.position = Vector2(720.0, 170.0)
+	settings_panel.position = Vector2(400.0, 170.0)
 	settings_panel.size = Vector2(420.0, 430.0)
 	settings_panel.add_theme_constant_override("separation", 14)
 	panel.add_child(settings_panel)
@@ -479,34 +546,34 @@ func _build_touch_hud() -> void:
 	character_panel = VBoxContainer.new()
 	character_panel.visible = false
 	character_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	character_panel.position = Vector2(-250.0, -180.0)
-	character_panel.position = Vector2(720.0, 170.0)
+	character_panel.position = Vector2(400.0, 170.0)
 	character_panel.size = Vector2(420.0, 430.0)
 	character_panel.add_theme_constant_override("separation", 14)
 	panel.add_child(character_panel)
 
 	# Landscape menu: live 3D hero remains on the left, all navigation on the right.
-	status_label.anchor_left = 0.555
-	status_label.anchor_top = 0.13
-	status_label.anchor_right = 0.945
-	status_label.anchor_bottom = 0.31
-	status_label.offset_left = 18.0
+	status_label.anchor_left = 0.285
+	status_label.anchor_top = 0.145
+	status_label.anchor_right = 0.72
+	status_label.anchor_bottom = 0.235
+	status_label.offset_left = 0.0
 	status_label.offset_top = 0.0
-	status_label.offset_right = -18.0
+	status_label.offset_right = 0.0
 	status_label.offset_bottom = 0.0
 	status_label.position = Vector2.ZERO
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	status_label.add_theme_font_size_override("font_size", 34)
+	status_label.add_theme_font_size_override("font_size", 36)
+	status_label.add_theme_color_override("font_color", Color(1.0, 0.66, 0.20))
 
 	# Wallet and best-run data sit in a compact header instead of being buried in title copy.
 	var wallet_header := Label.new()
 	wallet_header.name = "Menu_Wallet_Header"
-	wallet_header.anchor_left = 0.555
+	wallet_header.anchor_left = 0.70
 	wallet_header.anchor_top = 0.045
-	wallet_header.anchor_right = 0.945
+	wallet_header.anchor_right = 0.96
 	wallet_header.anchor_bottom = 0.105
-	wallet_header.offset_left = 18.0
-	wallet_header.offset_right = -18.0
+	wallet_header.offset_left = 0.0
+	wallet_header.offset_right = -36.0
 	wallet_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	wallet_header.text = "◆  %d     РЕКОРД  %d м" % [wallet_coins, best_distance]
 	wallet_header.add_theme_font_size_override("font_size", 20)
@@ -514,48 +581,51 @@ func _build_touch_hud() -> void:
 	panel.add_child(wallet_header)
 	set_meta("menu_wallet_header", wallet_header)
 	primary_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	primary_button.position = Vector2(720.0, 282.0)
-	primary_button.size = Vector2(420.0, 76.0)
+	primary_button.position = Vector2(445.0, 190.0)
+	primary_button.size = Vector2(310.0, 48.0)
+	primary_button.add_theme_font_size_override("font_size", 22)
 	secondary_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	secondary_button.position = Vector2(720.0, 374.0)
-	secondary_button.size = Vector2(420.0, 62.0)
-	shop_button.position = Vector2(720.0, 456.0)
-	shop_button.size = Vector2(200.0, 56.0)
-	settings_button.position = Vector2(940.0, 456.0)
-	settings_button.size = Vector2(200.0, 56.0)
-	character_button.position = Vector2(720.0, 526.0)
-	character_button.size = Vector2(200.0, 56.0)
-	exit_button.position = Vector2(940.0, 526.0)
-	exit_button.size = Vector2(200.0, 56.0)
+	secondary_button.position = Vector2(445.0, 250.0)
+	secondary_button.size = Vector2(310.0, 48.0)
+	secondary_button.add_theme_font_size_override("font_size", 18)
+	shop_button.position = Vector2(445.0, 310.0)
+	shop_button.size = Vector2(310.0, 48.0)
+	settings_button.position = Vector2(445.0, 370.0)
+	settings_button.size = Vector2(310.0, 48.0)
+	character_button.position = Vector2(445.0, 430.0)
+	character_button.size = Vector2(310.0, 48.0)
+	exit_button.position = Vector2(445.0, 490.0)
+	exit_button.size = Vector2(310.0, 48.0)
 	menu_backdrop.visible = false
 
 
 
 # Premium UI feedback: mouse hover for desktop testing and press feedback for touch.
 # The Android game remains fully touch-first; hover is an optional enhancement.
-func _style_menu_button(button: Button, accent: Color = Color(0.10, 0.88, 1.0)) -> void:
+func _style_menu_button(button: Button, accent: Color = Color(0.94, 0.62, 0.18)) -> void:
 	button.pivot_offset = button.size * 0.5
 	button.resized.connect(func(): button.pivot_offset = button.size * 0.5)
-	button.add_theme_color_override("font_color", Color(0.82, 0.88, 0.96))
-	button.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
+	var is_primary := button == primary_button
+	var is_secondary := button == secondary_button
+	button.add_theme_color_override("font_color", Color(0.92, 0.84, 0.67) if not is_primary else Color(0.20, 0.12, 0.035))
+	button.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.82))
 	button.add_theme_color_override("font_pressed_color", Color(1.0, 1.0, 1.0))
-	button.add_theme_color_override("font_focus_color", Color(1.0, 1.0, 1.0))
-
+	button.add_theme_color_override("font_focus_color", Color(1.0, 0.90, 0.62))
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.035, 0.075, 0.13, 0.91)
-	normal.border_color = Color(accent.r, accent.g, accent.b, 0.38)
-	normal.set_border_width_all(1)
-	normal.corner_radius_top_left = 12
-	normal.corner_radius_top_right = 12
-	normal.corner_radius_bottom_left = 12
-	normal.corner_radius_bottom_right = 12
+	normal.bg_color = Color(0.34, 0.075, 0.025, 0.96) if is_secondary else (Color(0.82, 0.52, 0.12, 0.98) if is_primary else Color(0.055, 0.043, 0.025, 0.94))
+	normal.border_color = Color(1.0, 0.77, 0.36, 0.94) if is_primary else Color(accent.r, accent.g, accent.b, 0.30)
+	normal.set_border_width_all(1 if is_primary else 0)
+	normal.corner_radius_top_left = 3
+	normal.corner_radius_top_right = 3
+	normal.corner_radius_bottom_left = 3
+	normal.corner_radius_bottom_right = 3
 	normal.content_margin_left = 20.0
 	normal.content_margin_right = 16.0
 	button.add_theme_stylebox_override("normal", normal)
 
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.055, 0.15, 0.22, 0.98)
-	hover.border_color = Color(accent.r, accent.g, accent.b, 0.98)
+	hover.bg_color = Color(0.96, 0.69, 0.24, 1.0) if is_primary else Color(0.22, 0.14, 0.055, 0.98)
+	hover.border_color = Color(1.0, 0.82, 0.48, 0.98)
 	hover.set_border_width_all(2)
 	hover.shadow_color = Color(accent.r, accent.g, accent.b, 0.48)
 	hover.shadow_size = 12
@@ -564,13 +634,13 @@ func _style_menu_button(button: Button, accent: Color = Color(0.10, 0.88, 1.0)) 
 	button.add_theme_stylebox_override("focus", hover)
 
 	var pressed := hover.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color(0.08, 0.19, 0.27, 1.0)
+	pressed.bg_color = Color(0.62, 0.37, 0.08, 1.0) if is_primary else Color(0.13, 0.09, 0.035, 1.0)
 	pressed.shadow_size = 6
 	button.add_theme_stylebox_override("pressed", pressed)
 
 	var indicator := ColorRect.new()
 	indicator.name = "NeonHoverIndicator"
-	indicator.color = accent
+	indicator.color = Color(1.0, 0.73, 0.28)
 	indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	indicator.anchor_left = 0.0
 	indicator.anchor_top = 0.5
@@ -621,6 +691,7 @@ func _style_menu_button(button: Button, accent: Color = Color(0.10, 0.88, 1.0)) 
 func _show_intro() -> void:
 	game_state = GameState.INTRO
 	menu_backdrop.visible = false
+	menu_ambience.visible = true
 	map_manager.set_scrolling(false)
 	status_label.visible = true
 	status_label.text = "GRISHAJUMP"
@@ -655,6 +726,7 @@ func _show_intro() -> void:
 func _show_menu() -> void:
 	game_state = GameState.MENU
 	audio_manager.set_music_theme("menu")
+	menu_ambience.visible = true
 	menu_backdrop.visible = true
 	map_manager.set_scrolling(false)
 	get_tree().paused = false
@@ -681,7 +753,7 @@ func _show_menu() -> void:
 	character_panel.visible = false
 	visual_root.scale = Vector3.ONE * 1.0
 	animation_controller.play_state("dance")
-	status_label.text = "GRISHAJUMP\n" + MAP_NAMES[selected_map] + "\nБЕСКОНЕЧНЫЙ ЗАБЕГ"
+	status_label.text = "ГЛАВНОЕ МЕНЮ"
 	var wallet_header := get_meta("menu_wallet_header") as Label
 	if is_instance_valid(wallet_header):
 		wallet_header.text = "◆  %d     РЕКОРД  %d м" % [wallet_coins, best_distance]
@@ -689,7 +761,7 @@ func _show_menu() -> void:
 		menu_stage_root.visible = true
 	primary_button.text = "ИГРАТЬ"
 	primary_button.visible = true
-	secondary_button.text = "ВЫБРАТЬ КАРТУ"
+	secondary_button.text = "КАРТА: " + MAP_NAMES[selected_map]
 	secondary_button.visible = true
 	map_button.visible = false
 	hud_score.visible = false
@@ -739,6 +811,7 @@ func _start_run() -> void:
 	map_manager.set_scrolling(true)
 	game_state = GameState.RUNNING
 	menu_backdrop.visible = false
+	menu_ambience.visible = false
 	menu_stage_root.visible = false
 	status_label.visible = false
 	primary_button.visible = false
@@ -770,6 +843,7 @@ func _show_pause() -> void:
 	map_manager.set_scrolling(false)
 	obstacle_generator.set_run_active(false)
 	get_tree().paused = true
+	menu_ambience.visible = true
 	menu_backdrop.visible = true
 	status_label.visible = true
 	status_label.text = "ПАУЗА"
@@ -802,6 +876,7 @@ func _show_game_over() -> void:
 		save_manager.set_value("total_coins", int(save_manager.get_value("total_coins", 0)) + payout)
 		save_manager.save_progress()
 		rewards_settled = true
+	menu_ambience.visible = true
 	menu_backdrop.visible = true
 	status_label.visible = true
 	status_label.text = "ЗАБЕГ ОКОНЧЕН\n%d м   ◆ %d\nБАНК: %d" % [int(distance_score), coins, wallet_coins]
@@ -849,7 +924,7 @@ func _on_map_pressed() -> void:
 	save_manager.save_progress()
 	map_button.text = MAP_NAMES[selected_map]
 	if game_state == GameState.MENU:
-		status_label.text = "GRISHAJUMP\n" + MAP_NAMES[selected_map]
+		secondary_button.text = "КАРТА: " + MAP_NAMES[selected_map]
 
 func _on_obstacle_hit() -> void:
 	audio_manager.play_event("death")
