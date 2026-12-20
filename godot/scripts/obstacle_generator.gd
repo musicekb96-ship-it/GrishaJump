@@ -18,10 +18,29 @@ var _spawn_count := 0
 var _animation_clock := 0.0
 var _last_pattern := -1
 var _same_pattern_streak := 0
+var _coin_mesh: CylinderMesh
+var _coin_material: StandardMaterial3D
+var _coin_collision_shape: SphereShape3D
 var current_map := 0
 
 func _ready() -> void:
 	_rng.randomize()
+	# Coin visuals and collision geometry are identical for every pickup.
+	# Reuse immutable resources instead of allocating meshes/materials per coin.
+	_coin_mesh = CylinderMesh.new()
+	_coin_mesh.top_radius = 0.28
+	_coin_mesh.bottom_radius = 0.28
+	_coin_mesh.height = 0.09
+	_coin_mesh.radial_segments = 20
+	_coin_material = StandardMaterial3D.new()
+	_coin_material.albedo_color = Color(1.0, 0.72, 0.12)
+	_coin_material.metallic = 0.78
+	_coin_material.roughness = 0.24
+	_coin_material.emission_enabled = true
+	_coin_material.emission = Color(0.9, 0.48, 0.06)
+	_coin_material.emission_energy_multiplier = 0.22
+	_coin_collision_shape = SphereShape3D.new()
+	_coin_collision_shape.radius = 0.42
 
 func _process(delta: float) -> void:
 	if not _active:
@@ -118,26 +137,12 @@ func _spawn_coin_arc(start_x: float, count: int, base_height: float, peak: float
 		coin.collision_layer = 0
 		coin.collision_mask = 1
 		var mesh_instance := MeshInstance3D.new()
-		var mesh := CylinderMesh.new()
-		mesh.top_radius = 0.28
-		mesh.bottom_radius = 0.28
-		mesh.height = 0.09
-		mesh.radial_segments = 20
-		mesh_instance.mesh = mesh
-		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(1.0, 0.72, 0.12)
-		material.metallic = 0.78
-		material.roughness = 0.24
-		material.emission_enabled = true
-		material.emission = Color(0.9, 0.48, 0.06)
-		material.emission_energy_multiplier = 0.22
-		mesh_instance.material_override = material
+		mesh_instance.mesh = _coin_mesh
+		mesh_instance.material_override = _coin_material
 		mesh_instance.rotation_degrees.x = 90.0
 		coin.add_child(mesh_instance)
 		var collision := CollisionShape3D.new()
-		var shape := SphereShape3D.new()
-		shape.radius = 0.42
-		collision.shape = shape
+		collision.shape = _coin_collision_shape
 		coin.add_child(collision)
 		coin.body_entered.connect(_on_coin_body_entered.bind(coin))
 		add_child(coin)
@@ -200,23 +205,12 @@ func _spawn_coin_line(z_pos: float, count: int, height: float) -> void:
 		coin.collision_layer = 0
 		coin.collision_mask = 1
 		var mesh_instance := MeshInstance3D.new()
-		var mesh := CylinderMesh.new()
-		mesh.top_radius = 0.28
-		mesh.bottom_radius = 0.28
-		mesh.height = 0.09
-		mesh.radial_segments = 20
-		mesh_instance.mesh = mesh
-		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(1.0, 0.72, 0.12)
-		material.metallic = 0.78
-		material.roughness = 0.24
-		mesh_instance.material_override = material
+		mesh_instance.mesh = _coin_mesh
+		mesh_instance.material_override = _coin_material
 		mesh_instance.rotation_degrees.x = 90.0
 		coin.add_child(mesh_instance)
 		var collision := CollisionShape3D.new()
-		var shape := SphereShape3D.new()
-		shape.radius = 0.42
-		collision.shape = shape
+		collision.shape = _coin_collision_shape
 		coin.add_child(collision)
 		coin.body_entered.connect(_on_coin_body_entered.bind(coin))
 		add_child(coin)
