@@ -315,6 +315,7 @@ func _build_touch_hud() -> void:
 	primary_button.add_theme_font_size_override("font_size", 26)
 	primary_button.pressed.connect(_on_primary_pressed)
 	panel.add_child(primary_button)
+	_style_menu_button(primary_button, Color(0.10, 0.88, 1.0))
 
 	secondary_button = Button.new()
 	secondary_button.custom_minimum_size = Vector2(220.0, 60.0)
@@ -325,6 +326,7 @@ func _build_touch_hud() -> void:
 	secondary_button.text = "СМЕНИТЬ КАРТУ"
 	secondary_button.pressed.connect(_on_secondary_pressed)
 	panel.add_child(secondary_button)
+	_style_menu_button(secondary_button)
 
 	map_button = Button.new()
 	map_button.text = MAP_NAMES[selected_map]
@@ -333,6 +335,7 @@ func _build_touch_hud() -> void:
 	map_button.add_theme_font_size_override("font_size", 18)
 	map_button.pressed.connect(_on_map_pressed)
 	panel.add_child(map_button)
+	_style_menu_button(map_button)
 
 	shop_button = Button.new()
 	shop_button.text = "УЛУЧШЕНИЯ"
@@ -341,6 +344,7 @@ func _build_touch_hud() -> void:
 	shop_button.add_theme_font_size_override("font_size", 18)
 	shop_button.pressed.connect(_toggle_shop)
 	panel.add_child(shop_button)
+	_style_menu_button(shop_button, Color(0.10, 0.88, 1.0))
 
 	shop_panel = VBoxContainer.new()
 	shop_panel.visible = false
@@ -357,6 +361,7 @@ func _build_touch_hud() -> void:
 	settings_button.add_theme_font_size_override("font_size", 18)
 	settings_button.pressed.connect(_toggle_settings)
 	panel.add_child(settings_button)
+	_style_menu_button(settings_button)
 
 	settings_panel = VBoxContainer.new()
 	settings_panel.visible = false
@@ -373,6 +378,7 @@ func _build_touch_hud() -> void:
 	character_button.add_theme_font_size_override("font_size", 18)
 	character_button.pressed.connect(_toggle_character)
 	panel.add_child(character_button)
+	_style_menu_button(character_button, Color(0.76, 0.30, 1.0))
 
 	exit_button = Button.new()
 	exit_button.text = "ВЫХОД"
@@ -381,6 +387,7 @@ func _build_touch_hud() -> void:
 	exit_button.add_theme_font_size_override("font_size", 18)
 	exit_button.pressed.connect(_on_exit_pressed)
 	panel.add_child(exit_button)
+	_style_menu_button(exit_button, Color(1.0, 0.32, 0.42))
 
 	character_panel = VBoxContainer.new()
 	character_panel.visible = false
@@ -390,6 +397,94 @@ func _build_touch_hud() -> void:
 	character_panel.add_theme_constant_override("separation", 14)
 	panel.add_child(character_panel)
 
+
+
+# Premium UI feedback: mouse hover for desktop testing and press feedback for touch.
+# The Android game remains fully touch-first; hover is an optional enhancement.
+func _style_menu_button(button: Button, accent: Color = Color(0.10, 0.88, 1.0)) -> void:
+	button.pivot_offset = button.size * 0.5
+	button.resized.connect(func(): button.pivot_offset = button.size * 0.5)
+	button.add_theme_color_override("font_color", Color(0.82, 0.88, 0.96))
+	button.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
+	button.add_theme_color_override("font_pressed_color", Color(1.0, 1.0, 1.0))
+	button.add_theme_color_override("font_focus_color", Color(1.0, 1.0, 1.0))
+
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.035, 0.075, 0.13, 0.91)
+	normal.border_color = Color(accent.r, accent.g, accent.b, 0.38)
+	normal.set_border_width_all(1)
+	normal.corner_radius_top_left = 12
+	normal.corner_radius_top_right = 12
+	normal.corner_radius_bottom_left = 12
+	normal.corner_radius_bottom_right = 12
+	normal.content_margin_left = 20.0
+	normal.content_margin_right = 16.0
+	button.add_theme_stylebox_override("normal", normal)
+
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.055, 0.15, 0.22, 0.98)
+	hover.border_color = Color(accent.r, accent.g, accent.b, 0.98)
+	hover.set_border_width_all(2)
+	hover.shadow_color = Color(accent.r, accent.g, accent.b, 0.48)
+	hover.shadow_size = 12
+	hover.shadow_offset = Vector2.ZERO
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("focus", hover)
+
+	var pressed := hover.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.08, 0.19, 0.27, 1.0)
+	pressed.shadow_size = 6
+	button.add_theme_stylebox_override("pressed", pressed)
+
+	var indicator := ColorRect.new()
+	indicator.name = "NeonHoverIndicator"
+	indicator.color = accent
+	indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	indicator.anchor_left = 0.0
+	indicator.anchor_top = 0.5
+	indicator.anchor_bottom = 0.5
+	indicator.offset_left = 5.0
+	indicator.offset_top = -0.0
+	indicator.offset_right = 8.0
+	indicator.offset_bottom = 0.0
+	indicator.modulate.a = 0.0
+	button.add_child(indicator)
+
+	button.mouse_entered.connect(func():
+		if not is_instance_valid(button) or not button.is_visible_in_tree() or button.disabled:
+			return
+		var tween := create_tween().set_parallel(true)
+		tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(button, "scale", Vector2(1.045, 1.045), 0.18)
+		tween.tween_property(indicator, "modulate:a", 1.0, 0.18)
+		tween.tween_property(indicator, "offset_top", -button.size.y * 0.30, 0.18)
+		tween.tween_property(indicator, "offset_bottom", button.size.y * 0.30, 0.18)
+	)
+	button.mouse_exited.connect(func():
+		if not is_instance_valid(button):
+			return
+		var tween := create_tween().set_parallel(true)
+		tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_property(button, "scale", Vector2.ONE, 0.24)
+		tween.tween_property(indicator, "modulate:a", 0.0, 0.24)
+		tween.tween_property(indicator, "offset_top", 0.0, 0.24)
+		tween.tween_property(indicator, "offset_bottom", 0.0, 0.24)
+	)
+	button.button_down.connect(func():
+		if not is_instance_valid(button):
+			return
+		var tween := create_tween()
+		tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(button, "scale", Vector2(0.975, 0.975), 0.07)
+	)
+	button.button_up.connect(func():
+		if not is_instance_valid(button):
+			return
+		var target := Vector2(1.045, 1.045) if button.is_hovered() else Vector2.ONE
+		var tween := create_tween()
+		tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(button, "scale", target, 0.12)
+	)
 
 func _show_intro() -> void:
 	game_state = GameState.INTRO
@@ -672,6 +767,7 @@ func _refresh_shop() -> void:
 			button.text = "%s  •  УР. %d/%d  •  %d ◆" % [title, level, GrishaShopManager.MAX_LEVEL, cost]
 			button.pressed.connect(_buy_upgrade.bind(upgrade_id))
 		shop_panel.add_child(button)
+		_style_menu_button(button)
 
 func _buy_upgrade(upgrade_id: String) -> void:
 	if shop_manager.purchase(upgrade_id, save_manager):
@@ -831,6 +927,9 @@ func _refresh_character_panel() -> void:
 	back_button.custom_minimum_size = Vector2(420.0, 52.0)
 	back_button.pressed.connect(_show_menu)
 	character_panel.add_child(back_button)
+	_style_menu_button(dance_button)
+	_style_menu_button(choose_button)
+	_style_menu_button(back_button)
 
 func _on_character_chosen() -> void:
 	save_manager.set_value("selected_character", "grisha")
