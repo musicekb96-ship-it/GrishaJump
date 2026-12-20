@@ -353,9 +353,6 @@ def add_action(name, frame_end, keyframes):
                 pose_bone.rotation_mode = "XYZ"
                 pose_bone.rotation_euler = rotation
                 pose_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group=bone_name)
-    for fcurve in action.fcurves:
-        for key in fcurve.keyframe_points:
-            key.interpolation = "BEZIER"
     track = arm.animation_data.nla_tracks.new()
     track.name = name
     strip = track.strips.new(name, 1, action)
@@ -423,6 +420,14 @@ scene.frame_start = 1
 scene.frame_end = 48
 scene.render.fps = 24
 scene.frame_set(1)
+
+# Convert text and bevelled curves to real meshes so glTF contains all cap, face and clothing details.
+for source_obj in list(scene.objects):
+    if source_obj.type == "CURVE":
+        bpy.ops.object.select_all(action="DESELECT")
+        source_obj.select_set(True)
+        bpy.context.view_layer.objects.active = source_obj
+        bpy.ops.object.convert(target="MESH")
 
 # Select the complete character and export embedded PBR textures plus NLA animations.
 bpy.ops.object.select_all(action="SELECT")
