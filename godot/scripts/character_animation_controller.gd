@@ -20,9 +20,15 @@ var current_state := "idle"
 
 func bind_to(root: Node) -> void:
 	animation_player = null
-	var players := root.find_children("*", "AnimationPlayer", true, false)
-	if not players.is_empty():
-		animation_player = players[0] as AnimationPlayer
+var players := root.find_children("*", "AnimationPlayer", true, false)
+	assert(not players.is_empty(), "Blender Grisha GLB must contain an AnimationPlayer")
+	animation_player = players[0] as AnimationPlayer
+	var required_states := ["idle", "run", "jump", "fall", "landing", "jetpack_start", "jetpack_fly", "jetpack_end", "super_jump", "dance", "death"]
+	var missing_states: Array[String] = []
+	for state in required_states:
+		if _find_clip(state).is_empty():
+			missing_states.append(state)
+	assert(missing_states.is_empty(), "Missing Grisha animation clips: %s" % str(missing_states))
 	play_state("idle")
 
 func play_state(state: String, blend: float = 0.12) -> void:
