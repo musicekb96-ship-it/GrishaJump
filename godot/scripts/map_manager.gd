@@ -95,11 +95,11 @@ func _build_railway() -> void:
 		_moving_props.append(signal_light)
 
 	# Rails and sleepers are a separate recognizable railway silhouette.
-	for rail_z in [-1.25, 1.25]:
+	for rail_z in [-0.9, -1.7]:
 		var rail := _box_prop(Vector3(100.0, 0.12, 0.16), Color(0.55, 0.59, 0.62), Vector3(0.0, 0.08, rail_z))
 		rail.name = "Rail"
 	for index in range(24):
-		var sleeper := _box_prop(Vector3(0.42, 0.09, 3.0), Color(0.28, 0.2, 0.15), Vector3(-18.0 + float(index) * 2.2, 0.0, 0.0))
+		var sleeper := _box_prop(Vector3(0.42, 0.09, 3.0), Color(0.28, 0.2, 0.15), Vector3(-18.0 + float(index) * 2.2, 0.0, -1.3))
 		sleeper.name = "Sleeper"
 		_moving_props.append(sleeper)
 
