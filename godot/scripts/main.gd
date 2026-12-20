@@ -30,6 +30,8 @@ var best_distance := 0
 var selected_map := 0
 var jetpack_available := false
 var jetpack_button: Button
+var jump_button: Button
+var pause_button: Button
 
 var hud_layer: CanvasLayer
 var hud_score: Label
@@ -249,7 +251,7 @@ func _build_touch_hud() -> void:
 	powerup_label.add_theme_font_size_override("font_size", 22)
 	panel.add_child(powerup_label)
 
-	var jump_button := Button.new()
+	jump_button = Button.new()
 	jump_button.text = "ПРЫЖОК"
 	jump_button.custom_minimum_size = Vector2(190.0, 88.0)
 	jump_button.anchor_left = 1.0
@@ -278,7 +280,7 @@ func _build_touch_hud() -> void:
 	jetpack_button.pressed.connect(_on_jetpack_pressed)
 	panel.add_child(jetpack_button)
 
-	var pause_button := Button.new()
+	pause_button = Button.new()
 	pause_button.text = "Ⅱ"
 	pause_button.custom_minimum_size = Vector2(72.0, 64.0)
 	pause_button.anchor_left = 1.0
@@ -393,6 +395,8 @@ func _show_menu() -> void:
 	get_tree().paused = false
 	jetpack_available = false
 	jetpack_button.visible = false
+	jump_button.visible = false
+	pause_button.visible = false
 	powerup_label.text = ""
 	shop_open = false
 	settings_open = false
@@ -418,6 +422,8 @@ func _start_run() -> void:
 	rewards_settled = false
 	jetpack_available = false
 	jetpack_button.visible = false
+	jump_button.visible = true
+	pause_button.visible = true
 	player.position = Vector3(-3.2, 0.0, 0.0)
 	player.velocity = Vector3.ZERO
 	animation_controller.play_state("run")
@@ -442,6 +448,9 @@ func _show_pause() -> void:
 	if game_state != GameState.RUNNING:
 		return
 	game_state = GameState.PAUSED
+	jump_button.visible = false
+	pause_button.visible = false
+	jetpack_button.visible = false
 	animation_controller.play_state("idle")
 	map_manager.set_scrolling(false)
 	obstacle_generator.set_run_active(false)
@@ -457,6 +466,9 @@ func _show_game_over() -> void:
 	if game_state != GameState.RUNNING:
 		return
 	game_state = GameState.GAME_OVER
+	jump_button.visible = false
+	pause_button.visible = false
+	jetpack_button.visible = false
 	player.set_physics_process(false)
 	animation_controller.play_state("death")
 	map_manager.set_scrolling(false)
@@ -493,6 +505,9 @@ func _on_primary_pressed() -> void:
 			_start_run()
 		GameState.PAUSED:
 			game_state = GameState.RUNNING
+			jump_button.visible = true
+			pause_button.visible = true
+			jetpack_button.visible = jetpack_available
 			animation_controller.play_state("run")
 			map_manager.set_scrolling(true)
 			get_tree().paused = false
