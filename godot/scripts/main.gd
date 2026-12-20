@@ -198,6 +198,7 @@ func _build_generator() -> void:
 	obstacle_generator.obstacle_hit.connect(_on_obstacle_hit)
 	obstacle_generator.coin_collected.connect(_on_coin_collected)
 	obstacle_generator.powerup_collected.connect(_on_powerup_collected)
+	obstacle_generator.set_map(selected_map)
 	add_child(obstacle_generator)
 
 func _build_touch_hud() -> void:
@@ -450,6 +451,7 @@ func _on_secondary_pressed() -> void:
 func _on_map_pressed() -> void:
 	selected_map = (selected_map + 1) % MAP_NAMES.size()
 	map_manager.configure(selected_map)
+	obstacle_generator.set_map(selected_map)
 	save_manager.set_value("selected_map", selected_map)
 	save_manager.save_progress()
 	map_button.text = MAP_NAMES[selected_map]
