@@ -40,4 +40,7 @@ func _find_clip(state: String) -> String:
 	for candidate in CLIP_NAMES[state]:
 		if animation_player.has_animation(candidate):
 			return candidate
+		for available_name in animation_player.get_animation_list():
+			if candidate.to_lower() in available_name.to_lower():
+				return available_name
 	return ""
