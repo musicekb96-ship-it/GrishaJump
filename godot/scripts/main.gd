@@ -256,6 +256,8 @@ func _build_touch_hud() -> void:
 func _show_menu() -> void:
 	game_state = GameState.MENU
 	get_tree().paused = false
+	jetpack_available = false
+	jetpack_button.visible = false
 	status_label.text = "GRISHAJUMP\n" + MAP_NAMES[selected_map]
 	primary_button.text = "ИГРАТЬ"
 	primary_button.visible = true
@@ -301,6 +303,7 @@ func _show_game_over() -> void:
 	if game_state != GameState.RUNNING:
 		return
 	game_state = GameState.GAME_OVER
+	jetpack_button.visible = false
 	obstacle_generator.set_run_active(false)
 	best_distance = maxi(best_distance, int(distance_score))
 	status_label.visible = true
