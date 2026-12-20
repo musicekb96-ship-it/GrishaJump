@@ -249,7 +249,9 @@ func _build_player() -> void:
 	if hero_scene != null:
 		var hero_instance := hero_scene.instantiate() as Node3D
 		hero_instance.name = "Grisha_Hero"
-		hero_instance.scale = Vector3.ONE * 0.72
+		# Keep the imported GLB at native scale. VisualRoot alone controls the menu/gameplay size;
+		# scaling both nodes compounded to 0.518x during runs and made Grisha visibly undersized.
+		hero_instance.scale = Vector3.ONE
 		visual_root.add_child(hero_instance)
 	else:
 		# Development fallback only; Blender CI generates the real hero GLB.
