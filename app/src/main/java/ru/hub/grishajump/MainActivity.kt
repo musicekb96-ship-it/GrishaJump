@@ -126,6 +126,7 @@ private class IntroView(context: Context, private val onFinished: () -> Unit) : 
 private class MenuView(context: Context, private val onPlay: (Int) -> Unit, private val onShop: () -> Unit) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val play = RectF()
+    private val shop = RectF()
     private val mapCards = Array(3) { RectF() }
     private val prefs = context.getSharedPreferences("grisha_jump", Context.MODE_PRIVATE)
     private var selectedMap = prefs.getInt("selected_map", 0).coerceIn(0, 2)
@@ -202,6 +203,13 @@ private class MenuView(context: Context, private val onPlay: (Int) -> Unit, priv
         p.textSize=h*.043f
         p.typeface=android.graphics.Typeface.DEFAULT_BOLD
         c.drawText("ИГРАТЬ",w*.5f,h*.845f,p)
+        shop.set(w*.36f,h*.635f,w*.64f,h*.715f)
+        p.color=Color.rgb(83,111,164)
+        c.drawRoundRect(shop,18f,18f,p)
+        p.color=Color.WHITE
+        p.textSize=h*.031f
+        p.typeface=android.graphics.Typeface.DEFAULT_BOLD
+        c.drawText("УЛУЧШЕНИЯ",w*.5f,h*.687f,p)
         p.color=Color.argb(190,255,255,255)
         p.textSize=h*.018f
         p.typeface=android.graphics.Typeface.DEFAULT
