@@ -24,7 +24,7 @@ The capsule player and box obstacles are temporary physics blockout only. They a
 Create the high-detail source character and environment assets in Blender, retopologize and bake PBR detail, then export glTF 2.0. Use Mixamo only as a motion source where appropriate; retarget and polish clips in Blender. Final assets must be reviewed in Godot at phone resolution before approval.
 
 ## Run
-Open this folder as a Godot 4.8 project. The Android release build is not yet configured or verified. Do not treat editor execution or the existing Kotlin APK workflow as proof of a Godot Android APK.
+Open this folder as a Godot 4.8 project. The existing CI APK artifact is built from the legacy Kotlin Canvas prototype, not this Godot runtime. It is retained temporarily for regression reference only. The Godot project currently has editor validation and a headless main-scene smoke test; a dedicated Godot Android export preset, SDK/template setup, and verified Godot APK/AAB pipeline are still required.
 
 ## Current art status
 The current 3D meshes and all three environments are explicitly greybox gameplay proxies. No final hero character, rig, Mixamo motion set, PBR texture set, or approved map environment is present yet. The art pass is not complete. Do not publish this Godot build as the finished game.
