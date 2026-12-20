@@ -102,10 +102,10 @@ func _build_world() -> void:
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.10, 0.17, 0.3)
-	sky_material.sky_horizon_color = Color(0.82, 0.55, 0.37)
-	sky_material.ground_bottom_color = Color(0.13, 0.15, 0.19)
-	sky_material.ground_horizon_color = Color(0.42, 0.35, 0.31)
+	sky_material.sky_top_color = Color(0.12, 0.075, 0.035)
+	sky_material.sky_horizon_color = Color(0.72, 0.39, 0.12)
+	sky_material.ground_bottom_color = Color(0.10, 0.065, 0.03)
+	sky_material.ground_horizon_color = Color(0.42, 0.24, 0.10)
 	sky.sky_material = sky_material
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -190,9 +190,9 @@ func _build_menu_hero_stage() -> void:
 	rim.mesh = rim_mesh
 	var rim_material := StandardMaterial3D.new()
 	rim_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rim_material.albedo_color = Color(0.08, 0.78, 1.0)
+	rim_material.albedo_color = Color(1.0, 0.58, 0.12)
 	rim_material.emission_enabled = true
-	rim_material.emission = Color(0.04, 0.62, 1.0)
+	rim_material.emission = Color(1.0, 0.42, 0.055)
 	rim_material.emission_energy_multiplier = 1.8
 	rim.material_override = rim_material
 	rim.position = Vector3(-3.2, -0.012, 0.12)
@@ -202,7 +202,7 @@ func _build_menu_hero_stage() -> void:
 	key_light.name = "Hero_Showcase_Key_Light"
 	key_light.position = Vector3(-4.2, 6.0, 3.8)
 	key_light.rotation_degrees = Vector3(-48.0, -12.0, 0.0)
-	key_light.light_color = Color(0.48, 0.82, 1.0)
+	key_light.light_color = Color(1.0, 0.68, 0.32)
 	key_light.light_energy = 3.0
 	key_light.spot_range = 10.0
 	key_light.spot_angle = 52.0
@@ -212,7 +212,7 @@ func _build_menu_hero_stage() -> void:
 	var fill_light := OmniLight3D.new()
 	fill_light.name = "Hero_Showcase_Fill_Light"
 	fill_light.position = Vector3(-1.0, 2.8, 2.5)
-	fill_light.light_color = Color(0.58, 0.28, 1.0)
+	fill_light.light_color = Color(1.0, 0.42, 0.12)
 	fill_light.light_energy = 0.8
 	fill_light.omni_range = 5.5
 	menu_stage_root.add_child(fill_light)
@@ -313,7 +313,7 @@ void fragment() {
 	float diagonal = uv.x * 0.78 + uv.y * 0.34;
 	float ray_a = pow(max(0.0, sin(diagonal * 18.0 + 0.4)), 22.0);
 	float ray_b = pow(max(0.0, sin(diagonal * 10.0 - 0.7)), 30.0);
-	float vignette = smoothstep(0.96, 0.20, distance(uv, vec2(0.50, 0.48)));
+	float vignette = 1.0 - smoothstep(0.20, 0.96, distance(uv, vec2(0.50, 0.48)));
 	float grain = fract(sin(dot(floor(uv * vec2(1280.0, 720.0)), vec2(12.9898,78.233))) * 43758.5453);
 	vec3 color = vec3(0.035, 0.025, 0.012);
 	color += vec3(0.55, 0.29, 0.055) * (0.32 + glow * 0.62 + low_glow * 0.30);
@@ -469,7 +469,7 @@ void fragment() {
 	primary_button.add_theme_font_size_override("font_size", 26)
 	primary_button.pressed.connect(_on_primary_pressed)
 	panel.add_child(primary_button)
-	_style_menu_button(primary_button, Color(0.10, 0.88, 1.0))
+	_style_menu_button(primary_button)
 
 	secondary_button = Button.new()
 	secondary_button.custom_minimum_size = Vector2(220.0, 60.0)
@@ -498,7 +498,7 @@ void fragment() {
 	shop_button.add_theme_font_size_override("font_size", 18)
 	shop_button.pressed.connect(_toggle_shop)
 	panel.add_child(shop_button)
-	_style_menu_button(shop_button, Color(0.10, 0.88, 1.0))
+	_style_menu_button(shop_button)
 
 	shop_panel = VBoxContainer.new()
 	shop_panel.visible = false
@@ -532,7 +532,7 @@ void fragment() {
 	character_button.add_theme_font_size_override("font_size", 18)
 	character_button.pressed.connect(_toggle_character)
 	panel.add_child(character_button)
-	_style_menu_button(character_button, Color(0.76, 0.30, 1.0))
+	_style_menu_button(character_button)
 
 	exit_button = Button.new()
 	exit_button.text = "ВЫХОД"
@@ -541,7 +541,7 @@ void fragment() {
 	exit_button.add_theme_font_size_override("font_size", 18)
 	exit_button.pressed.connect(_on_exit_pressed)
 	panel.add_child(exit_button)
-	_style_menu_button(exit_button, Color(1.0, 0.32, 0.42))
+	_style_menu_button(exit_button)
 
 	character_panel = VBoxContainer.new()
 	character_panel.visible = false
