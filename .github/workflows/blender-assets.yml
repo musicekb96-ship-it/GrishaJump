@@ -5,6 +5,7 @@ on:
     branches: [ main, master ]
     paths:
       - "tools/blender/**"
+      - ".github/workflows/blender-assets.yml"
   workflow_dispatch:
 
 permissions:
