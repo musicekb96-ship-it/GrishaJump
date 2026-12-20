@@ -27,7 +27,15 @@ class MainActivity : Activity() {
     }
 
     private fun showMenu() {
-        setContentView(MenuView(this) { setContentView(GameView(this)) })
+        setContentView(MenuView(this, { map -> startRun(map) }, { showShop() }))
+    }
+
+    private fun startRun(map: Int) {
+        setContentView(SideRunnerView(this, map) { showMenu() })
+    }
+
+    private fun showShop() {
+        setContentView(ShopView(this) { showMenu() })
     }
 }
 
@@ -115,7 +123,7 @@ private class IntroView(context: Context, private val onFinished: () -> Unit) : 
     }
 }
 
-private class MenuView(context: Context, private val onPlay: (Int) -> Unit) : View(context) {
+private class MenuView(context: Context, private val onPlay: (Int) -> Unit, private val onShop: () -> Unit) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val play = RectF()
     private val mapCards = Array(3) { RectF() }
@@ -208,11 +216,76 @@ private class MenuView(context: Context, private val onPlay: (Int) -> Unit) : Vi
                 invalidate()
                 return true
             }
-            if(play.contains(event.x,event.y)) { onPlay(selectedMap); return true }
+            if(play.contains(event.x,event.y)) { onPlay(selectedMap); return true }\n            if(shop.contains(event.x,event.y)) { onShop(); return true }
         }
         return true
     }
-}private data class Platform(var x: Float, var y: Float, var w: Float, var moving: Boolean = false)
+}
+private class ShopView(context: Context, private val onBack: () -> Unit) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val prefs = context.getSharedPreferences("grisha_jump", Context.MODE_PRIVATE)
+    private val rows = Array(3) { RectF() }
+    private val back = RectF()
+    private var message = ""
+    private val titles = arrayOf("СИЛА ПРЫЖКА", "ВРЕМЯ РАНЦА", "МНОЖИТЕЛЬ МОНЕТ")
+    private val descriptions = arrayOf("Выше прыжок и больше времени в воздухе", "Дольше полёт на реактивном ранце", "Больше монет за каждый подбор")
+    private val baseCosts = intArrayOf(100, 120, 150)
+    private fun level(i: Int) = prefs.getInt("upgrade_$i", 0).coerceIn(0, 10)
+    private fun cost(i: Int) = baseCosts[i] * (level(i) + 1)
+    override fun onDraw(c: Canvas) {
+        super.onDraw(c)
+        val w=width.toFloat(); val h=height.toFloat()
+        p.shader=android.graphics.LinearGradient(0f,0f,w,h,Color.rgb(13,37,66),Color.rgb(49,27,67),android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f,0f,w,h,p); p.shader=null
+        p.color=Color.WHITE; p.textAlign=Paint.Align.CENTER
+        p.typeface=android.graphics.Typeface.DEFAULT_BOLD; p.textSize=h*.075f
+        c.drawText("МАГАЗИН УЛУЧШЕНИЙ",w*.5f,h*.15f,p)
+        p.textSize=h*.035f; p.color=Color.rgb(255,205,100)
+        c.drawText("БАЛАНС: "+prefs.getInt("coins",0)+" МОНЕТ",w*.5f,h*.23f,p)
+        for(i in 0..2) {
+            val top=h*(.30f+i*.19f)
+            rows[i].set(w*.12f,top,w*.88f,top+h*.155f)
+            p.color=Color.argb(220,255,255,255); c.drawRoundRect(rows[i],18f,18f,p)
+            p.color=Color.rgb(28,43,64); p.textAlign=Paint.Align.LEFT
+            p.textSize=h*.033f; p.typeface=android.graphics.Typeface.DEFAULT_BOLD
+            c.drawText(titles[i],w*.16f,top+h*.045f,p)
+            p.textSize=h*.021f; p.typeface=android.graphics.Typeface.DEFAULT
+            c.drawText(descriptions[i],w*.16f,top+h*.085f,p)
+            p.textSize=h*.024f
+            c.drawText("УРОВЕНЬ "+level(i)+"/10",w*.16f,top+h*.13f,p)
+            p.color=Color.rgb(255,184,68)
+            c.drawRoundRect(RectF(w*.68f,top+h*.035f,w*.84f,top+h*.125f),12f,12f,p)
+            p.color=Color.rgb(32,38,53); p.textAlign=Paint.Align.CENTER
+            p.textSize=h*.023f
+            c.drawText(if(level(i)>=10) "MAX" else "КУПИТЬ",w*.76f,top+h*.09f,p)
+            p.color=Color.rgb(50,65,84); p.textSize=h*.018f
+            c.drawText(if(level(i)>=10) "МАКСИМУМ" else "ЦЕНА "+cost(i),w*.76f,top+h*.145f,p)
+        }
+        p.color=Color.rgb(195,211,235); p.textSize=h*.022f
+        c.drawText(message,w*.5f,h*.91f,p)
+        back.set(w*.40f,h*.93f,w*.60f,h*.99f)
+        p.color=Color.rgb(91,150,185); c.drawRoundRect(back,12f,12f,p)
+        p.color=Color.WHITE; p.textSize=h*.022f
+        c.drawText("НАЗАД",w*.5f,h*.972f,p)
+    }
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if(event.action==MotionEvent.ACTION_UP) {
+            if(back.contains(event.x,event.y)) { onBack(); return true }
+            for(i in 0..2) if(rows[i].contains(event.x,event.y)) {
+                val lvl=level(i); val price=cost(i); val balance=prefs.getInt("coins",0)
+                if(lvl>=10) message="УЖЕ ДОСТИГНУТ МАКСИМАЛЬНЫЙ УРОВЕНЬ"
+                else if(balance<price) message="НЕ ХВАТАЕТ МОНЕТ"
+                else {
+                    prefs.edit().putInt("coins",balance-price).putInt("upgrade_$i",lvl+1).apply()
+                    message="ПОКУПКА УСПЕШНА: УРОВЕНЬ "+(lvl+1)
+                }
+                invalidate(); return true
+            }
+        }
+        return true
+    }
+}
+\nprivate data class Platform(var x: Float, var y: Float, var w: Float, var moving: Boolean = false)
 private data class Hazard(var x: Float, var y: Float, var r: Float)
 
 private class GameView(context: Context) : View(context) {
