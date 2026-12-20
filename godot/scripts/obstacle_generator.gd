@@ -59,7 +59,9 @@ func set_difficulty_speed(value: float) -> void:
 	base_speed = clampf(value, 7.0, 22.0)
 
 func reset() -> void:
+	# Detach immediately so a restarted run never counts or moves stale pickups.
 	for item in get_children():
+		remove_child(item)
 		item.queue_free()
 	_timer = 0.8
 	_spawn_count = 0
