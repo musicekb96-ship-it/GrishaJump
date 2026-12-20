@@ -2,7 +2,7 @@ import bpy
 import bmesh
 import math
 import os
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 # GRISHAJUMP hero asset generator.
 # Run: blender --background --python tools/blender/create_grisha.py
@@ -628,7 +628,7 @@ axis_root.location = (0.0, 0.0, 0.0)
 axis_root.rotation_euler = (math.pi / 2.0, 0.0, 0.0)
 bpy.context.collection.objects.link(axis_root)
 arm.parent = axis_root
-arm.matrix_parent_inverse.identity()
+arm.matrix_parent_inverse = Matrix.Identity(4)
 bpy.context.view_layer.update()
 print("GRISHA_GLTF_AXIS_CONVERSION=Y_UP_TO_Z_UP_BEFORE_GLTF_EXPORT")
 
