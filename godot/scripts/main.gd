@@ -763,7 +763,7 @@ func _show_pause() -> void:
 	jump_button.visible = false
 	pause_button.visible = false
 	jetpack_button.visible = false
-	animation_controller.play_state("idle")
+	# Freeze the current pose and clip in place; do not replace an airborne/run pose with idle.
 	map_manager.set_scrolling(false)
 	obstacle_generator.set_run_active(false)
 	get_tree().paused = true
@@ -824,7 +824,7 @@ func _on_primary_pressed() -> void:
 			jump_button.visible = true
 			pause_button.visible = true
 			jetpack_button.visible = jetpack_available
-			animation_controller.play_state("run")
+			# SceneTree pause preserves the exact AnimationPlayer position; resume without restarting the run clip.
 			map_manager.set_scrolling(true)
 			get_tree().paused = false
 			obstacle_generator.set_run_active(true)
