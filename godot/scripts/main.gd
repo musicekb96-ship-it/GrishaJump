@@ -942,8 +942,10 @@ func _show_game_over() -> void:
 	obstacle_generator.set_run_active(false)
 	if not rewards_settled:
 		var payout := coins
-		wallet_coins += payout
-		save_manager.set_value("wallet", wallet_coins)
+		# SaveManager is the source of truth: shop purchases or other wallet
+		# mutations may happen without updating this presentation cache.
+		save_manager.add_wallet(payout)
+		wallet_coins = int(save_manager.get_value("wallet", 0))
 		best_distance = maxi(best_distance, int(distance_score))
 		save_manager.set_value("best_distance", best_distance)
 		save_manager.set_value("total_runs", int(save_manager.get_value("total_runs", 0)) + 1)
