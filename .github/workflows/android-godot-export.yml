@@ -66,6 +66,14 @@ jobs:
       - name: Import Godot project
         run: godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --editor --path godot --quit
 
+      - name: Smoke-test Godot runtime with the imported hero
+        run: |
+          set -o pipefail
+          godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot --quit-after 5 2>&1 | tee /tmp/godot-android-smoke.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/godot-android-smoke.log; then
+            exit 1
+          fi
+
       - name: Export Godot Android debug APK
         run: |
           mkdir -p godot/build
