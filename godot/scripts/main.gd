@@ -659,6 +659,8 @@ func _show_menu() -> void:
 	menu_backdrop.visible = true
 	map_manager.set_scrolling(false)
 	get_tree().paused = false
+	if is_instance_valid(player):
+		player.reset_to_menu_pose()
 	jetpack_available = false
 	jetpack_button.visible = false
 	jump_button.visible = false
