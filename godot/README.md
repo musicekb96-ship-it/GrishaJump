@@ -9,6 +9,12 @@ This directory is the parallel Godot 4.8 migration foundation. The existing Kotl
 - Run states: menu, active run, pause, game over and retry.
 - Distance score, coin pickup, procedural obstacle patterns and collision handling.
 - Collectible jetpack and super-boots gameplay abilities.
+- Three distinct scrolling environment blockouts: street, factory and railway.
+- Persistent wallet, best distance, lifetime statistics, map choice and upgrade levels with save integrity check.
+- Upgrade shop with jump, jetpack-duration and coin-multiplier purchases.
+- Persistent music/SFX toggles and volume controls; audio streams are not yet supplied.
+- Character animation state adapter prepared for imported Blender/Mixamo clips.
+- Android landscape orientation, 60 FPS cap, Swappy frame pacing and keep-screen-on settings.
 - 60 Hz physics configuration.
 
 ## Explicitly unfinished
@@ -21,4 +27,7 @@ Create the high-detail source character and environment assets in Blender, retop
 Open this folder as a Godot 4.8 project. The Android release build is not yet configured or verified. Do not treat editor execution or the existing Kotlin APK workflow as proof of a Godot Android APK.
 
 ## Current art status
-The current 3D meshes are explicitly greybox gameplay proxies. No final hero character, rig, Mixamo motion set, PBR texture set, or approved map environment is present yet. The art pass is not complete. Do not publish this Godot build as the finished game.
+The current 3D meshes and all three environments are explicitly greybox gameplay proxies. No final hero character, rig, Mixamo motion set, PBR texture set, or approved map environment is present yet. The art pass is not complete. Do not publish this Godot build as the finished game.
+
+## Android orientation and frame pacing
+The project uses Godot's landscape orientation enum value, 60 FPS cap, Android Swappy frame pacing, and keep-screen-on setting. These settings are configuration targets; actual frame rate still requires profiling on physical Android devices.
