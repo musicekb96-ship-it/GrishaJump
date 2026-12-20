@@ -107,28 +107,64 @@ func _fit_ui_to_viewport(ui_root: Control) -> void:
 	ui_root.position = (viewport_size - Vector2(1280.0, 720.0) * fit_scale) * 0.5
 
 func _build_world() -> void:
+	# Each biome has its own atmospheric grade so the three routes read as
+	# different places before the player even reaches their foreground props.
+	var sky_top := [
+		Color(0.075, 0.105, 0.19), # Street: cool evening blue
+		Color(0.105, 0.105, 0.115), # Factory: soot-grey industrial haze
+		Color(0.055, 0.105, 0.17) # Railway: deep cold blue
+	]
+	var sky_horizon := [
+		Color(0.82, 0.39, 0.16),
+		Color(0.72, 0.31, 0.12),
+		Color(0.88, 0.57, 0.22)
+	]
+	var ambient_tints := [
+		Color(0.54, 0.64, 0.82),
+		Color(0.66, 0.58, 0.48),
+		Color(0.48, 0.61, 0.78)
+	]
+	var ground_tints := [
+		Color(0.105, 0.12, 0.15),
+		Color(0.12, 0.115, 0.105),
+		Color(0.09, 0.115, 0.15)
+	]
+	var sun_tints := [
+		Color(1.0, 0.82, 0.66),
+		Color(1.0, 0.68, 0.46),
+		Color(0.72, 0.82, 1.0)
+	]
+	var biome := clampi(selected_map, 0, 2)
+
 	var environment_node := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.12, 0.075, 0.035)
-	sky_material.sky_horizon_color = Color(0.72, 0.39, 0.12)
-	sky_material.ground_bottom_color = Color(0.10, 0.065, 0.03)
-	sky_material.ground_horizon_color = Color(0.42, 0.24, 0.10)
+	sky_material.sky_top_color = sky_top[biome]
+	sky_material.sky_horizon_color = sky_horizon[biome]
+	sky_material.ground_bottom_color = ground_tints[biome].darkened(0.35)
+	sky_material.ground_horizon_color = sky_horizon[biome].darkened(0.38)
+	sky_material.energy_multiplier = 0.82
 	sky.sky_material = sky_material
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.62, 0.69, 0.82)
+	env.ambient_light_color = ambient_tints[biome]
 	env.ambient_light_energy = 0.72
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.05
+	# A restrained distance haze separates the far scenery from the play lane.
+	env.fog_enabled = true
+	env.fog_light_color = sky_horizon[biome].lerp(ambient_tints[biome], 0.38)
+	env.fog_density = 0.006
+	env.fog_sky_affect = 0.22
 	environment_node.environment = env
 	add_child(environment_node)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-35.0, -25.0, 0.0)
-	sun.light_energy = 1.35
+	sun.light_color = sun_tints[biome]
+	sun.light_energy = 1.25
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 42.0
 	add_child(sun)
@@ -150,7 +186,7 @@ func _build_world() -> void:
 	ground_box.size = Vector3(100.0, 0.5, 14.0)
 	ground_mesh.mesh = ground_box
 	var ground_mat := StandardMaterial3D.new()
-	ground_mat.albedo_color = Color(0.105, 0.12, 0.15)
+	ground_mat.albedo_color = ground_tints[biome]
 	ground_mat.roughness = 0.92
 	ground_mesh.material_override = ground_mat
 	ground.add_child(ground_mesh)
