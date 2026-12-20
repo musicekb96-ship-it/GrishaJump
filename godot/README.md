@@ -5,7 +5,10 @@ This directory is the parallel Godot 4.8 migration foundation. The existing Kotl
 ## Current milestone
 - Android-first landscape project configuration and Mobile/Compatibility renderer profile.
 - 3D world, fixed side camera, physics player root and modular obstacle generator.
-- Touch HUD with jump and pause controls.
+- Touch HUD with jump, pause and jetpack activation controls.
+- Run states: menu, active run, pause, game over and retry.
+- Distance score, coin pickup, procedural obstacle patterns and collision handling.
+- Collectible jetpack and super-boots gameplay abilities.
 - 60 Hz physics configuration.
 
 ## Explicitly unfinished
@@ -16,3 +19,6 @@ Create the high-detail source character and environment assets in Blender, retop
 
 ## Run
 Open this folder as a Godot 4.8 project. The Android release build is not yet configured or verified. Do not treat editor execution or the existing Kotlin APK workflow as proof of a Godot Android APK.
+
+## Current art status
+The current 3D meshes are explicitly greybox gameplay proxies. No final hero character, rig, Mixamo motion set, PBR texture set, or approved map environment is present yet. The art pass is not complete. Do not publish this Godot build as the finished game.
