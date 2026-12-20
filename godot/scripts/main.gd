@@ -96,6 +96,16 @@ func _process(delta: float) -> void:
 		else:
 			powerup_label.text = ""
 
+func _fit_ui_to_viewport(ui_root: Control) -> void:
+	if not is_instance_valid(ui_root):
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		return
+	var fit_scale := minf(viewport_size.x / 1280.0, viewport_size.y / 720.0)
+	ui_root.scale = Vector2.ONE * fit_scale
+	ui_root.position = (viewport_size - Vector2(1280.0, 720.0) * fit_scale) * 0.5
+
 func _build_world() -> void:
 	var environment_node := WorldEnvironment.new()
 	var env := Environment.new()
@@ -296,8 +306,12 @@ func _build_touch_hud() -> void:
 	hud_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(hud_layer)
 	var panel := Control.new()
-	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Keep the authored 1280x720 landscape UI stable and uniformly fit it to Android viewports.
+	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	panel.size = Vector2(1280.0, 720.0)
 	hud_layer.add_child(panel)
+	get_viewport().size_changed.connect(_fit_ui_to_viewport.bind(panel))
+	_fit_ui_to_viewport(panel)
 	menu_ambience = ColorRect.new()
 	menu_ambience.name = "CinematicAmberBackdrop"
 	menu_ambience.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
