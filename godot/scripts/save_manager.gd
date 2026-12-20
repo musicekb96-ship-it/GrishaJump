@@ -7,6 +7,9 @@ const SAVE_VERSION := 1
 var data: Dictionary = {
 	"wallet": 0,
 	"best_distance": 0,
+	"total_runs": 0,
+	"total_distance": 0,
+	"total_coins": 0,
 	"selected_map": 0,
 	"jump_level": 0,
 	"jetpack_level": 0,
@@ -65,6 +68,9 @@ func _sanitize(source: Dictionary) -> Dictionary:
 	var clean := data.duplicate(true)
 	clean["wallet"] = clampi(int(source.get("wallet", 0)), 0, 2000000000)
 	clean["best_distance"] = clampi(int(source.get("best_distance", 0)), 0, 2000000000)
+	clean["total_runs"] = clampi(int(source.get("total_runs", 0)), 0, 2000000000)
+	clean["total_distance"] = clampi(int(source.get("total_distance", 0)), 0, 2000000000)
+	clean["total_coins"] = clampi(int(source.get("total_coins", 0)), 0, 2000000000)
 	clean["selected_map"] = clampi(int(source.get("selected_map", 0)), 0, 2)
 	clean["jump_level"] = clampi(int(source.get("jump_level", 0)), 0, 10)
 	clean["jetpack_level"] = clampi(int(source.get("jetpack_level", 0)), 0, 10)
