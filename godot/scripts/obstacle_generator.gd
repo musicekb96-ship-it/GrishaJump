@@ -15,6 +15,7 @@ var _timer := 0.9
 var _rng := RandomNumberGenerator.new()
 var _active := true
 var _spawn_count := 0
+var current_map := 0
 
 func _ready() -> void:
 	_rng.randomize()
@@ -29,11 +30,17 @@ func _process(delta: float) -> void:
 
 	for item in get_children():
 		item.position.x -= base_speed * delta
+		if item.name == "Coin" or item.name.begins_with("Powerup_"):
+			if item.get_child_count() > 0:
+				item.get_child(0).rotation.y += delta * 3.8
 		if item.position.x < despawn_distance:
 			item.queue_free()
 
 func set_run_active(value: bool) -> void:
 	_active = value
+
+func set_map(map_id: int) -> void:
+	current_map = clampi(map_id, 0, 2)
 
 func set_difficulty_speed(value: float) -> void:
 	base_speed = clampf(value, 7.0, 22.0)
@@ -62,19 +69,26 @@ func _spawn_pattern() -> void:
 func _spawn_obstacle(z_pos: float, tall: bool) -> void:
 	var area := Area3D.new()
 	area.name = "Obstacle"
-	area.position = Vector3(z_pos, 0.58 if not tall else 0.95, 0.0)
+	var obstacle_height := 1.15 if not tall else 1.28
+	area.position = Vector3(z_pos, obstacle_height * 0.5, 0.0)
 	area.collision_layer = 0
 	area.collision_mask = 1
 	area.monitoring = true
 	var mesh_instance := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1.05, 1.15 if not tall else 1.9, 0.9)
-	mesh_instance.mesh = mesh
+	mesh.size = Vector3(1.05, obstacle_height, 0.9)
+	mesh_instance.mesh = _make_obstacle_mesh(tall, mesh.size)
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.82, 0.25, 0.12) if not tall else Color(0.93, 0.55, 0.12)
+	var palettes := [
+		[Color(0.67, 0.31, 0.15), Color(0.93, 0.55, 0.12)],
+		[Color(0.42, 0.48, 0.52), Color(0.95, 0.55, 0.12)],
+		[Color(0.28, 0.42, 0.48), Color(0.95, 0.72, 0.18)]
+	]
+	material.albedo_color = palettes[current_map][1 if tall else 0]
+	material.metallic = 0.42 if current_map != 0 else 0.08
 	material.roughness = 0.72
 	mesh_instance.material_override = material
-	mesh_instance.position.y = 0.55 if not tall else 0.95
+	mesh_instance.position.y = 0.0
 	area.add_child(mesh_instance)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -155,3 +169,34 @@ func _on_coin_body_entered(body: Node3D, coin: Area3D) -> void:
 	if body is GrishaPlayerController and is_instance_valid(coin):
 		coin_collected.emit()
 		coin.queue_free()
+
+func _make_obstacle_mesh(tall: bool, size: Vector3) -> Mesh:
+	match current_map:
+		0:
+			if tall:
+				var barrier := BoxMesh.new()
+				barrier.size = Vector3(size.x, size.y, size.z)
+				return barrier
+			var crate := BoxMesh.new()
+			crate.size = size
+			return crate
+		1:
+			if tall:
+				var drum := CylinderMesh.new()
+				drum.top_radius = 0.48
+				drum.bottom_radius = 0.48
+				drum.height = size.y
+				drum.radial_segments = 20
+				return drum
+			var industrial_crate := BoxMesh.new()
+			industrial_crate.size = size
+			return industrial_crate
+		2:
+			if tall:
+				var signal := BoxMesh.new()
+				signal.size = Vector3(size.x * 0.7, size.y, size.z * 0.7)
+				return signal
+			var cargo := BoxMesh.new()
+			cargo.size = size
+			return cargo
+	return BoxMesh.new()
