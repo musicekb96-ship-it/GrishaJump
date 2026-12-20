@@ -14,7 +14,9 @@ var _moving_props: Array[Node3D] = []
 
 func configure(map_id: int) -> void:
 	selected_map = clampi(map_id, 0, 2)
+	# Detach old biome packs immediately; release their resources at frame end.
 	for child in get_children():
+		remove_child(child)
 		child.queue_free()
 	_moving_props.clear()
 	var environment_paths := [
