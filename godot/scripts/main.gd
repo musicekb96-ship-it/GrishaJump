@@ -949,6 +949,11 @@ func _on_coin_collected() -> void:
 	audio_manager.play_event("coin")
 	coins += shop_manager.get_coin_multiplier(save_manager)
 	hud_coins.text = "◆  %d" % coins
+	# Fast gold pulse confirms each pickup without obscuring the playfield.
+	var coin_pulse := create_tween()
+	coin_pulse.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	coin_pulse.tween_property(hud_coins, "scale", Vector2(1.22, 1.22), 0.075)
+	coin_pulse.tween_property(hud_coins, "scale", Vector2.ONE, 0.16)
 
 func _on_powerup_collected(kind: String) -> void:
 	audio_manager.play_event("powerup")
@@ -958,6 +963,11 @@ func _on_powerup_collected(kind: String) -> void:
 		jetpack_button.text = "РАНЕЦ ГОТОВ"
 	elif kind == "boots":
 		player.activate_super_jump(1.75)
+		powerup_label.text = "СУПЕРПРЫЖОК!"
+	var pickup_pulse := create_tween()
+	pickup_pulse.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pickup_pulse.tween_property(powerup_label, "scale", Vector2(1.16, 1.16), 0.09)
+	pickup_pulse.tween_property(powerup_label, "scale", Vector2.ONE, 0.2)
 
 func _on_jetpack_pressed() -> void:
 	if game_state == GameState.RUNNING and jetpack_available:
