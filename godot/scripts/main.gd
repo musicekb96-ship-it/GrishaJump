@@ -40,6 +40,9 @@ var hud_layer: CanvasLayer
 var menu_backdrop: Panel
 var menu_ambience: ColorRect
 var menu_stage_root: Node3D
+var world_environment_node: WorldEnvironment
+var world_sun: DirectionalLight3D
+var world_ground_material: StandardMaterial3D
 var hud_score: Label
 var hud_coins: Label
 var powerup_label: Label
@@ -107,8 +110,57 @@ func _fit_ui_to_viewport(ui_root: Control) -> void:
 	ui_root.position = (viewport_size - Vector2(1280.0, 720.0) * fit_scale) * 0.5
 
 func _build_world() -> void:
-	# Each biome has its own atmospheric grade so the three routes read as
-	# different places before the player even reaches their foreground props.
+	world_environment_node = WorldEnvironment.new()
+	world_environment_node.name = "Biome_WorldEnvironment"
+	add_child(world_environment_node)
+
+	world_sun = DirectionalLight3D.new()
+	world_sun.name = "Biome_Sun"
+	world_sun.rotation_degrees = Vector3(-35.0, -25.0, 0.0)
+	world_sun.shadow_enabled = true
+	world_sun.directional_shadow_max_distance = 42.0
+	add_child(world_sun)
+
+	var camera := Camera3D.new()
+	camera.name = "SideCamera"
+	camera.position = Vector3(0.0, 4.0, 13.5)
+	camera.rotation_degrees = Vector3(-8.0, 0.0, 0.0)
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 10.5
+	camera.current = true
+	add_child(camera)
+
+	# Temporary greybox ground; biome-specific color is updated on every map change.
+	var ground := StaticBody3D.new()
+	ground.name = "Ground_Blockout"
+	var ground_mesh := MeshInstance3D.new()
+	var ground_box := BoxMesh.new()
+	ground_box.size = Vector3(100.0, 0.5, 14.0)
+	ground_mesh.mesh = ground_box
+	world_ground_material = StandardMaterial3D.new()
+	world_ground_material.roughness = 0.92
+	ground_mesh.material_override = world_ground_material
+	ground.add_child(ground_mesh)
+	var ground_collision := CollisionShape3D.new()
+	var ground_shape := BoxShape3D.new()
+	ground_shape.size = ground_box.size
+	ground_collision.shape = ground_shape
+	ground.add_child(ground_collision)
+	ground.position.y = -0.25
+	add_child(ground)
+
+	_apply_biome_atmosphere()
+
+	map_manager = GrishaMapManager.new()
+	map_manager.name = "MapManager"
+	map_manager.configure(selected_map)
+	add_child(map_manager)
+
+	_build_menu_hero_stage()
+
+func _apply_biome_atmosphere() -> void:
+	if not is_instance_valid(world_environment_node):
+		return
 	var sky_top := [
 		Color(0.075, 0.105, 0.19), # Street: cool evening blue
 		Color(0.105, 0.105, 0.115), # Factory: soot-grey industrial haze
@@ -136,7 +188,6 @@ func _build_world() -> void:
 	]
 	var biome := clampi(selected_map, 0, 2)
 
-	var environment_node := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
@@ -153,57 +204,17 @@ func _build_world() -> void:
 	env.ambient_light_energy = 0.72
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.05
-	# A restrained distance haze separates the far scenery from the play lane.
 	env.fog_enabled = true
 	env.fog_light_color = sky_horizon[biome].lerp(ambient_tints[biome], 0.38)
 	env.fog_density = 0.006
 	env.fog_sky_affect = 0.22
-	environment_node.environment = env
-	add_child(environment_node)
+	world_environment_node.environment = env
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-35.0, -25.0, 0.0)
-	sun.light_color = sun_tints[biome]
-	sun.light_energy = 1.25
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 42.0
-	add_child(sun)
-
-	var camera := Camera3D.new()
-	camera.name = "SideCamera"
-	camera.position = Vector3(0.0, 4.0, 13.5)
-	camera.rotation_degrees = Vector3(-8.0, 0.0, 0.0)
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 10.5
-	camera.current = true
-	add_child(camera)
-
-	# Temporary greybox ground and distant silhouettes; final art is authored in Blender.
-	var ground := StaticBody3D.new()
-	ground.name = "Ground_Blockout"
-	var ground_mesh := MeshInstance3D.new()
-	var ground_box := BoxMesh.new()
-	ground_box.size = Vector3(100.0, 0.5, 14.0)
-	ground_mesh.mesh = ground_box
-	var ground_mat := StandardMaterial3D.new()
-	ground_mat.albedo_color = ground_tints[biome]
-	ground_mat.roughness = 0.92
-	ground_mesh.material_override = ground_mat
-	ground.add_child(ground_mesh)
-	var ground_collision := CollisionShape3D.new()
-	var ground_shape := BoxShape3D.new()
-	ground_shape.size = ground_box.size
-	ground_collision.shape = ground_shape
-	ground.add_child(ground_collision)
-	ground.position.y = -0.25
-	add_child(ground)
-
-	map_manager = GrishaMapManager.new()
-	map_manager.name = "MapManager"
-	map_manager.configure(selected_map)
-	add_child(map_manager)
-
-	_build_menu_hero_stage()
+	if is_instance_valid(world_sun):
+		world_sun.light_color = sun_tints[biome]
+		world_sun.light_energy = 1.25
+	if is_instance_valid(world_ground_material):
+		world_ground_material.albedo_color = ground_tints[biome]
 
 func _build_menu_hero_stage() -> void:
 	# A dedicated hero plinth gives the menu character a deliberate showcase stage.
@@ -985,6 +996,7 @@ func _on_map_pressed() -> void:
 	selected_map = (selected_map + 1) % MAP_NAMES.size()
 	map_manager.configure(selected_map)
 	obstacle_generator.set_map(selected_map)
+	_apply_biome_atmosphere()
 	save_manager.set_value("selected_map", selected_map)
 	save_manager.save_progress()
 	map_button.text = MAP_NAMES[selected_map]
