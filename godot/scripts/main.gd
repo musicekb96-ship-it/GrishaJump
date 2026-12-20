@@ -335,6 +335,7 @@ void fragment() {
 	brand_title.add_theme_font_size_override("font_size", 32)
 	brand_title.add_theme_color_override("font_color", Color(0.96, 0.78, 0.39))
 	panel.add_child(brand_title)
+	set_meta("menu_brand_title", brand_title)
 	var brand_subtitle := Label.new()
 	brand_subtitle.position = Vector2(57.0, 70.0)
 	brand_subtitle.size = Vector2(320.0, 24.0)
@@ -342,6 +343,7 @@ void fragment() {
 	brand_subtitle.add_theme_font_size_override("font_size", 13)
 	brand_subtitle.add_theme_color_override("font_color", Color(0.82, 0.70, 0.48, 0.88))
 	panel.add_child(brand_subtitle)
+	set_meta("menu_brand_subtitle", brand_subtitle)
 	var footer := Label.new()
 	footer.anchor_left = 0.0
 	footer.anchor_top = 1.0
@@ -354,6 +356,7 @@ void fragment() {
 	footer.add_theme_font_size_override("font_size", 12)
 	footer.add_theme_color_override("font_color", Color(0.72, 0.62, 0.44, 0.72))
 	panel.add_child(footer)
+	set_meta("menu_footer", footer)
 	var build_label := Label.new()
 	build_label.anchor_left = 1.0
 	build_label.anchor_top = 1.0
@@ -368,6 +371,7 @@ void fragment() {
 	build_label.add_theme_font_size_override("font_size", 12)
 	build_label.add_theme_color_override("font_color", Color(0.72, 0.62, 0.44, 0.72))
 	panel.add_child(build_label)
+	set_meta("menu_build_label", build_label)
 	menu_backdrop = Panel.new()
 	menu_backdrop.name = "MainMenuGlassPanel"
 	menu_backdrop.anchor_left = 0.515
@@ -688,7 +692,14 @@ func _style_menu_button(button: Button, accent: Color = Color(0.94, 0.62, 0.18))
 		tween.tween_property(button, "scale", target, 0.12)
 	)
 
+func _set_menu_chrome_visible(visible: bool) -> void:
+	for key in ["menu_brand_title", "menu_brand_subtitle", "menu_footer", "menu_build_label", "menu_wallet_header"]:
+		var control := get_meta(key, null) as Control
+		if is_instance_valid(control):
+			control.visible = visible
+
 func _show_intro() -> void:
+	_set_menu_chrome_visible(true)
 	game_state = GameState.INTRO
 	menu_backdrop.visible = false
 	menu_ambience.visible = true
@@ -724,6 +735,7 @@ func _show_intro() -> void:
 		_show_menu()
 
 func _show_menu() -> void:
+	_set_menu_chrome_visible(true)
 	game_state = GameState.MENU
 	audio_manager.set_music_theme("menu")
 	menu_ambience.visible = true
@@ -793,6 +805,7 @@ func _animate_menu_entry() -> void:
 
 
 func _start_run() -> void:
+	_set_menu_chrome_visible(false)
 	get_tree().paused = false
 	audio_manager.set_music_theme("run")
 	player.set_physics_process(true)
@@ -833,6 +846,7 @@ func _start_run() -> void:
 func _show_pause() -> void:
 	if game_state != GameState.RUNNING:
 		return
+	_set_menu_chrome_visible(true)
 	audio_manager.set_music_theme("menu")
 	game_state = GameState.PAUSED
 	menu_stage_root.visible = false
@@ -855,6 +869,7 @@ func _show_pause() -> void:
 func _show_game_over() -> void:
 	if game_state != GameState.RUNNING:
 		return
+	_set_menu_chrome_visible(true)
 	game_state = GameState.GAME_OVER
 	menu_stage_root.visible = false
 	jump_button.visible = false
