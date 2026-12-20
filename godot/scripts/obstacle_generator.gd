@@ -15,6 +15,7 @@ var _timer := 0.9
 var _rng := RandomNumberGenerator.new()
 var _active := true
 var _spawn_count := 0
+var _animation_clock := 0.0
 var current_map := 0
 
 func _ready() -> void:
@@ -23,6 +24,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not _active:
 		return
+	_animation_clock += delta
 	_timer -= delta
 	if _timer <= 0.0:
 		_spawn_pattern()
@@ -32,7 +34,12 @@ func _process(delta: float) -> void:
 		item.position.x -= base_speed * delta
 		if item.name == "Coin" or item.name.begins_with("Powerup_"):
 			if item.get_child_count() > 0:
-				item.get_child(0).rotation.y += delta * 3.8
+				item.get_child(0).rotation.y += delta * (4.8 if item.name == "Coin" else 2.4)
+				var base_height := float(item.get_meta("base_height", item.position.y))
+				var phase := float(item.get_meta("float_phase", 0.0))
+				var amplitude := 0.10 if item.name == "Coin" else 0.18
+				var frequency := 3.4 if item.name == "Coin" else 2.1
+				item.position.y = base_height + sin(_animation_clock * frequency + phase) * amplitude
 		if item.position.x < despawn_distance:
 			item.queue_free()
 
@@ -103,6 +110,8 @@ func _spawn_coin_line(z_pos: float, count: int, height: float) -> void:
 		var coin := Area3D.new()
 		coin.name = "Coin"
 		coin.position = Vector3(z_pos + float(index) * 1.1, height + (0.25 if index % 2 == 0 else 0.0), 0.0)
+		coin.set_meta("base_height", coin.position.y)
+		coin.set_meta("float_phase", float(index) * 0.72)
 		coin.collision_layer = 0
 		coin.collision_mask = 1
 		var mesh_instance := MeshInstance3D.new()
@@ -131,6 +140,8 @@ func _spawn_powerup(z_pos: float, kind: String) -> void:
 	var pickup := Area3D.new()
 	pickup.name = "Powerup_" + kind
 	pickup.position = Vector3(z_pos, 1.15, 0.0)
+	pickup.set_meta("base_height", pickup.position.y)
+	pickup.set_meta("float_phase", _rng.randf_range(0.0, TAU))
 	pickup.collision_layer = 0
 	pickup.collision_mask = 1
 	var mesh_instance := MeshInstance3D.new()
