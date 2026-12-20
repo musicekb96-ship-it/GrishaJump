@@ -14,6 +14,8 @@ var save_manager: GrishaSaveManager
 var shop_manager: GrishaShopManager
 var audio_manager: GrishaAudioManager
 var shop_panel: VBoxContainer
+var settings_panel: VBoxContainer
+var settings_open := false
 var shop_open := false
 var wallet_coins := 0
 var rewards_settled := false
@@ -35,6 +37,7 @@ var primary_button: Button
 var secondary_button: Button
 var map_button: Button
 var shop_button: Button
+var settings_button: Button
 
 const MAP_NAMES := ["УЛИЦА", "ЗАВОД", "ЖЕЛЕЗНАЯ ДОРОГА"]
 
@@ -301,6 +304,22 @@ func _build_touch_hud() -> void:
 	shop_panel.add_theme_constant_override("separation", 12)
 	panel.add_child(shop_panel)
 
+	settings_button = Button.new()
+	settings_button.text = "НАСТРОЙКИ"
+	settings_button.position = Vector2(30.0, 240.0)
+	settings_button.custom_minimum_size = Vector2(190.0, 54.0)
+	settings_button.add_theme_font_size_override("font_size", 18)
+	settings_button.pressed.connect(_toggle_settings)
+	panel.add_child(settings_button)
+
+	settings_panel = VBoxContainer.new()
+	settings_panel.visible = false
+	settings_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	settings_panel.position = Vector2(-220.0, -160.0)
+	settings_panel.size = Vector2(440.0, 320.0)
+	settings_panel.add_theme_constant_override("separation", 14)
+	panel.add_child(settings_panel)
+
 func _show_menu() -> void:
 	game_state = GameState.MENU
 	map_manager.set_scrolling(false)
@@ -308,8 +327,11 @@ func _show_menu() -> void:
 	jetpack_available = false
 	jetpack_button.visible = false
 	shop_open = false
+	settings_open = false
 	shop_panel.visible = false
+	settings_panel.visible = false
 	shop_button.visible = true
+	settings_button.visible = true
 	status_label.text = "GRISHAJUMP\n" + MAP_NAMES[selected_map] + "\nМОНЕТЫ: %d  •  РЕКОРД: %d м" % [wallet_coins, best_distance]
 	primary_button.text = "ИГРАТЬ"
 	primary_button.visible = true
@@ -337,6 +359,8 @@ func _start_run() -> void:
 	map_button.visible = false
 	shop_button.visible = false
 	shop_panel.visible = false
+	settings_panel.visible = false
+	settings_button.visible = false
 	hud_score.visible = true
 	hud_coins.visible = true
 	hud_score.text = "ДИСТАНЦИЯ  00000 м"
@@ -450,6 +474,7 @@ func _toggle_shop() -> void:
 	secondary_button.visible = not shop_open
 	map_button.visible = not shop_open
 	shop_button.text = "ЗАКРЫТЬ" if shop_open else "УЛУЧШЕНИЯ"
+	settings_button.visible = not shop_open
 	if shop_open:
 		_refresh_shop()
 
@@ -486,3 +511,87 @@ func _buy_upgrade(upgrade_id: String) -> void:
 	else:
 		status_label.text = "НЕ ХВАТАЕТ МОНЕТ"
 
+
+func _toggle_settings() -> void:
+	if game_state != GameState.MENU:
+		return
+	settings_open = not settings_open
+	settings_panel.visible = settings_open
+	status_label.visible = not settings_open
+	primary_button.visible = not settings_open
+	secondary_button.visible = not settings_open
+	map_button.visible = not settings_open
+	shop_button.visible = not settings_open
+	settings_button.text = "ЗАКРЫТЬ" if settings_open else "НАСТРОЙКИ"
+	if settings_open:
+		_refresh_settings()
+
+func _refresh_settings() -> void:
+	for child in settings_panel.get_children():
+		child.queue_free()
+	var heading := Label.new()
+	heading.text = "НАСТРОЙКИ ЗВУКА"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 24)
+	settings_panel.add_child(heading)
+
+	var music_toggle := CheckBox.new()
+	music_toggle.text = "МУЗЫКА"
+	music_toggle.button_pressed = bool(save_manager.get_value("music_enabled", true))
+	music_toggle.add_theme_font_size_override("font_size", 20)
+	music_toggle.toggled.connect(_on_music_toggled)
+	settings_panel.add_child(music_toggle)
+
+	var sfx_toggle := CheckBox.new()
+	sfx_toggle.text = "ЗВУКОВЫЕ ЭФФЕКТЫ"
+	sfx_toggle.button_pressed = bool(save_manager.get_value("sfx_enabled", true))
+	sfx_toggle.add_theme_font_size_override("font_size", 20)
+	sfx_toggle.toggled.connect(_on_sfx_toggled)
+	settings_panel.add_child(sfx_toggle)
+
+	var music_label := Label.new()
+	music_label.text = "ГРОМКОСТЬ МУЗЫКИ"
+	settings_panel.add_child(music_label)
+	var music_slider := HSlider.new()
+	music_slider.min_value = 0.0
+	music_slider.max_value = 1.0
+	music_slider.step = 0.05
+	music_slider.value = float(save_manager.get_value("music_volume", 0.75))
+	music_slider.value_changed.connect(_on_music_volume_changed)
+	settings_panel.add_child(music_slider)
+
+	var sfx_label := Label.new()
+	sfx_label.text = "ГРОМКОСТЬ ЭФФЕКТОВ"
+	settings_panel.add_child(sfx_label)
+	var sfx_slider := HSlider.new()
+	sfx_slider.min_value = 0.0
+	sfx_slider.max_value = 1.0
+	sfx_slider.step = 0.05
+	sfx_slider.value = float(save_manager.get_value("sfx_volume", 0.9))
+	sfx_slider.value_changed.connect(_on_sfx_volume_changed)
+	settings_panel.add_child(sfx_slider)
+
+func _apply_audio_settings() -> void:
+	audio_manager.configure(
+		bool(save_manager.get_value("music_enabled", true)),
+		bool(save_manager.get_value("sfx_enabled", true)),
+		float(save_manager.get_value("music_volume", 0.75)),
+		float(save_manager.get_value("sfx_volume", 0.9))
+	)
+	save_manager.save_progress()
+
+func _on_music_toggled(enabled: bool) -> void:
+	save_manager.set_value("music_enabled", enabled)
+	_apply_audio_settings()
+
+func _on_sfx_toggled(enabled: bool) -> void:
+	save_manager.set_value("sfx_enabled", enabled)
+	_apply_audio_settings()
+
+func _on_music_volume_changed(value: float) -> void:
+	save_manager.set_value("music_volume", value)
+	_apply_audio_settings()
+
+func _on_sfx_volume_changed(value: float) -> void:
+	save_manager.set_value("sfx_volume", value)
+	_apply_audio_settings()
