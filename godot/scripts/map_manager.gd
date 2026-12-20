@@ -17,14 +17,27 @@ func configure(map_id: int) -> void:
 	for child in get_children():
 		child.queue_free()
 	_moving_props.clear()
-	_build_skyline()
-	match selected_map:
-		0:
-			_build_street()
-		1:
-			_build_factory()
-		2:
-			_build_railway()
+	var environment_paths := [
+		"res://assets/environments/street.glb",
+		"res://assets/environments/factory.glb",
+		"res://assets/environments/railway.glb"
+	]
+	var packed_environment := load(environment_paths[selected_map]) as PackedScene
+	if packed_environment != null:
+		var environment_root := packed_environment.instantiate() as Node3D
+		environment_root.name = "Biome_Art_Pack"
+		add_child(environment_root)
+		_moving_props.append(environment_root)
+	else:
+		# Development fallback while the Blender environment pack is being generated.
+		_build_skyline()
+		match selected_map:
+			0:
+				_build_street()
+			1:
+				_build_factory()
+			2:
+				_build_railway()
 
 func set_scrolling(value: bool) -> void:
 	scrolling = value

@@ -33,6 +33,8 @@ jobs:
           blender --background --python-expr "import numpy; print('numpy', numpy.__version__)"
       - name: Generate rigged Grisha character and PBR textures
         run: EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 blender --background --python tools/blender/create_grisha.py
+      - name: Generate three detailed biome environment packs
+        run: EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 blender --background --python tools/blender/create_worlds.py
       - name: Validate GLB structure and animation clips
         run: |
           python3 - <<'PY'
@@ -54,6 +56,17 @@ jobs:
           assert gltf.get("images"), "No embedded PBR textures exported"
           assert __import__("os").path.getsize("godot/assets/characters/grisha_preview.png") > 10000, "Preview render missing or empty"
           print(f"GLB valid: {len(gltf['meshes'])} meshes, {len(gltf['skins'])} skin(s), {len(names)} clips, {len(gltf['images'])} images")
+          for biome in ("street", "factory", "railway"):
+              env_path = f"godot/assets/environments/{biome}.glb"
+              env_data = open(env_path, "rb").read()
+              env_magic, env_version, env_total = struct.unpack_from("<4sII", env_data, 0)
+              assert env_magic == b"glTF" and env_total == len(env_data), f"Invalid {biome} environment GLB"
+              env_json_len, env_json_type = struct.unpack_from("<II", env_data, 12)
+              assert env_json_type == 0x4E4F534A, f"Missing {biome} JSON chunk"
+              env_gltf = json.loads(env_data[20:20 + env_json_len].decode("utf-8"))
+              assert len(env_gltf.get("meshes", [])) >= 20, f"{biome} pack lacks detailed meshes"
+              assert env_gltf.get("materials"), f"{biome} pack has no PBR materials"
+              print(f"{biome} environment valid: {len(env_gltf['meshes'])} meshes, {len(env_gltf.get('materials', []))} materials, {len(env_data)} bytes")
           PY
       - name: Import and smoke-test the Blender asset in Godot 4.8
         run: |
@@ -68,13 +81,17 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp godot/assets/characters/grisha.glb /tmp/grisha-generated.glb
           cp godot/assets/characters/grisha_preview.png /tmp/grisha-generated-preview.png
+          mkdir -p /tmp/generated-environments
+          cp godot/assets/environments/*.glb /tmp/generated-environments/
           git restore godot/assets/characters/grisha.glb
           rm -rf godot/assets/characters/textures godot/assets/characters/grisha_preview.png
           git fetch origin "${GITHUB_REF_NAME}"
           git rebase "origin/${GITHUB_REF_NAME}"
           cp /tmp/grisha-generated.glb godot/assets/characters/grisha.glb
           cp /tmp/grisha-generated-preview.png godot/assets/characters/grisha_preview.png
-          git add godot/assets/characters/grisha.glb
+          mkdir -p godot/assets/environments
+          cp /tmp/generated-environments/*.glb godot/assets/environments/
+          git add godot/assets/characters/grisha.glb godot/assets/environments/*.glb
           if git diff --cached --quiet "origin/${GITHUB_REF_NAME}" -- godot/assets/characters/grisha.glb; then
             echo "Generated GLB already matches the remote branch."
           else
