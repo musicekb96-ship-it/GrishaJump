@@ -186,6 +186,7 @@ func _build_player() -> void:
 	animation_controller.bind_to(visual_root)
 	add_child(player)
 	player.jumped.connect(_on_player_jumped)
+	player.super_jumped.connect(_on_super_jump)
 	player.landed.connect(_on_player_landed)
 	player.jetpack_started.connect(_on_jetpack_started)
 	player.jetpack_ended.connect(_on_jetpack_ended)
@@ -456,13 +457,16 @@ func _on_map_pressed() -> void:
 		status_label.text = "GRISHAJUMP\n" + MAP_NAMES[selected_map]
 
 func _on_obstacle_hit() -> void:
+	audio_manager.play_event("death")
 	_show_game_over()
 
 func _on_coin_collected() -> void:
+	audio_manager.play_event("coin")
 	coins += shop_manager.get_coin_multiplier(save_manager)
 	hud_coins.text = "◆  %d" % coins
 
 func _on_powerup_collected(kind: String) -> void:
+	audio_manager.play_event("powerup")
 	if kind == "jetpack":
 		jetpack_available = true
 		jetpack_button.visible = true
@@ -477,15 +481,22 @@ func _on_jetpack_pressed() -> void:
 		player.activate_jetpack(shop_manager.get_jetpack_duration(save_manager))
 
 func _on_player_landed() -> void:
+	audio_manager.play_event("land")
 	animation_controller.play_state("landing")
 	await get_tree().create_timer(0.32).timeout
 	if game_state == GameState.RUNNING and player.is_on_floor():
 		animation_controller.play_state("run")
 
 func _on_player_jumped() -> void:
-	animation_controller.play_state("super_jump" if player._super_jump_multiplier > 1.0 else "jump")
+	audio_manager.play_event("jump")
+	animation_controller.play_state("jump")
+
+func _on_super_jump() -> void:
+	audio_manager.play_event("jump")
+	animation_controller.play_state("super_jump")
 
 func _on_jetpack_started() -> void:
+	audio_manager.play_event("jetpack")
 	animation_controller.play_state("jetpack_start")
 	await get_tree().create_timer(0.35).timeout
 	if game_state == GameState.RUNNING and player.is_jetpack_active():
@@ -537,6 +548,7 @@ func _buy_upgrade(upgrade_id: String) -> void:
 		wallet_coins = int(save_manager.get_value("wallet", 0))
 		player.set_jump_upgrade(int(save_manager.get_value("jump_level", 0)))
 		_refresh_shop()
+		audio_manager.play_event("purchase")
 		status_label.text = "ПОКУПКА УСПЕШНА"
 		shop_button.text = "УЛУЧШЕНИЯ"
 	else:
