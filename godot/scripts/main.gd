@@ -311,8 +311,8 @@ void fragment() {
 	float glow = exp(-distance(uv, vec2(0.52, 0.46)) * 2.1);
 	float low_glow = exp(-distance(uv, vec2(0.70, 0.78)) * 3.2);
 	float diagonal = uv.x * 0.78 + uv.y * 0.34;
-	float ray_a = pow(max(0.0, sin(diagonal * 18.0 + 0.4)), 22.0);
-	float ray_b = pow(max(0.0, sin(diagonal * 10.0 - 0.7)), 30.0);
+	float ray_a = pow(max(0.0, sin(diagonal * 18.0 + 0.4 + TIME * 0.035)), 22.0);
+	float ray_b = pow(max(0.0, sin(diagonal * 10.0 - 0.7 + TIME * 0.022)), 30.0);
 	float vignette = 1.0 - smoothstep(0.20, 0.96, distance(uv, vec2(0.50, 0.48)));
 	float grain = fract(sin(dot(floor(uv * vec2(1280.0, 720.0)), vec2(12.9898,78.233))) * 43758.5453);
 	vec3 color = vec3(0.035, 0.025, 0.012);
@@ -320,7 +320,7 @@ void fragment() {
 	color += vec3(0.52, 0.29, 0.075) * (ray_a * 0.42 + ray_b * 0.18);
 	color *= 0.48 + vignette * 0.64;
 	color += (grain - 0.5) * 0.018;
-	COLOR = vec4(color, 0.88);
+	COLOR = vec4(color, 0.62);
 }
 """
 	var ambience_material := ShaderMaterial.new()
@@ -581,7 +581,7 @@ void fragment() {
 	wallet_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	wallet_header.text = "◆  %d     РЕКОРД  %d м" % [wallet_coins, best_distance]
 	wallet_header.add_theme_font_size_override("font_size", 20)
-	wallet_header.add_theme_color_override("font_color", Color(0.48, 0.88, 1.0))
+	wallet_header.add_theme_color_override("font_color", Color(1.0, 0.79, 0.42))
 	panel.add_child(wallet_header)
 	set_meta("menu_wallet_header", wallet_header)
 	primary_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)

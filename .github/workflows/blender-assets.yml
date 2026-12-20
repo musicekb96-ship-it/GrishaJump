@@ -69,8 +69,11 @@ jobs:
               assert env_gltf.get("materials"), f"{biome} pack has no PBR materials"
               assert env_gltf.get("images"), f"{biome} pack has no embedded image textures"
               assert env_gltf.get("textures"), f"{biome} pack has no exported texture bindings"
+              pbr_materials = [m.get("pbrMetallicRoughness", {}) for m in env_gltf["materials"]]
+              assert all(pbr.get("baseColorTexture") for pbr in pbr_materials), f"{biome} has a material without a base-color texture"
+              assert all(pbr.get("metallicRoughnessTexture") for pbr in pbr_materials), f"{biome} has a material without a packed metallic/roughness texture"
               assert all(mesh.get("primitives") for mesh in env_gltf["meshes"]), f"{biome} contains an empty mesh"
-              print(f"{biome} environment valid: {len(env_gltf['meshes'])} meshes, {len(env_gltf.get('materials', []))} materials, {len(env_gltf['images'])} embedded images, {len(env_data)} bytes")
+              print(f"{biome} environment valid: {len(env_gltf['meshes'])} meshes, {len(env_gltf.get('materials', []))} PBR materials, {len(env_gltf['images'])} embedded images, {len(env_data)} bytes")
           PY
       - name: Import and smoke-test the Blender asset in Godot 4.8
         run: |

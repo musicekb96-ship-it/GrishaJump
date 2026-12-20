@@ -54,6 +54,28 @@ def mat(name, color, metallic=0.0, rough=0.7, emission=0.0):
     links.new(uv.outputs["UV"], tex.inputs["Vector"])
     links.new(tex.outputs["Color"], p.inputs["Base Color"])
 
+    # Packed glTF metallic/roughness texture. glTF reads roughness from G
+    # and metallic from B; a non-color image prevents accidental sRGB gamma.
+    rough_noise = rng.normal(0.0, 0.035, (size, size))
+    rough_pattern = 0.025 * np.sin((x + y * 0.31) * 0.055)
+    roughness = np.clip(rough + rough_noise + rough_pattern, 0.08, 1.0)
+    metallic_channel = np.full((size, size), np.clip(metallic, 0.0, 1.0), dtype=np.float32)
+    mr_rgba = np.stack((np.zeros_like(roughness), roughness, metallic_channel, np.ones_like(roughness)), axis=2)
+    mr_image = bpy.data.images.new(name + "_MetallicRoughness_256", width=size, height=size, alpha=True)
+    mr_image.pixels.foreach_set(mr_rgba.astype(np.float32).ravel())
+    mr_image.colorspace_settings.name = "Non-Color"
+    mr_image.pack()
+    mr_tex = nodes.new("ShaderNodeTexImage")
+    mr_tex.name = name + "_Packed_MetallicRoughness"
+    mr_tex.image = mr_image
+    mr_tex.interpolation = "Linear"
+    links.new(uv.outputs["UV"], mr_tex.inputs["Vector"])
+    separate = nodes.new("ShaderNodeSeparateColor")
+    separate.mode = "RGB"
+    links.new(mr_tex.outputs["Color"], separate.inputs["Color"])
+    links.new(separate.outputs["Green"], p.inputs["Roughness"])
+    links.new(separate.outputs["Blue"], p.inputs["Metallic"])
+
     bump = nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value = 0.12 if metallic < 0.5 else 0.075
     bump.inputs["Distance"].default_value = 0.035
