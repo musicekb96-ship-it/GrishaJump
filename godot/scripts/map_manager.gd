@@ -70,6 +70,13 @@ func _build_street() -> void:
 		_moving_props.append(shop)
 		var sign := _box_prop(Vector3(2.1, 0.38, 0.12), Color(0.95, 0.48, 0.12), Vector3(x, 2.35, -3.95))
 		_moving_props.append(sign)
+		# Lit shopfront glazing, mullions and entrance break up the old flat blockout.
+		for row in range(2):
+			for column in range(3):
+				var window := _box_prop(Vector3(0.72, 0.62, 0.055), Color(0.10, 0.34, 0.48), Vector3(x - 1.55 + float(column) * 1.25, 1.25 + float(row) * 0.88, -3.94))
+				_moving_props.append(window)
+		var doorway := _box_prop(Vector3(0.72, 1.55, 0.08), Color(0.10, 0.13, 0.17), Vector3(x + 1.72, 0.82, -3.91))
+		_moving_props.append(doorway)
 		var pole := _cylinder_prop(0.075, 4.5, Color(0.12, 0.14, 0.17), Vector3(x + 3.2, 2.25, -2.9))
 		_moving_props.append(pole)
 		var lamp := _box_prop(Vector3(0.9, 0.16, 0.24), Color(0.94, 0.82, 0.55), Vector3(x + 2.8, 4.45, -2.9))
@@ -93,6 +100,14 @@ func _build_factory() -> void:
 		var pipe := _cylinder_prop(0.12, 7.0, Color(0.68, 0.72, 0.72), Vector3(x, 3.9, -3.2))
 		pipe.rotation_degrees.z = 90.0
 		_moving_props.append(pipe)
+		var lower_pipe := _cylinder_prop(0.085, 6.4, Color(0.82, 0.43, 0.12), Vector3(x, 3.25, -3.0))
+		lower_pipe.rotation_degrees.z = 90.0
+		_moving_props.append(lower_pipe)
+		for support_x in [x - 2.7, x + 2.7]:
+			var support := _box_prop(Vector3(0.16, 3.8, 0.18), Color(0.30, 0.34, 0.36), Vector3(support_x, 1.9, -3.15))
+			_moving_props.append(support)
+		var hazard_panel := _box_prop(Vector3(1.35, 0.68, 0.10), Color(0.92, 0.48, 0.08), Vector3(x - 1.75, 2.0, -3.72))
+		_moving_props.append(hazard_panel)
 
 func _build_railway() -> void:
 	for index in range(5):
@@ -105,6 +120,15 @@ func _build_railway() -> void:
 		_moving_props.append(signal_post)
 		var signal_light := _box_prop(Vector3(0.55, 0.75, 0.22), Color(0.75, 0.12, 0.08), Vector3(x + 4.1, 3.75, -2.9))
 		_moving_props.append(signal_light)
+		# Freight wagon bogies and visible steel wheels add a readable rail profile.
+		for wheel_x in [x - 2.5, x - 1.65, x + 1.65, x + 2.5]:
+			var wheel := _cylinder_prop(0.34, 0.16, Color(0.12, 0.14, 0.16), Vector3(wheel_x, 0.43, -4.18))
+			wheel.rotation_degrees.x = 90.0
+			_moving_props.append(wheel)
+		var wagon_door := _box_prop(Vector3(1.25, 1.65, 0.08), Color(0.19, 0.29, 0.32), Vector3(x, 1.55, -4.24))
+		_moving_props.append(wagon_door)
+		var wagon_number := _box_prop(Vector3(0.92, 0.28, 0.07), Color(0.88, 0.78, 0.49), Vector3(x + 2.35, 1.55, -4.22))
+		_moving_props.append(wagon_number)
 
 	# Rails and sleepers are a separate recognizable railway silhouette.
 	for rail_z in [-0.9, -1.7]:
