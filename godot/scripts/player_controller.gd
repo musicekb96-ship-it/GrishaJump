@@ -107,6 +107,9 @@ func activate_super_jump(multiplier: float = 1.65) -> void:
 func is_jetpack_active() -> bool:
 	return _jetpack_active
 
+func get_jetpack_time_left() -> float:
+	return maxf(0.0, _jetpack_time_left)
+
 func set_jump_upgrade(level: int) -> void:
 	jump_velocity = 10.5 + clampi(level, 0, 10) * 0.65
 
