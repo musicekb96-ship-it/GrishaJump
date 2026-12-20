@@ -158,6 +158,7 @@ func _spawn_powerup(z_pos: float, kind: String) -> void:
 func _on_powerup_body_entered(body: Node3D, pickup: Area3D, kind: String) -> void:
 	if body is GrishaPlayerController and is_instance_valid(pickup):
 		powerup_collected.emit(kind)
+		_spawn_pickup_burst(pickup.global_position, Color(0.18, 0.88, 1.0) if kind == "jetpack" else Color(0.48, 1.0, 0.24))
 		pickup.queue_free()
 
 func _on_obstacle_body_entered(body: Node3D) -> void:
@@ -168,6 +169,7 @@ func _on_obstacle_body_entered(body: Node3D) -> void:
 func _on_coin_body_entered(body: Node3D, coin: Area3D) -> void:
 	if body is GrishaPlayerController and is_instance_valid(coin):
 		coin_collected.emit()
+		_spawn_pickup_burst(coin.global_position, Color(1.0, 0.72, 0.16))
 		coin.queue_free()
 
 func _make_obstacle_mesh(tall: bool, size: Vector3) -> Mesh:
@@ -200,3 +202,40 @@ func _make_obstacle_mesh(tall: bool, size: Vector3) -> Mesh:
 			cargo.size = size
 			return cargo
 	return BoxMesh.new()
+
+func _spawn_pickup_burst(at: Vector3, tint: Color) -> void:
+	var burst := GPUParticles3D.new()
+	burst.name = "Pickup_Burst"
+	burst.position = at
+	burst.amount = 12
+	burst.lifetime = 0.28
+	burst.one_shot = true
+	burst.explosiveness = 1.0
+	burst.emitting = true
+	burst.visibility_aabb = AABB(Vector3(-2.0, -2.0, -2.0), Vector3(4.0, 4.0, 4.0))
+	var process_material := ParticleProcessMaterial.new()
+	process_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINT
+	process_material.direction = Vector3(0.0, 1.0, 0.0)
+	process_material.spread = 180.0
+	process_material.initial_velocity_min = 1.4
+	process_material.initial_velocity_max = 3.0
+	process_material.gravity = Vector3(0.0, -4.0, 0.0)
+	process_material.scale_min = 0.035
+	process_material.scale_max = 0.09
+	process_material.color = tint
+	burst.process_material = process_material
+	var spark_mesh := SphereMesh.new()
+	spark_mesh.radius = 0.065
+	spark_mesh.height = 0.13
+	spark_mesh.radial_segments = 6
+	spark_mesh.rings = 3
+	var spark_material := StandardMaterial3D.new()
+	spark_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spark_material.albedo_color = tint
+	spark_material.emission_enabled = true
+	spark_material.emission = tint
+	spark_material.emission_energy_multiplier = 1.4
+	spark_mesh.material = spark_material
+	burst.draw_pass_1 = spark_mesh
+	add_child(burst)
+	burst.finished.connect(burst.queue_free)
