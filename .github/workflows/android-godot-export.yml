@@ -144,8 +144,38 @@ jobs:
               reloaded_save.queue_free()
 
               var old_map: int = game.selected_map
+              for map_id in range(3):
+                  game.map_manager.configure(map_id)
+                  game.obstacle_generator.set_map(map_id)
+                  assert(game.map_manager.selected_map == map_id, "Each biome must configure")
+                  assert(game.map_manager.get_child_count() >= 2, "Each biome must instantiate its art packs")
+                  assert(ResourceLoader.exists([
+                      "res://assets/environments/street.glb",
+                      "res://assets/environments/factory.glb",
+                      "res://assets/environments/railway.glb"
+                  ][map_id]), "Biome GLB resource must exist")
               game._on_map_pressed()
               assert(game.selected_map == (old_map + 1) % game.MAP_NAMES.size(), "Map selection must advance")
+
+              # Power-up activation, extension and run reset must never leak state.
+              game.player.activate_jetpack(2.0)
+              assert(game.player.is_jetpack_active(), "Jetpack must activate")
+              assert(game.player.get_jetpack_time_left() >= 2.0, "Jetpack duration must be applied")
+              game.player.activate_jetpack(4.0)
+              assert(game.player.get_jetpack_time_left() >= 4.0, "Re-activation must extend remaining duration")
+              game.player.activate_super_jump(1.8)
+              assert(is_equal_approx(game.player._super_jump_multiplier, 1.8), "Super jump multiplier must be stored")
+              game.player.reset_for_run()
+              assert(not game.player.is_jetpack_active(), "Run reset must clear jetpack")
+              assert(is_equal_approx(game.player._super_jump_multiplier, 1.0), "Run reset must clear super jump")
+              assert(is_equal_approx(game.player.get_jetpack_time_left(), 0.0), "Run reset must clear jetpack timer")
+
+              # Generator difficulty is bounded and reset clears old spawned content.
+              game.obstacle_generator.set_difficulty_speed(99.0)
+              assert(is_equal_approx(game.obstacle_generator.base_speed, 22.0), "Difficulty speed must be clamped")
+              game.obstacle_generator.reset()
+              assert(is_equal_approx(game.obstacle_generator.base_speed, 10.0), "Run reset must restore base speed")
+              assert(game.obstacle_generator.get_child_count() == 0, "Run reset must clear previous obstacles and pickups")
 
               # Exercise the complete run -> pause -> resume -> results lifecycle.
               game._start_run()
@@ -164,6 +194,8 @@ jobs:
               assert(game.game_state == 4, "Results must enter GAME_OVER")
               assert(game.rewards_settled, "Results must settle rewards exactly once")
               assert(int(game.save_manager.get_value("wallet", 0)) == wallet_before_results + 7, "Run rewards must be credited to wallet")
+              game._show_game_over()
+              assert(int(game.save_manager.get_value("wallet", 0)) == wallet_before_results + 7, "Repeated results must not duplicate rewards")
               print("GRISHA_GAMEPLAY_TEST_OK")
               quit()
           GDSCRIPT
