@@ -3,76 +3,117 @@ extends Node3D
 const PLAYER_SCRIPT := preload("res://scripts/player_controller.gd")
 const GENERATOR_SCRIPT := preload("res://scripts/obstacle_generator.gd")
 
+enum GameState { MENU, RUNNING, PAUSED, GAME_OVER }
+
+var game_state: GameState = GameState.MENU
 var player: GrishaPlayerController
 var obstacle_generator: GrishaObstacleGenerator
-var run_active := true
 var distance_score := 0.0
+var coins := 0
+var best_distance := 0
+var selected_map := 0
+
+var hud_layer: CanvasLayer
 var hud_score: Label
-var pause_button: Button
-var jump_button: Button
+var hud_coins: Label
+var status_label: Label
+var primary_button: Button
+var secondary_button: Button
+var map_button: Button
+
+const MAP_NAMES := ["УЛИЦА", "ЗАВОД", "ЖЕЛЕЗНАЯ ДОРОГА"]
 
 func _ready() -> void:
 	_build_world()
 	_build_player()
 	_build_generator()
 	_build_touch_hud()
+	_show_menu()
 
 func _process(delta: float) -> void:
-	if run_active:
-		distance_score += delta * 10.0
-		if is_instance_valid(hud_score):
-			hud_score.text = "ДИСТАНЦИЯ  %05d м" % int(distance_score)
+	if game_state != GameState.RUNNING:
+		return
+	distance_score += delta * obstacle_generator.base_speed
+	var difficulty := 10.0 + minf(distance_score / 180.0, 9.0)
+	obstacle_generator.set_difficulty_speed(difficulty)
+	if is_instance_valid(hud_score):
+		hud_score.text = "ДИСТАНЦИЯ  %05d м" % int(distance_score)
+	if is_instance_valid(hud_coins):
+		hud_coins.text = "◆  %d" % coins
 
 func _build_world() -> void:
-	var environment := WorldEnvironment.new()
+	var environment_node := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.12, 0.2, 0.34)
-	sky_material.sky_horizon_color = Color(0.72, 0.53, 0.38)
+	sky_material.sky_top_color = Color(0.10, 0.17, 0.3)
+	sky_material.sky_horizon_color = Color(0.82, 0.55, 0.37)
+	sky_material.ground_bottom_color = Color(0.13, 0.15, 0.19)
+	sky_material.ground_horizon_color = Color(0.42, 0.35, 0.31)
 	sky.sky_material = sky_material
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.62, 0.69, 0.82)
-	env.ambient_light_energy = 0.7
-	environment.environment = env
-	add_child(environment)
+	env.ambient_light_energy = 0.72
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.05
+	environment_node.environment = env
+	add_child(environment_node)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-35.0, -25.0, 0.0)
-	sun.light_energy = 1.25
+	sun.light_energy = 1.35
 	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 42.0
 	add_child(sun)
 
 	var camera := Camera3D.new()
 	camera.name = "SideCamera"
-	camera.position = Vector3(0.0, 4.1, 13.5)
-	camera.rotation_degrees = Vector3(-9.0, 0.0, 0.0)
+	camera.position = Vector3(0.0, 4.0, 13.5)
+	camera.rotation_degrees = Vector3(-8.0, 0.0, 0.0)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 10.5
 	camera.current = true
 	add_child(camera)
 
-	# Greybox floor only; final street/factory/railway kits come from Blender.
-	var floor_body := StaticBody3D.new()
-	floor_body.name = "Ground_Blockout"
-	var floor_mesh := MeshInstance3D.new()
-	var floor_box := BoxMesh.new()
-	floor_box.size = Vector3(100.0, 0.5, 12.0)
-	floor_mesh.mesh = floor_box
-	var floor_mat := StandardMaterial3D.new()
-	floor_mat.albedo_color = Color(0.12, 0.15, 0.19)
-	floor_mat.roughness = 0.95
-	floor_mesh.material_override = floor_mat
-	floor_body.add_child(floor_mesh)
-	var floor_collision := CollisionShape3D.new()
-	var floor_shape := BoxShape3D.new()
-	floor_shape.size = floor_box.size
-	floor_collision.shape = floor_shape
-	floor_body.add_child(floor_collision)
-	floor_body.position.y = -0.25
-	add_child(floor_body)
+	# Temporary greybox ground and distant silhouettes; final art is authored in Blender.
+	var ground := StaticBody3D.new()
+	ground.name = "Ground_Blockout"
+	var ground_mesh := MeshInstance3D.new()
+	var ground_box := BoxMesh.new()
+	ground_box.size = Vector3(100.0, 0.5, 14.0)
+	ground_mesh.mesh = ground_box
+	var ground_mat := StandardMaterial3D.new()
+	ground_mat.albedo_color = Color(0.105, 0.12, 0.15)
+	ground_mat.roughness = 0.92
+	ground_mesh.material_override = ground_mat
+	ground.add_child(ground_mesh)
+	var ground_collision := CollisionShape3D.new()
+	var ground_shape := BoxShape3D.new()
+	ground_shape.size = ground_box.size
+	ground_collision.shape = ground_shape
+	ground.add_child(ground_collision)
+	ground.position.y = -0.25
+	add_child(ground)
+
+	_build_background_silhouette()
+
+func _build_background_silhouette() -> void:
+	var palette := [Color(0.18, 0.22, 0.29), Color(0.24, 0.25, 0.3), Color(0.3, 0.25, 0.23)]
+	for index in range(13):
+		var building := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		var width := 2.2 + float((index * 7) % 4) * 0.45
+		var height := 3.0 + float((index * 5) % 5) * 0.72
+		mesh.size = Vector3(width, height, 1.1)
+		building.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = palette[index % palette.size()]
+		material.roughness = 0.88
+		building.material_override = material
+		building.position = Vector3(-13.0 + float(index) * 2.25, height * 0.5 - 0.1, -4.5)
+		add_child(building)
 
 func _build_player() -> void:
 	player = GrishaPlayerController.new()
@@ -85,44 +126,53 @@ func _build_player() -> void:
 	collision.position.y = 0.93
 	player.add_child(collision)
 
-	# Explicitly temporary silhouette for physics validation, not the hero model.
+	# Physics-only silhouette. Replace with the approved Blender hero rig before art lock.
 	var visual_root := Node3D.new()
 	visual_root.name = "VisualRoot"
-	var placeholder := MeshInstance3D.new()
+	var silhouette := MeshInstance3D.new()
 	var capsule_mesh := CapsuleMesh.new()
 	capsule_mesh.radius = 0.4
 	capsule_mesh.height = 1.8
-	placeholder.mesh = capsule_mesh
-	var placeholder_mat := StandardMaterial3D.new()
-	placeholder_mat.albedo_color = Color(0.12, 0.55, 0.9)
-	placeholder_mat.roughness = 0.65
-	placeholder.material_override = placeholder_mat
-	placeholder.position.y = 0.9
-	visual_root.add_child(placeholder)
+	silhouette.mesh = capsule_mesh
+	var silhouette_mat := StandardMaterial3D.new()
+	silhouette_mat.albedo_color = Color(0.12, 0.55, 0.9)
+	silhouette_mat.roughness = 0.65
+	silhouette.material_override = silhouette_mat
+	silhouette.position.y = 0.9
+	visual_root.add_child(silhouette)
 	player.add_child(visual_root)
 	add_child(player)
+	player.landed.connect(_on_player_landed)
 
 func _build_generator() -> void:
 	obstacle_generator = GrishaObstacleGenerator.new()
 	obstacle_generator.name = "ObstacleGenerator"
+	obstacle_generator.obstacle_hit.connect(_on_obstacle_hit)
+	obstacle_generator.coin_collected.connect(_on_coin_collected)
 	add_child(obstacle_generator)
 
 func _build_touch_hud() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "TouchHUD"
-	layer.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(layer)
+	hud_layer = CanvasLayer.new()
+	hud_layer.name = "TouchHUD"
+	hud_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(hud_layer)
 	var panel := Control.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(panel)
+	hud_layer.add_child(panel)
 
 	hud_score = Label.new()
-	hud_score.position = Vector2(32.0, 24.0)
-	hud_score.add_theme_font_size_override("font_size", 28)
+	hud_score.position = Vector2(30.0, 22.0)
+	hud_score.add_theme_font_size_override("font_size", 27)
 	hud_score.text = "ДИСТАНЦИЯ  00000 м"
 	panel.add_child(hud_score)
 
-	jump_button = Button.new()
+	hud_coins = Label.new()
+	hud_coins.position = Vector2(32.0, 60.0)
+	hud_coins.add_theme_font_size_override("font_size", 24)
+	hud_coins.text = "◆  0"
+	panel.add_child(hud_coins)
+
+	var jump_button := Button.new()
 	jump_button.text = "ПРЫЖОК"
 	jump_button.custom_minimum_size = Vector2(190.0, 88.0)
 	jump_button.anchor_left = 1.0
@@ -137,30 +187,141 @@ func _build_touch_hud() -> void:
 	jump_button.pressed.connect(_on_jump_pressed)
 	panel.add_child(jump_button)
 
-	pause_button = Button.new()
+	var pause_button := Button.new()
 	pause_button.text = "Ⅱ"
 	pause_button.custom_minimum_size = Vector2(72.0, 64.0)
 	pause_button.anchor_left = 1.0
 	pause_button.anchor_right = 1.0
 	pause_button.offset_left = -102.0
-	pause_button.offset_top = 24.0
+	pause_button.offset_top = 22.0
 	pause_button.offset_right = -30.0
-	pause_button.offset_bottom = 88.0
+	pause_button.offset_bottom = 86.0
 	pause_button.add_theme_font_size_override("font_size", 28)
 	pause_button.pressed.connect(_on_pause_pressed)
 	panel.add_child(pause_button)
 
+	status_label = Label.new()
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	status_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	status_label.position = Vector2(-280.0, -130.0)
+	status_label.size = Vector2(560.0, 100.0)
+	status_label.add_theme_font_size_override("font_size", 42)
+	panel.add_child(status_label)
+
+	primary_button = Button.new()
+	primary_button.custom_minimum_size = Vector2(260.0, 76.0)
+	primary_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	primary_button.position = Vector2(-130.0, 12.0)
+	primary_button.size = Vector2(260.0, 76.0)
+	primary_button.add_theme_font_size_override("font_size", 26)
+	primary_button.pressed.connect(_on_primary_pressed)
+	panel.add_child(primary_button)
+
+	secondary_button = Button.new()
+	secondary_button.custom_minimum_size = Vector2(220.0, 60.0)
+	secondary_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	secondary_button.position = Vector2(-110.0, 102.0)
+	secondary_button.size = Vector2(220.0, 60.0)
+	secondary_button.add_theme_font_size_override("font_size", 20)
+	secondary_button.text = "СМЕНИТЬ КАРТУ"
+	secondary_button.pressed.connect(_on_map_pressed)
+	panel.add_child(secondary_button)
+
+	map_button = Button.new()
+	map_button.text = MAP_NAMES[selected_map]
+	map_button.position = Vector2(30.0, 108.0)
+	map_button.custom_minimum_size = Vector2(190.0, 54.0)
+	map_button.add_theme_font_size_override("font_size", 18)
+	map_button.pressed.connect(_on_map_pressed)
+	panel.add_child(map_button)
+
+func _show_menu() -> void:
+	game_state = GameState.MENU
+	get_tree().paused = false
+	status_label.text = "GRISHAJUMP\n" + MAP_NAMES[selected_map]
+	primary_button.text = "ИГРАТЬ"
+	primary_button.visible = true
+	secondary_button.text = "ВЫБРАТЬ КАРТУ"
+	secondary_button.visible = true
+	map_button.visible = false
+	hud_score.visible = false
+	hud_coins.visible = false
+
+func _start_run() -> void:
+	get_tree().paused = false
+	distance_score = 0.0
+	coins = 0
+	player.position = Vector3(-3.2, 0.0, 0.0)
+	player.velocity = Vector3.ZERO
+	obstacle_generator.reset()
+	game_state = GameState.RUNNING
+	status_label.visible = false
+	primary_button.visible = false
+	secondary_button.visible = false
+	map_button.visible = false
+	hud_score.visible = true
+	hud_coins.visible = true
+	hud_score.text = "ДИСТАНЦИЯ  00000 м"
+	hud_coins.text = "◆  0"
+
+func _show_pause() -> void:
+	if game_state != GameState.RUNNING:
+		return
+	game_state = GameState.PAUSED
+	obstacle_generator.set_run_active(false)
+	get_tree().paused = true
+	status_label.visible = true
+	status_label.text = "ПАУЗА"
+	primary_button.text = "ПРОДОЛЖИТЬ"
+	primary_button.visible = true
+	secondary_button.text = "В МЕНЮ"
+	secondary_button.visible = true
+
+func _show_game_over() -> void:
+	if game_state != GameState.RUNNING:
+		return
+	game_state = GameState.GAME_OVER
+	obstacle_generator.set_run_active(false)
+	best_distance = maxi(best_distance, int(distance_score))
+	status_label.visible = true
+	status_label.text = "ЗАБЕГ ОКОНЧЕН\n%d м   ◆ %d" % [int(distance_score), coins]
+	primary_button.text = "ЕЩЁ РАЗ"
+	primary_button.visible = true
+	secondary_button.text = "В МЕНЮ"
+	secondary_button.visible = true
+
 func _on_jump_pressed() -> void:
-	if run_active and is_instance_valid(player):
+	if game_state == GameState.RUNNING and is_instance_valid(player):
 		player.request_jump()
 
 func _on_pause_pressed() -> void:
-	run_active = not run_active
-	if is_instance_valid(obstacle_generator):
-		obstacle_generator.set_run_active(run_active)
-	if is_instance_valid(pause_button):
-		pause_button.text = "Ⅱ" if run_active else "▶"
-	if run_active:
-		get_tree().paused = false
-	else:
-		get_tree().paused = true
+	_show_pause()
+
+func _on_primary_pressed() -> void:
+	match game_state:
+		GameState.MENU, GameState.GAME_OVER:
+			_start_run()
+		GameState.PAUSED:
+			game_state = GameState.RUNNING
+			get_tree().paused = false
+			obstacle_generator.set_run_active(true)
+			status_label.visible = false
+			primary_button.visible = false
+			secondary_button.visible = false
+
+func _on_map_pressed() -> void:
+	selected_map = (selected_map + 1) % MAP_NAMES.size()
+	map_button.text = MAP_NAMES[selected_map]
+	if game_state == GameState.MENU:
+		status_label.text = "GRISHAJUMP\n" + MAP_NAMES[selected_map]
+
+func _on_obstacle_hit() -> void:
+	_show_game_over()
+
+func _on_coin_collected() -> void:
+	coins += 1
+	hud_coins.text = "◆  %d" % coins
+
+func _on_player_landed() -> void:
+	pass
