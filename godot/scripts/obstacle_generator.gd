@@ -173,23 +173,43 @@ func _on_coin_body_entered(body: Node3D, coin: Area3D) -> void:
 		coin.queue_free()
 
 func _make_obstacle_mesh(tall: bool, size: Vector3) -> Mesh:
+	# Three readable silhouettes per biome; collision stays conservative and predictable.
+	var variant := _spawn_count % 3
 	match current_map:
 		0:
 			if tall:
 				var barrier := BoxMesh.new()
-				barrier.size = Vector3(size.x, size.y, size.z)
+				barrier.size = Vector3(size.x * 1.35, size.y * 0.82, size.z * 0.82)
 				return barrier
-			var crate := BoxMesh.new()
-			crate.size = size
-			return crate
+			if variant == 0:
+				var crate := BoxMesh.new()
+				crate.size = size
+				return crate
+			if variant == 1:
+				var stone := SphereMesh.new()
+				stone.radius = 0.58
+				stone.height = 0.88
+				stone.radial_segments = 12
+				stone.rings = 6
+				return stone
+			var road_block := BoxMesh.new()
+			road_block.size = Vector3(size.x * 0.82, size.y * 0.72, size.z * 1.12)
+			return road_block
 		1:
-			if tall:
+			if tall or variant == 1:
 				var drum := CylinderMesh.new()
 				drum.top_radius = 0.48
 				drum.bottom_radius = 0.48
 				drum.height = size.y
 				drum.radial_segments = 20
 				return drum
+			if variant == 2:
+				var pipe_bundle := CylinderMesh.new()
+				pipe_bundle.top_radius = 0.62
+				pipe_bundle.bottom_radius = 0.62
+				pipe_bundle.height = size.y * 0.78
+				pipe_bundle.radial_segments = 16
+				return pipe_bundle
 			var industrial_crate := BoxMesh.new()
 			industrial_crate.size = size
 			return industrial_crate
@@ -198,6 +218,17 @@ func _make_obstacle_mesh(tall: bool, size: Vector3) -> Mesh:
 				var signal_mesh := BoxMesh.new()
 				signal_mesh.size = Vector3(size.x * 0.7, size.y, size.z * 0.7)
 				return signal_mesh
+			if variant == 1:
+				var freight_bale := BoxMesh.new()
+				freight_bale.size = Vector3(size.x * 1.2, size.y * 0.78, size.z * 1.08)
+				return freight_bale
+			if variant == 2:
+				var rail_wheel := CylinderMesh.new()
+				rail_wheel.top_radius = 0.52
+				rail_wheel.bottom_radius = 0.52
+				rail_wheel.height = size.y * 0.8
+				rail_wheel.radial_segments = 18
+				return rail_wheel
 			var cargo := BoxMesh.new()
 			cargo.size = size
 			return cargo
