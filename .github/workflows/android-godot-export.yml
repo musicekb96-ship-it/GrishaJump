@@ -5,6 +5,7 @@ on:
     branches: [ main, master ]
     paths:
       - "godot/export_presets.cfg"
+      - "godot/project.godot"
       - ".github/workflows/android-godot-export.yml"
   workflow_dispatch:
 
