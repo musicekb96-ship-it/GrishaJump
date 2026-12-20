@@ -16,6 +16,8 @@ var _rng := RandomNumberGenerator.new()
 var _active := true
 var _spawn_count := 0
 var _animation_clock := 0.0
+var _last_pattern := -1
+var _same_pattern_streak := 0
 var current_map := 0
 
 func _ready() -> void:
@@ -28,7 +30,11 @@ func _process(delta: float) -> void:
 	_timer -= delta
 	if _timer <= 0.0:
 		_spawn_pattern()
-		_timer = _rng.randf_range(spawn_interval_min, spawn_interval_max)
+		# Keep world-space gaps readable as the runner accelerates. The old fixed
+		# interval made obstacles drift farther apart at high speed, reducing challenge.
+		var speed_ratio := inverse_lerp(10.0, 19.0, base_speed)
+		var target_interval := lerpf(1.95, 1.30, speed_ratio)
+		_timer = _rng.randf_range(maxf(1.12, target_interval - 0.12), target_interval + 0.12)
 
 	for item in get_children():
 		item.position.x -= base_speed * delta
@@ -57,21 +63,82 @@ func reset() -> void:
 		item.queue_free()
 	_timer = 0.8
 	_spawn_count = 0
+	_last_pattern = -1
+	_same_pattern_streak = 0
 	_active = true
 	base_speed = 10.0
 
 func _spawn_pattern() -> void:
 	_spawn_count += 1
-	var pattern := _rng.randi_range(0, 4)
-	var obstacle_z := spawn_distance
-	_spawn_obstacle(obstacle_z, pattern == 4)
-	# Coin arcs use a separate height so a jump can collect them.
-	if _spawn_count % 7 == 0:
-		_spawn_powerup(obstacle_z + 4.0, "jetpack" if _spawn_count % 14 == 0 else "boots")
-	if pattern == 1 or pattern == 3:
-		_spawn_coin_line(obstacle_z + 1.5, 5, 1.45)
-	elif pattern == 2:
-		_spawn_coin_line(obstacle_z + 1.0, 3, 0.85)
+	# Avoid repeating the same silhouette too often; a short streak cap keeps
+	# procedural runs varied without relying on unfair random obstacle walls.
+	var pattern := _rng.randi_range(0, 5)
+	if pattern == _last_pattern:
+		_same_pattern_streak += 1
+	else:
+		_same_pattern_streak = 0
+	if _same_pattern_streak >= 2:
+		pattern = (pattern + _rng.randi_range(1, 4)) % 6
+		_same_pattern_streak = 0
+	_last_pattern = pattern
+
+	var obstacle_x := spawn_distance
+	var is_tall := pattern == 4
+	_spawn_obstacle(obstacle_x, is_tall)
+
+	# Coin formations communicate jump timing: low trails are safe approach
+	# rewards, while raised arcs reward clearing the obstacle.
+	match pattern:
+		1:
+			_spawn_coin_line(obstacle_x + 3.2, 5, 0.92)
+		2:
+			_spawn_coin_arc(obstacle_x - 0.8, 5, 1.45, 0.42)
+		3:
+			_spawn_coin_line(obstacle_x + 4.0, 4, 1.05)
+		4:
+			_spawn_coin_arc(obstacle_x - 1.0, 6, 1.65, 0.52)
+		5:
+			_spawn_coin_line(obstacle_x + 2.2, 3, 0.78)
+
+	# Power-ups are deliberately spaced farther apart than coin formations.
+	if _spawn_count % 8 == 0:
+		_spawn_powerup(obstacle_x + 8.0, "jetpack" if _spawn_count % 16 == 0 else "boots")
+
+func _spawn_coin_arc(start_x: float, count: int, base_height: float, peak: float) -> void:
+	for index in range(count):
+		var coin := Area3D.new()
+		coin.name = "Coin"
+		var t := float(index) / float(maxi(1, count - 1))
+		var arc_height := sin(t * PI) * peak
+		coin.position = Vector3(start_x + float(index) * 1.05, base_height + arc_height, 0.0)
+		coin.set_meta("base_height", coin.position.y)
+		coin.set_meta("float_phase", float(index) * 0.48)
+		coin.collision_layer = 0
+		coin.collision_mask = 1
+		var mesh_instance := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.28
+		mesh.bottom_radius = 0.28
+		mesh.height = 0.09
+		mesh.radial_segments = 20
+		mesh_instance.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(1.0, 0.72, 0.12)
+		material.metallic = 0.78
+		material.roughness = 0.24
+		material.emission_enabled = true
+		material.emission = Color(0.9, 0.48, 0.06)
+		material.emission_energy_multiplier = 0.22
+		mesh_instance.material_override = material
+		mesh_instance.rotation_degrees.x = 90.0
+		coin.add_child(mesh_instance)
+		var collision := CollisionShape3D.new()
+		var shape := SphereShape3D.new()
+		shape.radius = 0.42
+		collision.shape = shape
+		coin.add_child(collision)
+		coin.body_entered.connect(_on_coin_body_entered.bind(coin))
+		add_child(coin)
 
 func _spawn_obstacle(z_pos: float, tall: bool) -> void:
 	var area := Area3D.new()
@@ -97,6 +164,22 @@ func _spawn_obstacle(z_pos: float, tall: bool) -> void:
 	mesh_instance.material_override = material
 	mesh_instance.position.y = 0.0
 	area.add_child(mesh_instance)
+	# Reflective hazard plate gives each obstacle a readable front-facing detail.
+	var warning_plate := MeshInstance3D.new()
+	warning_plate.name = "Reflective_Hazard_Plate"
+	var plate_mesh := BoxMesh.new()
+	plate_mesh.size = Vector3(mesh.size.x * 0.72, 0.12, 0.035)
+	warning_plate.mesh = plate_mesh
+	var plate_material := StandardMaterial3D.new()
+	plate_material.albedo_color = Color(1.0, 0.68, 0.12)
+	plate_material.metallic = 0.28
+	plate_material.roughness = 0.32
+	plate_material.emission_enabled = true
+	plate_material.emission = Color(0.55, 0.22, 0.015)
+	plate_material.emission_energy_multiplier = 0.35
+	warning_plate.material_override = plate_material
+	warning_plate.position = Vector3(0.0, obstacle_height * 0.18, 0.47)
+	area.add_child(warning_plate)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = mesh.size
