@@ -347,6 +347,9 @@ def add_action(name, frame_end, keyframes):
     arm.animation_data.action = action
     for frame, poses in keyframes:
         scene.frame_set(frame)
+        for pose_bone in arm.pose.bones:
+            pose_bone.rotation_mode = "XYZ"
+            pose_bone.rotation_euler = (0.0, 0.0, 0.0)
         for bone_name, rotation in poses.items():
             pose_bone = arm.pose.bones.get(bone_name)
             if pose_bone:
