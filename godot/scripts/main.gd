@@ -16,11 +16,14 @@ var shop_manager: GrishaShopManager
 var audio_manager: GrishaAudioManager
 var shop_panel: VBoxContainer
 var settings_panel: VBoxContainer
+var character_panel: VBoxContainer
 var settings_open := false
+var character_open := false
 var shop_open := false
 var wallet_coins := 0
 var rewards_settled := false
 var player: GrishaPlayerController
+var visual_root: Node3D
 var animation_controller: GrishaAnimationController
 var obstacle_generator: GrishaObstacleGenerator
 var map_manager: GrishaMapManager
@@ -43,6 +46,8 @@ var secondary_button: Button
 var map_button: Button
 var shop_button: Button
 var settings_button: Button
+var character_button: Button
+var exit_button: Button
 
 const MAP_NAMES := ["УЛИЦА", "ЗАВОД", "ЖЕЛЕЗНАЯ ДОРОГА"]
 
@@ -175,7 +180,7 @@ func _build_player() -> void:
 	collision.position.y = 1.06
 	player.add_child(collision)
 
-	var visual_root := Node3D.new()
+	visual_root = Node3D.new()
 	visual_root.name = "VisualRoot"
 	var hero_scene := load("res://assets/characters/grisha.glb") as PackedScene
 	if hero_scene != null:
@@ -361,6 +366,30 @@ func _build_touch_hud() -> void:
 	settings_panel.add_theme_constant_override("separation", 14)
 	panel.add_child(settings_panel)
 
+	character_button = Button.new()
+	character_button.text = "ПЕРСОНАЖ"
+	character_button.position = Vector2(30.0, 306.0)
+	character_button.custom_minimum_size = Vector2(190.0, 54.0)
+	character_button.add_theme_font_size_override("font_size", 18)
+	character_button.pressed.connect(_toggle_character)
+	panel.add_child(character_button)
+
+	exit_button = Button.new()
+	exit_button.text = "ВЫХОД"
+	exit_button.position = Vector2(30.0, 372.0)
+	exit_button.custom_minimum_size = Vector2(190.0, 54.0)
+	exit_button.add_theme_font_size_override("font_size", 18)
+	exit_button.pressed.connect(_on_exit_pressed)
+	panel.add_child(exit_button)
+
+	character_panel = VBoxContainer.new()
+	character_panel.visible = false
+	character_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	character_panel.position = Vector2(-250.0, -180.0)
+	character_panel.size = Vector2(500.0, 360.0)
+	character_panel.add_theme_constant_override("separation", 14)
+	panel.add_child(character_panel)
+
 
 func _show_intro() -> void:
 	game_state = GameState.INTRO
@@ -374,6 +403,9 @@ func _show_intro() -> void:
 	map_button.visible = false
 	shop_button.visible = false
 	settings_button.visible = false
+	character_button.visible = false
+	exit_button.visible = false
+	character_panel.visible = false
 	shop_panel.visible = false
 	settings_panel.visible = false
 	hud_score.visible = false
@@ -406,6 +438,10 @@ func _show_menu() -> void:
 	settings_panel.visible = false
 	shop_button.visible = true
 	settings_button.visible = true
+	character_button.visible = true
+	exit_button.visible = true
+	character_open = false
+	character_panel.visible = false
 	animation_controller.play_state("dance")
 	status_label.text = "GRISHAJUMP\n" + MAP_NAMES[selected_map] + "\nМОНЕТЫ: %d  •  РЕКОРД: %d м" % [wallet_coins, best_distance]
 	primary_button.text = "ИГРАТЬ"
@@ -440,6 +476,9 @@ func _start_run() -> void:
 	shop_panel.visible = false
 	settings_panel.visible = false
 	settings_button.visible = false
+	character_button.visible = false
+	exit_button.visible = false
+	character_panel.visible = false
 	hud_score.visible = true
 	hud_coins.visible = true
 	hud_score.text = "ДИСТАНЦИЯ  00000 м"
@@ -602,6 +641,8 @@ func _toggle_shop() -> void:
 	map_button.visible = not shop_open
 	shop_button.text = "ЗАКРЫТЬ" if shop_open else "УЛУЧШЕНИЯ"
 	settings_button.visible = not shop_open
+	character_button.visible = not shop_open
+	exit_button.visible = not shop_open
 	if shop_open:
 		_refresh_shop()
 
@@ -650,6 +691,8 @@ func _toggle_settings() -> void:
 	secondary_button.visible = not settings_open
 	map_button.visible = not settings_open
 	shop_button.visible = not settings_open
+	character_button.visible = not settings_open
+	exit_button.visible = not settings_open
 	settings_button.text = "ЗАКРЫТЬ" if settings_open else "НАСТРОЙКИ"
 	if settings_open:
 		_refresh_settings()
@@ -723,3 +766,78 @@ func _on_music_volume_changed(value: float) -> void:
 func _on_sfx_volume_changed(value: float) -> void:
 	save_manager.set_value("sfx_volume", value)
 	_apply_audio_settings()
+
+func _toggle_character() -> void:
+	if game_state != GameState.MENU:
+		return
+	character_open = true
+	character_panel.visible = true
+	status_label.visible = false
+	primary_button.visible = false
+	secondary_button.visible = false
+	map_button.visible = false
+	shop_button.visible = false
+	settings_button.visible = false
+	character_button.visible = false
+	exit_button.visible = false
+	_refresh_character_panel()
+	animation_controller.play_state("dance")
+
+func _refresh_character_panel() -> void:
+	for child in character_panel.get_children():
+		child.queue_free()
+	var heading := Label.new()
+	heading.text = "ГРИША  •  ПТТ"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 30)
+	character_panel.add_child(heading)
+
+	var description := Label.new()
+	description.text = "ОСНОВНОЙ ПЕРСОНАЖ\nПроведи пальцем по модели, чтобы повернуть её."
+	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	description.add_theme_font_size_override("font_size", 19)
+	character_panel.add_child(description)
+
+	var stats := Label.new()
+	stats.text = "РЕКОРД: %d м   •   ЗАБЕГОВ: %d\nВСЕГО МОНЕТ: %d" % [
+		int(save_manager.get_value("best_distance", 0)),
+		int(save_manager.get_value("total_runs", 0)),
+		int(save_manager.get_value("total_coins", 0))
+	]
+	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stats.add_theme_font_size_override("font_size", 18)
+	character_panel.add_child(stats)
+
+	var dance_button := Button.new()
+	dance_button.text = "ТАНЦЕВАТЬ"
+	dance_button.custom_minimum_size = Vector2(420.0, 58.0)
+	dance_button.add_theme_font_size_override("font_size", 20)
+	dance_button.pressed.connect(func(): animation_controller.play_state("dance"))
+	character_panel.add_child(dance_button)
+
+	var choose_button := Button.new()
+	choose_button.text = "ВЫБРАТЬ ГРИШУ"
+	choose_button.custom_minimum_size = Vector2(420.0, 58.0)
+	choose_button.add_theme_font_size_override("font_size", 20)
+	choose_button.pressed.connect(_on_character_chosen)
+	character_panel.add_child(choose_button)
+
+	var back_button := Button.new()
+	back_button.text = "НАЗАД"
+	back_button.custom_minimum_size = Vector2(420.0, 52.0)
+	back_button.pressed.connect(_show_menu)
+	character_panel.add_child(back_button)
+
+func _on_character_chosen() -> void:
+	save_manager.set_value("selected_character", "grisha")
+	save_manager.save_progress()
+	_show_menu()
+
+func _on_exit_pressed() -> void:
+	get_tree().quit()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not character_open:
+		return
+	if event is InputEventScreenDrag:
+		visual_root.rotate_y(event.relative.x * 0.008)
