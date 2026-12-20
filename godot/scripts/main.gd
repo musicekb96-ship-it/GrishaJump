@@ -154,6 +154,63 @@ func _build_world() -> void:
 	map_manager.configure(selected_map)
 	add_child(map_manager)
 
+	_build_menu_hero_stage()
+
+func _build_menu_hero_stage() -> void:
+	# A dedicated hero plinth gives the menu character a deliberate showcase stage.
+	var plinth := MeshInstance3D.new()
+	plinth.name = "Hero_Showcase_Plinth"
+	var plinth_mesh := CylinderMesh.new()
+	plinth_mesh.top_radius = 1.42
+	plinth_mesh.bottom_radius = 1.52
+	plinth_mesh.height = 0.16
+	plinth_mesh.radial_segments = 64
+	plinth.mesh = plinth_mesh
+	var plinth_material := StandardMaterial3D.new()
+	plinth_material.albedo_color = Color(0.025, 0.065, 0.095)
+	plinth_material.metallic = 0.72
+	plinth_material.roughness = 0.28
+	plinth.material_override = plinth_material
+	plinth.position = Vector3(-3.2, -0.105, 0.12)
+	add_child(plinth)
+
+	var rim := MeshInstance3D.new()
+	rim.name = "Hero_Showcase_Neon_Rim"
+	var rim_mesh := TorusMesh.new()
+	rim_mesh.inner_radius = 1.39
+	rim_mesh.outer_radius = 1.46
+	rim_mesh.rings = 12
+	rim_mesh.ring_segments = 64
+	rim.mesh = rim_mesh
+	var rim_material := StandardMaterial3D.new()
+	rim_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rim_material.albedo_color = Color(0.08, 0.78, 1.0)
+	rim_material.emission_enabled = true
+	rim_material.emission = Color(0.04, 0.62, 1.0)
+	rim_material.emission_energy_multiplier = 1.8
+	rim.material_override = rim_material
+	rim.position = Vector3(-3.2, -0.012, 0.12)
+	add_child(rim)
+
+	var key_light := SpotLight3D.new()
+	key_light.name = "Hero_Showcase_Key_Light"
+	key_light.position = Vector3(-4.2, 6.0, 3.8)
+	key_light.rotation_degrees = Vector3(-48.0, -12.0, 0.0)
+	key_light.light_color = Color(0.48, 0.82, 1.0)
+	key_light.light_energy = 3.0
+	key_light.spot_range = 10.0
+	key_light.spot_angle = 52.0
+	key_light.shadow_enabled = true
+	add_child(key_light)
+
+	var fill_light := OmniLight3D.new()
+	fill_light.name = "Hero_Showcase_Fill_Light"
+	fill_light.position = Vector3(-1.0, 2.8, 2.5)
+	fill_light.light_color = Color(0.58, 0.28, 1.0)
+	fill_light.light_energy = 0.8
+	fill_light.omni_range = 5.5
+	add_child(fill_light)
+
 func _build_background_silhouette() -> void:
 	var palette := [Color(0.18, 0.22, 0.29), Color(0.24, 0.25, 0.3), Color(0.3, 0.25, 0.23)]
 	for index in range(13):
@@ -431,6 +488,22 @@ func _build_touch_hud() -> void:
 	status_label.size = Vector2.ZERO
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	status_label.add_theme_font_size_override("font_size", 34)
+
+	# Wallet and best-run data sit in a compact header instead of being buried in title copy.
+	var wallet_header := Label.new()
+	wallet_header.name = "Menu_Wallet_Header"
+	wallet_header.anchor_left = 0.555
+	wallet_header.anchor_top = 0.045
+	wallet_header.anchor_right = 0.945
+	wallet_header.anchor_bottom = 0.105
+	wallet_header.offset_left = 18.0
+	wallet_header.offset_right = -18.0
+	wallet_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	wallet_header.text = "◆  %d     РЕКОРД  %d м" % [wallet_coins, best_distance]
+	wallet_header.add_theme_font_size_override("font_size", 20)
+	wallet_header.add_theme_color_override("font_color", Color(0.48, 0.88, 1.0))
+	panel.add_child(wallet_header)
+	set_meta("menu_wallet_header", wallet_header)
 	primary_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	primary_button.position = Vector2(720.0, 282.0)
 	primary_button.size = Vector2(420.0, 76.0)
