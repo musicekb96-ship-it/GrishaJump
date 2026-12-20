@@ -32,6 +32,9 @@ func play_state(state: String, blend: float = 0.12) -> void:
 	var clip := _find_clip(state)
 	if clip.is_empty():
 		return
+	var animation := animation_player.get_animation(clip)
+	if animation != null:
+		animation.loop_mode = Animation.LOOP_LINEAR if state in ["idle", "run", "dance", "jetpack_fly"] else Animation.LOOP_NONE
 	animation_player.play(clip, blend)
 
 func _find_clip(state: String) -> String:
