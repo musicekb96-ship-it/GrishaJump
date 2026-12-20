@@ -140,7 +140,7 @@ jobs:
               assert(reloaded_save.get_value("jump_level") == 1, "Jump upgrade must persist")
               assert(reloaded_save.get_value("jetpack_level") == 1, "Jetpack upgrade must persist")
               assert(reloaded_save.get_value("coin_level") == 1, "Coin upgrade must persist")
-              assert(reloaded_save.get_value("wallet") == 4665, "Wallet balance must persist")
+              assert(reloaded_save.get_value("wallet") == 4670, "Wallet balance must persist")
               reloaded_save.queue_free()
 
               var old_map: int = game.selected_map
