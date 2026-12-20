@@ -8,6 +8,10 @@ on:
       - ".github/workflows/android-godot-export.yml"
   workflow_dispatch:
 
+concurrency:
+  group: godot-android-export-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
