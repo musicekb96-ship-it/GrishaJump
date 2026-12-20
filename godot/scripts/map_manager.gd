@@ -57,6 +57,13 @@ func _build_skyline() -> void:
 		_moving_props.append(building)
 
 func _build_street() -> void:
+	# Dashed road center line scrolls toward the player.
+	for index in range(24):
+		var dash := _box_prop(Vector3(1.45, 0.035, 0.12), Color(0.88, 0.78, 0.52), Vector3(-19.0 + float(index) * 2.25, 0.015, 0.0))
+		_moving_props.append(dash)
+	for side in [-1.0, 1.0]:
+		var curb := _box_prop(Vector3(100.0, 0.16, 0.42), Color(0.48, 0.49, 0.47), Vector3(0.0, 0.08, side * 5.3))
+		curb.name = "Street_Curb"
 	for index in range(5):
 		var x := -16.0 + float(index) * 11.0
 		var shop := _box_prop(Vector3(5.0, 2.8, 1.0), Color(0.27, 0.31, 0.37), Vector3(x, 1.4, -4.6))
@@ -69,6 +76,11 @@ func _build_street() -> void:
 		_moving_props.append(lamp)
 
 func _build_factory() -> void:
+	# Industrial floor edge markings.
+	for index in range(30):
+		var stripe_color := Color(0.95, 0.62, 0.12) if index % 2 == 0 else Color(0.12, 0.14, 0.15)
+		var stripe := _box_prop(Vector3(0.72, 0.025, 0.42), stripe_color, Vector3(-20.0 + float(index) * 1.45, 0.018, 4.7))
+		_moving_props.append(stripe)
 	for index in range(5):
 		var x := -17.0 + float(index) * 11.0
 		var shed := _box_prop(Vector3(6.2, 3.2, 1.2), Color(0.25, 0.29, 0.31), Vector3(x, 1.6, -5.0))
