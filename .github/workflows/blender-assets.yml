@@ -21,6 +21,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Sync with latest main before generating assets
+        run: |
+          git fetch origin "${GITHUB_REF_NAME}"
+          git reset --hard "origin/${GITHUB_REF_NAME}"
       - name: Install Blender
         run: |
           sudo apt-get update
@@ -62,8 +66,14 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp godot/assets/characters/grisha.glb /tmp/grisha-generated.glb
+          cp godot/assets/characters/grisha_preview.png /tmp/grisha-generated-preview.png
+          git restore godot/assets/characters/grisha.glb
+          rm -rf godot/assets/characters/textures godot/assets/characters/grisha_preview.png
           git fetch origin "${GITHUB_REF_NAME}"
           git rebase "origin/${GITHUB_REF_NAME}"
+          cp /tmp/grisha-generated.glb godot/assets/characters/grisha.glb
+          cp /tmp/grisha-generated-preview.png godot/assets/characters/grisha_preview.png
           git add godot/assets/characters/grisha.glb
           if git diff --cached --quiet "origin/${GITHUB_REF_NAME}" -- godot/assets/characters/grisha.glb; then
             echo "Generated GLB already matches the remote branch."
