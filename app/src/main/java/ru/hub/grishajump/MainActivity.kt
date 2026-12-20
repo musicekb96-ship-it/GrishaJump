@@ -115,9 +115,15 @@ private class IntroView(context: Context, private val onFinished: () -> Unit) : 
     }
 }
 
-private class MenuView(context: Context, private val onPlay: () -> Unit) : View(context) {
+private class MenuView(context: Context, private val onPlay: (Int) -> Unit) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val play = RectF()
+    private val mapCards = Array(3) { RectF() }
+    private val prefs = context.getSharedPreferences("grisha_jump", Context.MODE_PRIVATE)
+    private var selectedMap = prefs.getInt("selected_map", 0).coerceIn(0, 2)
+    private val mapNames = arrayOf("УЛИЦА", "ЗАВОД", "ЖЕЛЕЗНАЯ ДОРОГА")
+    private val mapSubtitles = arrayOf("Городские препятствия", "Промышленная зона", "Рельсы и вагоны")
+
     override fun onDraw(c: Canvas) {
         super.onDraw(c)
         val w = width.toFloat()
@@ -132,34 +138,81 @@ private class MenuView(context: Context, private val onPlay: () -> Unit) : View(
         p.color = Color.WHITE
         p.textAlign = Paint.Align.CENTER
         p.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
-        p.textSize = 48f
-        c.drawText("GRISHAJUMP", w * .5f, h * .25f, p)
+        p.textSize = h*.105f
+        c.drawText("GRISHAJUMP", w * .5f, h * .20f, p)
         p.typeface = android.graphics.Typeface.DEFAULT
-        p.textSize = 19f
+        p.textSize = h*.035f
         p.color = Color.rgb(205, 220, 244)
-        c.drawText("ПРИКЛЮЧЕНИЕ ГРИШИ НАЧИНАЕТСЯ", w * .5f, h * .34f, p)
-        play.set(w * .34f, h * .49f, w * .66f, h * .66f)
-        p.color = Color.rgb(255, 183, 64)
-        c.drawRoundRect(play, 25f, 25f, p)
-        p.color = Color.rgb(38, 35, 53)
-        p.textSize = 27f
-        p.typeface = android.graphics.Typeface.DEFAULT_BOLD
-        c.drawText("ИГРАТЬ", w * .5f, h * .60f, p)
-        p.color = Color.argb(190, 255, 255, 255)
-        p.textSize = 14f
-        p.typeface = android.graphics.Typeface.DEFAULT
-        c.drawText("Первая версия • Android", w * .5f, h * .85f, p)
+        c.drawText("ВЫБЕРИ МИР ДЛЯ ЗАБЕГА", w * .5f, h * .29f, p)
+        val gap=w*.018f
+        val cardW=(w*.78f-gap*2)/3f
+        val cardY=h*.39f
+        val cardH=h*.22f
+        for(i in 0..2) {
+            val left=w*.11f+i*(cardW+gap)
+            mapCards[i].set(left,cardY,left+cardW,cardY+cardH)
+            p.color=when(i) { 0 -> Color.rgb(43,83,115); 1 -> Color.rgb(75,73,68); else -> Color.rgb(54,65,84) }
+            c.drawRoundRect(mapCards[i],18f,18f,p)
+            p.color=when(i) { 0 -> Color.rgb(105,166,205); 1 -> Color.rgb(207,133,66); else -> Color.rgb(173,190,204) }
+            when(i) {
+                0 -> {
+                    c.drawRect(left+cardW*.12f,cardY+cardH*.30f,left+cardW*.30f,cardY+cardH*.75f,p)
+                    c.drawRect(left+cardW*.38f,cardY+cardH*.16f,left+cardW*.58f,cardY+cardH*.75f,p)
+                    c.drawRect(left+cardW*.68f,cardY+cardH*.38f,left+cardW*.86f,cardY+cardH*.75f,p)
+                }
+                1 -> {
+                    c.drawRect(left+cardW*.18f,cardY+cardH*.30f,left+cardW*.38f,cardY+cardH*.75f,p)
+                    c.drawRect(left+cardW*.48f,cardY+cardH*.18f,left+cardW*.56f,cardY+cardH*.75f,p)
+                    c.drawRect(left+cardW*.70f,cardY+cardH*.38f,left+cardW*.80f,cardY+cardH*.75f,p)
+                    c.drawRect(left+cardW*.50f,cardY+cardH*.16f,left+cardW*.54f,cardY+cardH*.05f,p)
+                }
+                else -> {
+                    c.drawRect(left+cardW*.10f,cardY+cardH*.55f,left+cardW*.90f,cardY+cardH*.62f,p)
+                    c.drawRect(left+cardW*.10f,cardY+cardH*.72f,left+cardW*.90f,cardY+cardH*.79f,p)
+                    for(k in 0..5) c.drawRect(left+cardW*(.12f+k*.14f),cardY+cardH*.50f,left+cardW*(.16f+k*.14f),cardY+cardH*.84f,p)
+                }
+            }
+            p.color=Color.WHITE
+            p.textSize=h*.032f
+            p.typeface=android.graphics.Typeface.DEFAULT_BOLD
+            c.drawText(mapNames[i],mapCards[i].centerX(),cardY+cardH*.94f,p)
+            if(i==selectedMap) {
+                p.color=Color.rgb(255,190,72)
+                p.style=Paint.Style.STROKE; p.strokeWidth=5f
+                c.drawRoundRect(mapCards[i],18f,18f,p)
+                p.style=Paint.Style.FILL
+            }
+        }
+        p.color=Color.rgb(195,211,235)
+        p.textSize=h*.025f
+        p.typeface=android.graphics.Typeface.DEFAULT
+        c.drawText(mapSubtitles[selectedMap],w*.5f,h*.68f,p)
+        play.set(w*.36f,h*.74f,w*.64f,h*.90f)
+        p.color=Color.rgb(255,183,64)
+        c.drawRoundRect(play,22f,22f,p)
+        p.color=Color.rgb(38,35,53)
+        p.textSize=h*.043f
+        p.typeface=android.graphics.Typeface.DEFAULT_BOLD
+        c.drawText("ИГРАТЬ",w*.5f,h*.845f,p)
+        p.color=Color.argb(190,255,255,255)
+        p.textSize=h*.018f
+        p.typeface=android.graphics.Typeface.DEFAULT
+        c.drawText("ANDROID • TOUCH CONTROL",w*.5f,h*.96f,p)
     }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.action == MotionEvent.ACTION_UP && play.contains(event.x, event.y)) {
-            onPlay()
-            return true
+        if(event.action==MotionEvent.ACTION_UP) {
+            for(i in 0..2) if(mapCards[i].contains(event.x,event.y)) {
+                selectedMap=i
+                prefs.edit().putInt("selected_map",selectedMap).apply()
+                invalidate()
+                return true
+            }
+            if(play.contains(event.x,event.y)) { onPlay(selectedMap); return true }
         }
         return true
     }
-}
-
-private data class Platform(var x: Float, var y: Float, var w: Float, var moving: Boolean = false)
+}private data class Platform(var x: Float, var y: Float, var w: Float, var moving: Boolean = false)
 private data class Hazard(var x: Float, var y: Float, var r: Float)
 
 private class GameView(context: Context) : View(context) {
@@ -512,7 +565,7 @@ private class GameView(context: Context) : View(context) {
  * Art is intentionally procedural placeholder geometry until the Blender character
  * and authored environment assets are integrated.
  */
-private class SideRunnerView(context: Context, private val onExit: () -> Unit) : View(context) {
+private class SideRunnerView(context: Context, private val mapIndex: Int, private val onExit: () -> Unit) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private data class Obstacle(var x: Float, val width: Float, val height: Float, val kind: Int)
     private data class Coin(var x: Float, val yOffset: Float, var taken: Boolean = false)
@@ -649,27 +702,68 @@ private class SideRunnerView(context: Context, private val onExit: () -> Unit) :
 
     private fun drawWorld(c: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
-        val bg = android.graphics.LinearGradient(0f,0f,w,h,
-            intArrayOf(Color.rgb(20,54,91),Color.rgb(30,31,66),Color.rgb(11,19,37)),
-            null,android.graphics.Shader.TileMode.CLAMP)
-        p.shader = bg; c.drawRect(0f,0f,w,h,p); p.shader = null
-        // Layered city silhouette and road; themed environments will replace this base scene.
-        p.color = Color.rgb(27,48,72)
-        for (i in 0..8) {
-            val bw = w*.11f
-            val x = i*bw
-            val bh = h*(.18f + (i%4)*.055f)
-            c.drawRect(x,h*ground-bh,x+bw*.82f,h*ground,p)
-            p.color = Color.rgb(245,195,103)
-            for (j in 0..2) c.drawRect(x+10f+j*18f,h*ground-bh+15f,x+17f+j*18f,h*ground-bh+25f,p)
-            p.color = Color.rgb(27,48,72)
+        val colors = when(mapIndex) {
+            0 -> intArrayOf(Color.rgb(20,54,91),Color.rgb(30,31,66),Color.rgb(11,19,37))
+            1 -> intArrayOf(Color.rgb(76,67,53),Color.rgb(43,45,48),Color.rgb(19,24,29))
+            else -> intArrayOf(Color.rgb(31,59,82),Color.rgb(26,39,54),Color.rgb(12,21,34))
         }
-        p.color = Color.rgb(40,47,62); c.drawRect(0f,h*ground,w,h,p)
-        p.color = Color.rgb(255,185,75); c.drawRect(0f,h*ground,w,h*ground+5f,p)
-        p.color = Color.rgb(100,111,126)
-        for (i in 0..12) {
-            val x = ((i*w/12f - (elapsed*speed*.45f)% (w/12f)))
-            c.drawRoundRect(RectF(x,h*.91f,x+w*.035f,h*.925f),5f,5f,p)
+        val bg = android.graphics.LinearGradient(0f,0f,w,h,colors,null,android.graphics.Shader.TileMode.CLAMP)
+        p.shader = bg; c.drawRect(0f,0f,w,h,p); p.shader = null
+        when(mapIndex) {
+            0 -> {
+                // Street: storefronts, apartment blocks and lit windows.
+                for(i in 0..8) {
+                    val bw=w*.11f; val x=i*bw; val bh=h*(.18f+(i%4)*.055f)
+                    p.color=Color.rgb(27,48,72); c.drawRect(x,h*ground-bh,x+bw*.82f,h*ground,p)
+                    p.color=Color.rgb(245,195,103)
+                    for(j in 0..2) c.drawRect(x+10f+j*18f,h*ground-bh+15f,x+17f+j*18f,h*ground-bh+25f,p)
+                }
+                p.color=Color.rgb(40,47,62); c.drawRect(0f,h*ground,w,h,p)
+                p.color=Color.rgb(255,185,75); c.drawRect(0f,h*ground,w,h*ground+5f,p)
+                p.color=Color.rgb(100,111,126)
+                for(i in 0..12) { val x=((i*w/12f-(elapsed*speed*.45f)%(w/12f))); c.drawRoundRect(RectF(x,h*.91f,x+w*.035f,h*.925f),5f,5f,p) }
+            }
+            1 -> {
+                // Factory: industrial halls, chimneys, steam and warning stripes.
+                p.color=Color.rgb(59,64,67)
+                for(i in 0..5) {
+                    val x=i*w*.19f
+                    c.drawRect(x,h*.38f,x+w*.16f,h*ground,p)
+                    p.color=Color.rgb(94,103,105)
+                    c.drawRect(x+w*.025f,h*.29f,x+w*.055f,h*ground,p)
+                    c.drawRect(x+w*.105f,h*.20f,x+w*.135f,h*ground,p)
+                    p.color=Color.rgb(59,64,67)
+                }
+                p.color=Color.argb(85,180,190,190)
+                for(i in 0..4) c.drawCircle((i*w*.22f+elapsed*18f)%(w+w*.1f),h*(.12f+(i%2)*.07f),h*.055f,p)
+                p.color=Color.rgb(39,43,46); c.drawRect(0f,h*ground,w,h,p)
+                p.color=Color.rgb(220,153,54); c.drawRect(0f,h*ground,w,h*ground+6f,p)
+                for(i in 0..14) {
+                    val x=(i*w/14f-(elapsed*speed*.35f)%(w/14f))
+                    p.color=if(i%2==0) Color.rgb(245,180,57) else Color.rgb(36,39,42)
+                    c.drawRect(x,h*.91f,x+w*.025f,h*.935f,p)
+                }
+            }
+            else -> {
+                // Railway: distant freight cars, sleepers and twin steel rails.
+                p.color=Color.rgb(47,65,78)
+                for(i in 0..4) {
+                    val x=i*w*.23f-(elapsed*speed*.10f)%(w*.23f)
+                    c.drawRoundRect(RectF(x,h*.39f,x+w*.20f,h*.67f),9f,9f,p)
+                    p.color=Color.rgb(135,91,58)
+                    c.drawRect(x+w*.015f,h*.43f,x+w*.185f,h*.46f,p)
+                    p.color=Color.rgb(47,65,78)
+                }
+                p.color=Color.rgb(43,47,51); c.drawRect(0f,h*ground,w,h,p)
+                for(i in 0..20) {
+                    val x=(i*w/20f-(elapsed*speed*.55f)%(w/20f))
+                    p.color=Color.rgb(117,81,53)
+                    c.drawRoundRect(RectF(x,h*.83f,x+w*.045f,h*.96f),3f,3f,p)
+                }
+                p.color=Color.rgb(163,176,183)
+                c.drawRect(0f,h*.855f,w,h*.875f,p)
+                c.drawRect(0f,h*.935f,w,h*.955f,p)
+            }
         }
         obstacles.forEach { o ->
             val y=h*ground-o.height
@@ -701,7 +795,7 @@ private class SideRunnerView(context: Context, private val onExit: () -> Unit) :
         }
         // HUD
         p.color=Color.WHITE; p.textAlign=Paint.Align.LEFT; p.textSize=h*.035f
-        c.drawText("СЧЁТ  $score",w*.035f,h*.07f,p)
+        c.drawText(arrayOf("УЛИЦА","ЗАВОД","Ж/Д")[mapIndex],w*.035f,h*.17f,p)\n        c.drawText("СЧЁТ  $score",w*.035f,h*.07f,p)
         c.drawText("МОНЕТЫ  $bankCoins (+$runCoins)",w*.035f,h*.12f,p)
         p.textAlign=Paint.Align.RIGHT
         c.drawText("РЕКОРД  $best",w*.86f,h*.07f,p)
