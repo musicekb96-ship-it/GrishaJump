@@ -432,6 +432,58 @@ for source_obj in list(scene.objects):
         bpy.context.view_layer.objects.active = source_obj
         bpy.ops.object.convert(target="MESH")
 
+# Give converted face/clothing details bone weights as well.
+def detail_bone(name):
+    upper = name.upper()
+    if upper.startswith(("CAP_", "EYE", "IRIS", "PUPIL", "EYEBROW", "NOSE", "EAR_", "HAIR_", "SMILE")):
+        return "head"
+    if upper.startswith(("SNEAKER_", "SHOE_")):
+        return "foot.L" if upper.endswith("_L") else "foot.R"
+    if upper.startswith(("SLEEVE_SEAM_",)):
+        return "upper_arm.L" if upper.endswith("_L") else "upper_arm.R"
+    if upper.startswith(("JACKET_", "POCKET_", "HOODIE_", "CHEST_", "JETPACK_")):
+        return "spine"
+    return "spine"
+
+for obj in list(scene.objects):
+    if obj.type != "MESH":
+        continue
+    if not any(mod.type == "ARMATURE" for mod in obj.modifiers):
+        bone_name = detail_bone(obj.name)
+        group = obj.vertex_groups.new(name=bone_name)
+        group.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+        modifier = obj.modifiers.new("Deform_" + bone_name, "ARMATURE")
+        modifier.object = arm
+        obj.parent = arm
+
+# Merge mesh islands by material to reduce mobile draw calls while retaining bone groups.
+material_groups = {}
+for obj in list(scene.objects):
+    if obj.type == "MESH":
+        material_name = obj.data.materials[0].name if obj.data.materials else "Unassigned"
+        material_groups.setdefault(material_name, []).append(obj)
+
+for material_name, objects in material_groups.items():
+    if len(objects) < 2:
+        continue
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.object.join()
+    merged = bpy.context.view_layer.objects.active
+    merged.name = "Grisha_" + material_name
+    merged.parent = arm
+    armature_modifiers = [mod for mod in merged.modifiers if mod.type == "ARMATURE"]
+    if armature_modifiers:
+        keep = armature_modifiers[0]
+        keep.object = arm
+        for extra in armature_modifiers[1:]:
+            merged.modifiers.remove(extra)
+    else:
+        modifier = merged.modifiers.new("Grisha_Armature", "ARMATURE")
+        modifier.object = arm
+
 # Select the complete character and export embedded PBR textures plus NLA animations.
 bpy.ops.object.select_all(action="SELECT")
 bpy.context.view_layer.objects.active = arm
