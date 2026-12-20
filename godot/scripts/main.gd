@@ -979,7 +979,9 @@ func _on_player_landed() -> void:
 	audio_manager.play_event("land")
 	animation_controller.play_state("landing")
 	await get_tree().create_timer(0.32).timeout
-	if game_state == GameState.RUNNING and player.is_on_floor():
+	# A buffered jump or a power-up may have started a newer clip during the
+	# landing blend. Never let this delayed callback overwrite that animation.
+	if game_state == GameState.RUNNING and player.is_on_floor() and animation_controller.current_state == "landing":
 		animation_controller.play_state("run")
 
 func _on_player_jumped() -> void:
@@ -1004,7 +1006,9 @@ func _on_jetpack_started() -> void:
 func _on_jetpack_ended() -> void:
 	animation_controller.play_state("jetpack_end")
 	await get_tree().create_timer(0.28).timeout
-	if game_state == GameState.RUNNING:
+	# Do not replace a jump/death/landing clip if another state began while
+	# the jetpack shutdown animation was blending out.
+	if game_state == GameState.RUNNING and animation_controller.current_state == "jetpack_end":
 		animation_controller.play_state("fall" if not player.is_on_floor() else "run")
 
 
