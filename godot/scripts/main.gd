@@ -364,11 +364,14 @@ func _show_game_over() -> void:
 	jetpack_button.visible = false
 	obstacle_generator.set_run_active(false)
 	if not rewards_settled:
-		var payout := coins * shop_manager.get_coin_multiplier(save_manager)
+		var payout := coins
 		wallet_coins += payout
 		save_manager.set_value("wallet", wallet_coins)
 		best_distance = maxi(best_distance, int(distance_score))
 		save_manager.set_value("best_distance", best_distance)
+		save_manager.set_value("total_runs", int(save_manager.get_value("total_runs", 0)) + 1)
+		save_manager.set_value("total_distance", int(save_manager.get_value("total_distance", 0)) + int(distance_score))
+		save_manager.set_value("total_coins", int(save_manager.get_value("total_coins", 0)) + payout)
 		save_manager.save_progress()
 		rewards_settled = true
 	status_label.visible = true
