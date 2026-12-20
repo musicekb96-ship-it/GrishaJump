@@ -539,7 +539,7 @@ void fragment() {
 	_style_menu_button(character_button)
 
 	exit_button = Button.new()
-	exit_button.text = "ВЫХОД"
+	exit_button.text = "ВЫЙТИ ИЗ ИГРЫ"
 	exit_button.position = Vector2(30.0, 372.0)
 	exit_button.custom_minimum_size = Vector2(190.0, 54.0)
 	exit_button.add_theme_font_size_override("font_size", 18)
@@ -771,7 +771,7 @@ func _show_menu() -> void:
 		wallet_header.text = "◆  %d     РЕКОРД  %d м" % [wallet_coins, best_distance]
 	if is_instance_valid(menu_stage_root):
 		menu_stage_root.visible = true
-	primary_button.text = "ИГРАТЬ"
+	primary_button.text = "НОВАЯ ИГРА"
 	primary_button.visible = true
 	secondary_button.text = "КАРТА: " + MAP_NAMES[selected_map]
 	secondary_button.visible = true
