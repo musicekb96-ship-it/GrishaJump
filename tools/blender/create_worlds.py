@@ -29,7 +29,7 @@ def mat(name, color, metallic=0.0, rough=0.7, emission=0.0):
     import numpy as np
     seed = sum((i + 1) * ord(ch) for i, ch in enumerate(name)) & 0xffffffff
     rng = np.random.default_rng(seed)
-    size = 256
+    size = 512
     noise = rng.normal(0.0, 0.035 if metallic < 0.5 else 0.022, (size, size, 1))
     fine = rng.normal(0.0, 0.018, (size, size, 1))
     y, x = np.mgrid[0:size, 0:size]
