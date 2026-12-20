@@ -95,9 +95,30 @@ def cylinder(name, loc, radius, depth, material, rotation=(0,0,0), vertices=32):
     return o
 
 def export_biome(name):
+    # The environment is authored in a convenient Y-up layout, like the hero.
+    # Blender is Z-up; rotate the scene root before glTF's Z-up -> Y-up export
+    # so Godot receives upright buildings, rails and road geometry.
+    axis_root = bpy.data.objects.new(name.title() + "_GLTF_Axis_Conversion", None)
+    axis_root.empty_display_type = "PLAIN_AXES"
+    axis_root.location = (0.0, 0.0, 0.0)
+    axis_root.rotation_euler = (math.pi / 2.0, 0.0, 0.0)
+    bpy.context.collection.objects.link(axis_root)
+    for obj in list(bpy.context.scene.objects):
+        if obj is axis_root:
+            continue
+        obj.parent = axis_root
+        obj.matrix_parent_inverse = __import__("mathutils").Matrix.Identity(4)
+    bpy.context.view_layer.update()
     bpy.ops.object.select_all(action="SELECT")
-    bpy.context.view_layer.objects.active = bpy.context.selected_objects[0]
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"), export_format="GLB", use_selection=True, export_apply=True)
+    bpy.context.view_layer.objects.active = axis_root
+    bpy.ops.export_scene.gltf(
+        filepath=os.path.join(OUT, name + ".glb"),
+        export_format="GLB",
+        use_selection=True,
+        export_apply=True,
+        export_yup=True,
+        export_image_format="AUTO",
+    )
     print("ENVIRONMENT_EXPORTED=" + name)
 
 def street():
