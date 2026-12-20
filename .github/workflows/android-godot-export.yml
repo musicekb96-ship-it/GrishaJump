@@ -208,7 +208,7 @@ jobs:
               quit()
           GDSCRIPT
           set -o pipefail
-          timeout 180s godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot --script /tmp/grishajump-gameplay-test.gd 2>&1 | tee /tmp/godot-gameplay-test.log
+          timeout 180s godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot --quit-after 600 --script /tmp/grishajump-gameplay-test.gd 2>&1 | tee /tmp/godot-gameplay-test.log
           grep -q "GRISHA_GAMEPLAY_TEST_OK" /tmp/godot-gameplay-test.log
           if grep -E "SCRIPT ERROR:|Assertion failed|ERROR: Failed to load script" /tmp/godot-gameplay-test.log; then
             exit 1
