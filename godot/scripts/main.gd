@@ -12,6 +12,8 @@ var distance_score := 0.0
 var coins := 0
 var best_distance := 0
 var selected_map := 0
+var jetpack_available := false
+var jetpack_button: Button
 
 var hud_layer: CanvasLayer
 var hud_score: Label
@@ -149,6 +151,7 @@ func _build_generator() -> void:
 	obstacle_generator.name = "ObstacleGenerator"
 	obstacle_generator.obstacle_hit.connect(_on_obstacle_hit)
 	obstacle_generator.coin_collected.connect(_on_coin_collected)
+	obstacle_generator.powerup_collected.connect(_on_powerup_collected)
 	add_child(obstacle_generator)
 
 func _build_touch_hud() -> void:
@@ -186,6 +189,20 @@ func _build_touch_hud() -> void:
 	jump_button.add_theme_font_size_override("font_size", 24)
 	jump_button.pressed.connect(_on_jump_pressed)
 	panel.add_child(jump_button)
+
+	jetpack_button = Button.new()
+	jetpack_button.text = "РАНЕЦ"
+	jetpack_button.custom_minimum_size = Vector2(150.0, 68.0)
+	jetpack_button.anchor_top = 1.0
+	jetpack_button.anchor_bottom = 1.0
+	jetpack_button.offset_left = 30.0
+	jetpack_button.offset_top = -106.0
+	jetpack_button.offset_right = 180.0
+	jetpack_button.offset_bottom = -38.0
+	jetpack_button.add_theme_font_size_override("font_size", 21)
+	jetpack_button.visible = false
+	jetpack_button.pressed.connect(_on_jetpack_pressed)
+	panel.add_child(jetpack_button)
 
 	var pause_button := Button.new()
 	pause_button.text = "Ⅱ"
@@ -252,6 +269,8 @@ func _start_run() -> void:
 	get_tree().paused = false
 	distance_score = 0.0
 	coins = 0
+	jetpack_available = false
+	jetpack_button.visible = false
 	player.position = Vector3(-3.2, 0.0, 0.0)
 	player.velocity = Vector3.ZERO
 	obstacle_generator.reset()
@@ -328,6 +347,20 @@ func _on_obstacle_hit() -> void:
 func _on_coin_collected() -> void:
 	coins += 1
 	hud_coins.text = "◆  %d" % coins
+
+func _on_powerup_collected(kind: String) -> void:
+	if kind == "jetpack":
+		jetpack_available = true
+		jetpack_button.visible = true
+		jetpack_button.text = "РАНЕЦ ГОТОВ"
+	elif kind == "boots":
+		player.activate_super_jump(1.75)
+
+func _on_jetpack_pressed() -> void:
+	if game_state == GameState.RUNNING and jetpack_available:
+		jetpack_available = false
+		jetpack_button.visible = false
+		player.activate_jetpack(4.5)
 
 func _on_player_landed() -> void:
 	pass
