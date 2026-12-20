@@ -28,8 +28,8 @@ func _process(delta: float) -> void:
 		_timer = _rng.randf_range(spawn_interval_min, spawn_interval_max)
 
 	for item in get_children():
-		item.position.z -= base_speed * delta
-		if item.position.z < despawn_distance:
+		item.position.x -= base_speed * delta
+		if item.position.x < despawn_distance:
 			item.queue_free()
 
 func set_run_active(value: bool) -> void:
@@ -62,7 +62,7 @@ func _spawn_pattern() -> void:
 func _spawn_obstacle(z_pos: float, tall: bool) -> void:
 	var area := Area3D.new()
 	area.name = "Obstacle"
-	area.position = Vector3(-3.2, 0.58 if not tall else 0.95, z_pos)
+	area.position = Vector3(z_pos, 0.58 if not tall else 0.95, 0.0)
 	area.collision_layer = 0
 	area.collision_mask = 1
 	area.monitoring = true
@@ -88,7 +88,7 @@ func _spawn_coin_line(z_pos: float, count: int, height: float) -> void:
 	for index in range(count):
 		var coin := Area3D.new()
 		coin.name = "Coin"
-		coin.position = Vector3(-3.2, height + (0.25 if index % 2 == 0 else 0.0), z_pos + float(index) * 1.1)
+		coin.position = Vector3(z_pos + float(index) * 1.1, height + (0.25 if index % 2 == 0 else 0.0), 0.0)
 		coin.collision_layer = 0
 		coin.collision_mask = 1
 		var mesh_instance := MeshInstance3D.new()
@@ -116,7 +116,7 @@ func _spawn_coin_line(z_pos: float, count: int, height: float) -> void:
 func _spawn_powerup(z_pos: float, kind: String) -> void:
 	var pickup := Area3D.new()
 	pickup.name = "Powerup_" + kind
-	pickup.position = Vector3(-3.2, 1.15, z_pos)
+	pickup.position = Vector3(z_pos, 1.15, 0.0)
 	pickup.collision_layer = 0
 	pickup.collision_mask = 1
 	var mesh_instance := MeshInstance3D.new()
