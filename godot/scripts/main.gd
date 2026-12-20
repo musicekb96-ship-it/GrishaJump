@@ -71,6 +71,7 @@ func _process(delta: float) -> void:
 	distance_score += delta * obstacle_generator.base_speed
 	var difficulty := 10.0 + minf(distance_score / 180.0, 9.0)
 	obstacle_generator.set_difficulty_speed(difficulty)
+	map_manager.scroll_speed = obstacle_generator.base_speed * 0.72
 	if is_instance_valid(hud_score):
 		hud_score.text = "ДИСТАНЦИЯ  %05d м" % int(distance_score)
 	if is_instance_valid(hud_coins):
@@ -477,9 +478,12 @@ func _on_jetpack_pressed() -> void:
 
 func _on_player_landed() -> void:
 	animation_controller.play_state("landing")
+	await get_tree().create_timer(0.32).timeout
+	if game_state == GameState.RUNNING and player.is_on_floor():
+		animation_controller.play_state("run")
 
 func _on_player_jumped() -> void:
-	animation_controller.play_state("jump")
+	animation_controller.play_state("super_jump" if player._super_jump_multiplier > 1.0 else "jump")
 
 func _on_jetpack_started() -> void:
 	animation_controller.play_state("jetpack_start")
