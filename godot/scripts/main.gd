@@ -878,8 +878,7 @@ func _start_run() -> void:
 	jump_button.visible = true
 	pause_button.visible = true
 	visual_root.scale = Vector3.ONE * 0.72
-	player.position = Vector3(-3.2, 0.0, 0.0)
-	player.velocity = Vector3.ZERO
+	player.reset_for_run()
 	animation_controller.play_state("run")
 	obstacle_generator.reset()
 	map_manager.set_scrolling(true)

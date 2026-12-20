@@ -113,6 +113,21 @@ func get_jetpack_time_left() -> float:
 func set_jump_upgrade(level: int) -> void:
 	jump_velocity = 10.5 + clampi(level, 0, 10) * 0.65
 
+func reset_for_run() -> void:
+	position = Vector3(forward_lane_x, 0.0, 0.0)
+	velocity = Vector3.ZERO
+	_jetpack_active = false
+	_jetpack_time_left = 0.0
+	_super_jump_multiplier = 1.0
+	_coyote_time_left = coyote_time
+	_jump_buffer_left = 0.0
+	_was_airborne = false
+	_falling_animation_sent = false
+	if is_instance_valid(_jetpack_particles):
+		_jetpack_particles.emitting = false
+	if is_instance_valid(_boots_light):
+		_boots_light.visible = false
+
 func reset_to_menu_pose() -> void:
 	set_physics_process(false)
 	position = Vector3(forward_lane_x, 0.0, 0.0)
