@@ -3,8 +3,8 @@ extends Node3D
 const PLAYER_SCRIPT := preload("res://scripts/player_controller.gd")
 const GENERATOR_SCRIPT := preload("res://scripts/obstacle_generator.gd")
 
-var player: CharacterBody3D
-var obstacle_generator: Node3D
+var player: GrishaPlayerController
+var obstacle_generator: GrishaObstacleGenerator
 var run_active := true
 var distance_score := 0.0
 var hud_score: Label
@@ -75,9 +75,8 @@ func _build_world() -> void:
 	add_child(floor_body)
 
 func _build_player() -> void:
-	player = CharacterBody3D.new()
+	player = GrishaPlayerController.new()
 	player.name = "Grisha_Player"
-	player.set_script(PLAYER_SCRIPT)
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.42
@@ -104,14 +103,14 @@ func _build_player() -> void:
 	add_child(player)
 
 func _build_generator() -> void:
-	obstacle_generator = Node3D.new()
+	obstacle_generator = GrishaObstacleGenerator.new()
 	obstacle_generator.name = "ObstacleGenerator"
-	obstacle_generator.set_script(GENERATOR_SCRIPT)
 	add_child(obstacle_generator)
 
 func _build_touch_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "TouchHUD"
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(layer)
 	var panel := Control.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
