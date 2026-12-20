@@ -495,7 +495,6 @@ func _build_touch_hud() -> void:
 	status_label.offset_right = -18.0
 	status_label.offset_bottom = 0.0
 	status_label.position = Vector2.ZERO
-	status_label.size = Vector2.ZERO
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	status_label.add_theme_font_size_override("font_size", 34)
 
