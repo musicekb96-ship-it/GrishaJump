@@ -248,6 +248,9 @@ def text_object(name, body, location, rotation, size, material):
     font = bpy.data.curves.new(name + "_Font", "FONT")
     font.body = body
     font.size = size
+    cyrillic_font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    if os.path.exists(cyrillic_font_path):
+        font.font = bpy.data.fonts.load(cyrillic_font_path)
     font.extrude = 0.002
     font.bevel_depth = 0.0008
     font.align_x = "CENTER"
