@@ -505,3 +505,232 @@ private class GameView(context: Context) : View(context) {
         return true
     }
 }
+
+
+/**
+ * First landscape side-runner gameplay slice.
+ * Art is intentionally procedural placeholder geometry until the Blender character
+ * and authored environment assets are integrated.
+ */
+private class SideRunnerView(context: Context, private val onExit: () -> Unit) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private data class Obstacle(var x: Float, val width: Float, val height: Float, val kind: Int)
+    private data class Coin(var x: Float, val yOffset: Float, var taken: Boolean = false)
+    private val obstacles = mutableListOf<Obstacle>()
+    private val coins = mutableListOf<Coin>()
+    private var lastFrame = System.nanoTime()
+    private var elapsed = 0f
+    private var speed = 440f
+    private var playerY = 0f
+    private var playerVY = 0f
+    private var grounded = true
+    private var jetpackUntil = 0f
+    private var jetpackFuel = 0f
+    private var score = 0
+    private var runCoins = 0
+    private var bankCoins = context.getSharedPreferences("grisha_jump", Context.MODE_PRIVATE).getInt("coins", 0)
+    private var best = context.getSharedPreferences("grisha_jump", Context.MODE_PRIVATE).getInt("runner_best", 0)
+    private var paused = false
+    private var dead = false
+    private var started = false
+    private var nextSpawn = 0f
+    private var mapIndex = 0
+    private val ground = 0.78f
+    private val pauseRect = RectF()
+    private val jetRect = RectF()
+
+    override fun onDraw(c: Canvas) {
+        super.onDraw(c)
+        if (width <= 0 || height <= 0) return
+        val now = System.nanoTime()
+        val dt = ((now - lastFrame) / 1e9f).coerceIn(0f, .033f)
+        lastFrame = now
+        if (started && !paused && !dead) update(dt)
+        drawWorld(c)
+        postInvalidateOnAnimation()
+    }
+
+    private fun resetRun() {
+        elapsed = 0f; speed = width * .62f
+        playerY = height * ground; playerVY = 0f; grounded = true
+        jetpackUntil = 0f; jetpackFuel = 0f
+        score = 0; runCoins = 0
+        obstacles.clear(); coins.clear()
+        nextSpawn = .8f
+        dead = false; paused = false; started = true
+    }
+
+    private fun update(dt: Float) {
+        elapsed += dt
+        speed = (width * (.62f + elapsed * .0035f)).coerceAtMost(width * 1.05f)
+        if (elapsed >= nextSpawn) {
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val kind = Random.nextInt(0, 3)
+            val ow = w * (.055f + Random.nextFloat() * .035f)
+            val oh = h * (.09f + Random.nextFloat() * .12f)
+            obstacles.add(Obstacle(w + 20f, ow, oh, kind))
+            // A varied, optional coin arc after the obstacle; not every spawn is identical.
+            if (Random.nextFloat() < .72f) {
+                val count = Random.nextInt(2, 6)
+                for (i in 0 until count) coins.add(Coin(w + ow + w*.08f + i*w*.045f,
+                    h * (.10f + Random.nextFloat() * .025f)))
+            }
+            nextSpawn = elapsed + Random.nextFloat() * .95f + .85f
+        }
+        val moving = speed * dt
+        obstacles.forEach { it.x -= moving }
+        obstacles.removeAll { it.x + it.width < -20f }
+        coins.forEach { it.x -= moving }
+        coins.removeAll { it.x < -30f || it.taken }
+
+        val px = width * .19f
+        val baseY = height * ground
+        val flying = elapsed < jetpackUntil
+        if (flying) {
+            playerY = height * .38f + kotlin.math.sin(elapsed * 9f) * height * .025f
+            playerVY = 0f
+        } else {
+            playerVY += height * 2.7f * dt
+            playerY += playerVY * dt
+            if (playerY >= baseY) { playerY = baseY; playerVY = 0f; grounded = true }
+        }
+        val playerBox = RectF(px-width*.035f, playerY-height*.16f, px+width*.035f, playerY)
+        if (!flying && obstacles.any { o ->
+            val box = RectF(o.x, baseY-o.height, o.x+o.width, baseY)
+            RectF.intersects(playerBox, box)
+        }) {
+            dead = true
+            bankCoins += runCoins
+            context.getSharedPreferences("grisha_jump", Context.MODE_PRIVATE).edit()
+                .putInt("coins", bankCoins).apply()
+            if (score > best) {
+                best = score
+                context.getSharedPreferences("grisha_jump", Context.MODE_PRIVATE).edit()
+                    .putInt("runner_best", best).apply()
+            }
+        }
+        coins.forEach { coin ->
+            val cy = baseY - height * coin.yOffset
+            val dx = coin.x - px
+            val dy = cy - (playerY - height*.08f)
+            if (dx*dx + dy*dy < (width*.055f)*(width*.055f)) {
+                coin.taken = true
+                runCoins++
+            }
+        }
+        score += (dt * 100).toInt()
+    }
+
+    private fun jump() {
+        if (!started || dead) { resetRun(); return }
+        if (paused) return
+        if (grounded) {
+            playerVY = -height * 1.22f
+            grounded = false
+        }
+    }
+
+    private fun activateJetpack() {
+        if (!started || dead || paused) return
+        val duration = 2.2f // Shop upgrade will drive this value in the shop milestone.
+        if (jetpackFuel <= 0f) jetpackFuel = duration
+        if (jetpackFuel > 0f) {
+            jetpackUntil = elapsed + jetpackFuel
+            jetpackFuel = 0f
+        }
+    }
+
+    private fun drawWorld(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val bg = android.graphics.LinearGradient(0f,0f,w,h,
+            intArrayOf(Color.rgb(20,54,91),Color.rgb(30,31,66),Color.rgb(11,19,37)),
+            null,android.graphics.Shader.TileMode.CLAMP)
+        p.shader = bg; c.drawRect(0f,0f,w,h,p); p.shader = null
+        // Layered city silhouette and road; themed environments will replace this base scene.
+        p.color = Color.rgb(27,48,72)
+        for (i in 0..8) {
+            val bw = w*.11f
+            val x = i*bw
+            val bh = h*(.18f + (i%4)*.055f)
+            c.drawRect(x,h*ground-bh,x+bw*.82f,h*ground,p)
+            p.color = Color.rgb(245,195,103)
+            for (j in 0..2) c.drawRect(x+10f+j*18f,h*ground-bh+15f,x+17f+j*18f,h*ground-bh+25f,p)
+            p.color = Color.rgb(27,48,72)
+        }
+        p.color = Color.rgb(40,47,62); c.drawRect(0f,h*ground,w,h,p)
+        p.color = Color.rgb(255,185,75); c.drawRect(0f,h*ground,w,h*ground+5f,p)
+        p.color = Color.rgb(100,111,126)
+        for (i in 0..12) {
+            val x = ((i*w/12f - (elapsed*speed*.45f)% (w/12f)))
+            c.drawRoundRect(RectF(x,h*.91f,x+w*.035f,h*.925f),5f,5f,p)
+        }
+        obstacles.forEach { o ->
+            val y=h*ground-o.height
+            p.color = when(o.kind) { 0 -> Color.rgb(212,119,55); 1 -> Color.rgb(93,117,137); else -> Color.rgb(183,66,73) }
+            c.drawRoundRect(RectF(o.x,y,o.x+o.width,h*ground),9f,9f,p)
+            p.color = Color.argb(95,255,255,255)
+            c.drawRect(o.x+o.width*.12f,y+8f,o.x+o.width*.25f,h*ground-8f,p)
+        }
+        coins.forEach { coin ->
+            if (!coin.taken) {
+                val cy=h*ground-h*coin.yOffset
+                p.color=Color.rgb(255,199,48); c.drawCircle(coin.x,cy, h*.022f,p)
+                p.color=Color.rgb(255,241,165); c.drawCircle(coin.x,cy,h*.013f,p)
+            }
+        }
+        val px=w*.19f; val py=playerY.takeIf { started } ?: h*ground
+        val flying=elapsed<jetpackUntil && started && !dead
+        // Character placeholder silhouette; final model will be a Blender-authored 3D rig.
+        p.color=Color.argb(70,0,0,0); c.drawOval(px-w*.045f,h*ground-8f,px+w*.045f,h*ground+8f,p)
+        p.color=Color.rgb(40,57,84); c.drawRoundRect(RectF(px-w*.025f,py-h*.11f,px+w*.025f,py),10f,10f,p)
+        p.color=Color.rgb(246,192,142); c.drawCircle(px,py-h*.145f,h*.045f,p)
+        p.color=Color.rgb(26,31,43); c.drawArc(RectF(px-h*.048f,py-h*.195f,px+h*.048f,py-h*.105f),180f,180f,true,p)
+        p.color=Color.WHITE; p.textAlign=Paint.Align.CENTER; p.textSize=h*.016f
+        c.drawText("ПТТ",px,py-h*.16f,p)
+        if (flying) {
+            p.color=Color.rgb(255,143,45)
+            val flame=android.graphics.Path().apply { moveTo(px-w*.025f,py-h*.08f); lineTo(px-w*.05f,py+h*.04f); lineTo(px,py+h*.01f); lineTo(px+w*.05f,py+h*.04f); lineTo(px+w*.025f,py-h*.08f); close() }
+            c.drawPath(flame,p)
+        }
+        // HUD
+        p.color=Color.WHITE; p.textAlign=Paint.Align.LEFT; p.textSize=h*.035f
+        c.drawText("СЧЁТ  $score",w*.035f,h*.07f,p)
+        c.drawText("МОНЕТЫ  $bankCoins (+$runCoins)",w*.035f,h*.12f,p)
+        pauseRect.set(w*.91f,h*.035f,w*.975f,h*.14f)
+        p.color=Color.argb(210,255,255,255); c.drawRoundRect(pauseRect,14f,14f,p)
+        p.color=Color.rgb(20,30,48); p.textAlign=Paint.Align.CENTER; p.textSize=h*.045f
+        c.drawText("Ⅱ",pauseRect.centerX(),pauseRect.centerY()+h*.015f,p)
+        jetRect.set(w*.82f,h*.79f,w*.96f,h*.96f)
+        p.color=Color.argb(210,27,42,66); c.drawRoundRect(jetRect,22f,22f,p)
+        p.color=Color.WHITE; p.textSize=h*.022f
+        c.drawText("РАКЕТА",jetRect.centerX(),jetRect.centerY()+h*.008f,p)
+        if (!started || paused || dead) {
+            p.color=Color.argb(205,5,12,25); c.drawRect(0f,0f,w,h,p)
+            p.color=Color.WHITE; p.textAlign=Paint.Align.CENTER; p.textSize=h*.075f
+            val title=when { dead -> "ЗАБЕГ ОКОНЧЕН"; paused -> "ПАУЗА"; else -> "GRISHAJUMP" }
+            c.drawText(title,w*.5f,h*.40f,p)
+            p.textSize=h*.035f
+            val sub=when { dead -> "Счёт: $score   Монеты: $runCoins"; paused -> "Коснись, чтобы продолжить"; else -> "Коснись экрана, чтобы начать" }
+            c.drawText(sub,w*.5f,h*.49f,p)
+            c.drawText(if(dead) "ЕЩЁ РАЗ" else "ПРОДОЛЖИТЬ",w*.5f,h*.59f,p)
+            if (dead) c.drawText("РЕКОРД: $best",w*.5f,h*.66f,p)
+            c.drawText("В МЕНЮ",w*.5f,h*.78f,p)
+        }
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.action == MotionEvent.ACTION_DOWN) {
+            val x=event.x; val y=event.y
+            if (pauseRect.contains(x,y) && started && !dead) { paused=!paused; return true }
+            if (jetRect.contains(x,y) && started && !paused && !dead) { activateJetpack(); return true }
+            if (!started || paused || dead) {
+                if (y > height*.70f) { onExit(); return true }
+                if (paused) { paused=false; return true }
+                resetRun(); return true
+            }
+            jump(); return true
+        }
+        return true
+    }
+}
