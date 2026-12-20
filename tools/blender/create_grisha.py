@@ -10,6 +10,7 @@ from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "godot", "assets", "characters", "grisha.glb")
+PREVIEW_OUT = os.path.join(ROOT, "godot", "assets", "characters", "grisha_preview.png")
 TEX_DIR = os.path.join(ROOT, "godot", "assets", "characters", "textures")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 os.makedirs(TEX_DIR, exist_ok=True)
@@ -486,6 +487,33 @@ for material_name, objects in material_groups.items():
     else:
         modifier = merged.modifiers.new("Grisha_Armature", "ARMATURE")
         modifier.object = arm
+
+# Render a neutral review image so the hero silhouette and branding can be checked.
+scene.render.engine = "BLENDER_WORKBENCH"
+scene.render.resolution_x = 1024
+scene.render.resolution_y = 1024
+scene.render.resolution_percentage = 100
+scene.display.shading.light = "STUDIO"
+scene.display.shading.color_type = "MATERIAL"
+scene.display.shading.show_shadows = True
+scene.display.shading.show_cavity = True
+scene.display.shading.cavity_type = "WORLD"
+scene.display.shading.background_type = "WORLD"
+scene.world.color = (0.025, 0.035, 0.055)
+camera_data = bpy.data.cameras.new("Grisha_Review_Camera")
+camera = bpy.data.objects.new("Grisha_Review_Camera", camera_data)
+bpy.context.collection.objects.link(camera)
+camera.location = (5.8, 2.8, 7.0)
+camera_target = Vector((0.0, 1.75, 0.0))
+camera.rotation_euler = (camera_target - camera.location).to_track_quat("-Z", "Y").to_euler()
+camera_data.type = "ORTHO"
+camera_data.ortho_scale = 4.25
+scene.camera = camera
+scene.render.image_settings.file_format = "PNG"
+scene.render.filepath = PREVIEW_OUT
+bpy.ops.render.render(write_still=True)
+bpy.data.objects.remove(camera, do_unlink=True)
+scene.camera = None
 
 # Select the complete character and export embedded PBR textures plus NLA animations.
 bpy.ops.object.select_all(action="SELECT")
