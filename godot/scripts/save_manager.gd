@@ -1,0 +1,76 @@
+extends Node
+class_name GrishaSaveManager
+
+const SAVE_PATH := "user://grishajump_save.cfg"
+const SAVE_VERSION := 1
+
+var data: Dictionary = {
+	"wallet": 0,
+	"best_distance": 0,
+	"selected_map": 0,
+	"jump_level": 0,
+	"jetpack_level": 0,
+	"coin_level": 0,
+	"music_enabled": true,
+	"sfx_enabled": true,
+	"music_volume": 0.75,
+	"sfx_volume": 0.9
+}
+
+func _ready() -> void:
+	load_progress()
+
+func load_progress() -> void:
+	var config := ConfigFile.new()
+	var err := config.load(SAVE_PATH)
+	if err != OK:
+		return
+	var stored_version := int(config.get_value("meta", "version", 0))
+	if stored_version != SAVE_VERSION:
+		return
+	var stored: Dictionary = config.get_value("progress", "data", {})
+	var expected := str(config.get_value("meta", "checksum", ""))
+	if stored.is_empty() or expected != _checksum(stored):
+		return
+	data = _sanitize(stored)
+
+func save_progress() -> bool:
+	var config := ConfigFile.new()
+	config.set_value("meta", "version", SAVE_VERSION)
+	config.set_value("meta", "checksum", _checksum(data))
+	config.set_value("progress", "data", data)
+	return config.save(SAVE_PATH) == OK
+
+func get_value(key: String, fallback: Variant = null) -> Variant:
+	return data.get(key, fallback)
+
+func set_value(key: String, value: Variant) -> void:
+	data[key] = value
+
+func add_wallet(amount: int) -> void:
+	data["wallet"] = maxi(0, int(data.get("wallet", 0)) + amount)
+
+func _checksum(source: Dictionary) -> String:
+	var keys := source.keys()
+	keys.sort()
+	var canonical := ""
+	for key in keys:
+		canonical += "%s=%s;" % [str(key), str(source[key])]
+	var context := HashingContext.new()
+	context.start(HashingContext.HASH_SHA256)
+	context.update(canonical.to_utf8_buffer())
+	return context.finish().hex_encode()
+
+func _sanitize(source: Dictionary) -> Dictionary:
+	var clean := data.duplicate(true)
+	clean["wallet"] = clampi(int(source.get("wallet", 0)), 0, 2000000000)
+	clean["best_distance"] = clampi(int(source.get("best_distance", 0)), 0, 2000000000)
+	clean["selected_map"] = clampi(int(source.get("selected_map", 0)), 0, 2)
+	clean["jump_level"] = clampi(int(source.get("jump_level", 0)), 0, 10)
+	clean["jetpack_level"] = clampi(int(source.get("jetpack_level", 0)), 0, 10)
+	clean["coin_level"] = clampi(int(source.get("coin_level", 0)), 0, 10)
+	clean["music_enabled"] = bool(source.get("music_enabled", true))
+	clean["sfx_enabled"] = bool(source.get("sfx_enabled", true))
+	clean["music_volume"] = clampf(float(source.get("music_volume", 0.75)), 0.0, 1.0)
+	clean["sfx_volume"] = clampf(float(source.get("sfx_volume", 0.9)), 0.0, 1.0)
+	return clean
