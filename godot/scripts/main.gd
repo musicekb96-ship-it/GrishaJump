@@ -34,6 +34,7 @@ var jetpack_button: Button
 var hud_layer: CanvasLayer
 var hud_score: Label
 var hud_coins: Label
+var powerup_label: Label
 var status_label: Label
 var primary_button: Button
 var secondary_button: Button
@@ -76,6 +77,13 @@ func _process(delta: float) -> void:
 		hud_score.text = "ДИСТАНЦИЯ  %05d м" % int(distance_score)
 	if is_instance_valid(hud_coins):
 		hud_coins.text = "◆  %d" % coins
+	if is_instance_valid(powerup_label):
+		if player.is_jetpack_active():
+			powerup_label.text = "РАНЕЦ  %.1f c" % player.get_jetpack_time_left()
+		elif jetpack_available:
+			powerup_label.text = "РАНЕЦ ГОТОВ"
+		else:
+			powerup_label.text = ""
 
 func _build_world() -> void:
 	var environment_node := WorldEnvironment.new()
@@ -230,6 +238,17 @@ func _build_touch_hud() -> void:
 	hud_coins.text = "◆  0"
 	panel.add_child(hud_coins)
 
+	powerup_label = Label.new()
+	powerup_label.anchor_left = 1.0
+	powerup_label.anchor_right = 1.0
+	powerup_label.offset_left = -300.0
+	powerup_label.offset_right = -118.0
+	powerup_label.offset_top = 30.0
+	powerup_label.offset_bottom = 68.0
+	powerup_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	powerup_label.add_theme_font_size_override("font_size", 22)
+	panel.add_child(powerup_label)
+
 	var jump_button := Button.new()
 	jump_button.text = "ПРЫЖОК"
 	jump_button.custom_minimum_size = Vector2(190.0, 88.0)
@@ -346,6 +365,7 @@ func _show_menu() -> void:
 	get_tree().paused = false
 	jetpack_available = false
 	jetpack_button.visible = false
+	powerup_label.text = ""
 	shop_open = false
 	settings_open = false
 	shop_panel.visible = false
@@ -388,6 +408,7 @@ func _start_run() -> void:
 	hud_coins.visible = true
 	hud_score.text = "ДИСТАНЦИЯ  00000 м"
 	hud_coins.text = "◆  0"
+	powerup_label.text = ""
 
 func _show_pause() -> void:
 	if game_state != GameState.RUNNING:
