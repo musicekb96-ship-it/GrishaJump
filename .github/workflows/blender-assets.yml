@@ -92,7 +92,7 @@ jobs:
           mkdir -p godot/assets/environments
           cp /tmp/generated-environments/*.glb godot/assets/environments/
           git add godot/assets/characters/grisha.glb godot/assets/environments/*.glb
-          if git diff --cached --quiet "origin/${GITHUB_REF_NAME}" -- godot/assets/characters/grisha.glb; then
+          if git diff --cached --quiet "origin/${GITHUB_REF_NAME}"; then
             echo "Generated GLB already matches the remote branch."
           else
             git commit -m "Add generated Blender Grisha hero asset"
