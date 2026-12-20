@@ -354,7 +354,7 @@ func _show_game_over() -> void:
 	game_state = GameState.GAME_OVER
 	jetpack_button.visible = false
 	obstacle_generator.set_run_active(false)
-if not rewards_settled:
+	if not rewards_settled:
 		var payout := coins * shop_manager.get_coin_multiplier(save_manager)
 		wallet_coins += payout
 		save_manager.set_value("wallet", wallet_coins)
@@ -396,6 +396,8 @@ func _on_secondary_pressed() -> void:
 
 func _on_map_pressed() -> void:
 	selected_map = (selected_map + 1) % MAP_NAMES.size()
+	save_manager.set_value("selected_map", selected_map)
+	save_manager.save_progress()
 	map_button.text = MAP_NAMES[selected_map]
 	if game_state == GameState.MENU:
 		status_label.text = "GRISHAJUMP\n" + MAP_NAMES[selected_map]
@@ -466,6 +468,7 @@ func _buy_upgrade(upgrade_id: String) -> void:
 		player.set_jump_upgrade(int(save_manager.get_value("jump_level", 0)))
 		_refresh_shop()
 		status_label.text = "ПОКУПКА УСПЕШНА"
+		shop_button.text = "УЛУЧШЕНИЯ"
 	else:
 		status_label.text = "НЕ ХВАТАЕТ МОНЕТ"
 
