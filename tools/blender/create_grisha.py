@@ -618,6 +618,20 @@ bpy.ops.render.render(write_still=True)
 bpy.data.objects.remove(camera, do_unlink=True)
 scene.camera = None
 
+# IMPORTANT: the authoring rig is deliberately Y-up, while Blender's native scene
+# convention is Z-up. The glTF exporter applies Z-up -> glTF Y-up automatically.
+# Rotate the complete rig hierarchy to Blender Z-up immediately before export;
+# the exporter's conversion then restores the intended upright Y-up model in Godot.
+axis_root = bpy.data.objects.new("Grisha_GLTF_Axis_Conversion", None)
+axis_root.empty_display_type = "PLAIN_AXES"
+axis_root.location = (0.0, 0.0, 0.0)
+axis_root.rotation_euler = (math.pi / 2.0, 0.0, 0.0)
+bpy.context.collection.objects.link(axis_root)
+arm.parent = axis_root
+arm.matrix_parent_inverse.identity()
+bpy.context.view_layer.update()
+print("GRISHA_GLTF_AXIS_CONVERSION=Y_UP_TO_Z_UP_BEFORE_GLTF_EXPORT")
+
 # Select the complete character and export embedded PBR textures plus NLA animations.
 bpy.ops.object.select_all(action="SELECT")
 bpy.context.view_layer.objects.active = arm
