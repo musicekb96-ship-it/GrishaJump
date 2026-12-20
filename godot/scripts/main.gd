@@ -430,7 +430,7 @@ func _build_touch_hud() -> void:
 
 	shop_panel = VBoxContainer.new()
 	shop_panel.visible = false
-	shop_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	shop_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	shop_panel.position = Vector2(-220.0, -170.0)
 	shop_panel.position = Vector2(720.0, 170.0)
 	shop_panel.size = Vector2(420.0, 430.0)
@@ -448,7 +448,7 @@ func _build_touch_hud() -> void:
 
 	settings_panel = VBoxContainer.new()
 	settings_panel.visible = false
-	settings_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	settings_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	settings_panel.position = Vector2(-220.0, -160.0)
 	settings_panel.position = Vector2(720.0, 170.0)
 	settings_panel.size = Vector2(420.0, 430.0)
@@ -475,7 +475,7 @@ func _build_touch_hud() -> void:
 
 	character_panel = VBoxContainer.new()
 	character_panel.visible = false
-	character_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	character_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	character_panel.position = Vector2(-250.0, -180.0)
 	character_panel.position = Vector2(720.0, 170.0)
 	character_panel.size = Vector2(420.0, 430.0)
