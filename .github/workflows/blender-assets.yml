@@ -50,6 +50,13 @@ jobs:
           assert gltf.get("images"), "No embedded PBR textures exported"
           print(f"GLB valid: {len(gltf['meshes'])} meshes, {len(gltf['skins'])} skin(s), {len(names)} clips, {len(gltf['images'])} images")
           PY
+      - name: Import and smoke-test the Blender asset in Godot 4.8
+        run: |
+          curl -L --fail --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.8-stable_linux.x86_64
+          godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --editor --path godot --quit
+          godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot --quit-after 5
       - name: Commit generated hero asset
         run: |
           git config user.name "github-actions[bot]"
