@@ -100,6 +100,57 @@ jobs:
             exit 1
           fi
 
+      - name: Gameplay lifecycle integration test
+        run: |
+          cat > /tmp/grishajump-gameplay-test.gd <<'GDSCRIPT'
+          extends SceneTree
+
+          func _initialize() -> void:
+              call_deferred("_run")
+
+          func _run() -> void:
+              var packed := load("res://scenes/main.tscn") as PackedScene
+              assert(packed != null, "Main scene must load")
+              var game := packed.instantiate()
+              root.add_child(game)
+              await process_frame
+              await process_frame
+
+              # Menu/shop/map wiring must be alive before the first run.
+              game.game_state = 1 # MENU
+              game._toggle_shop()
+              assert(game.shop_panel.visible, "Shop must open from menu")
+              game._toggle_shop()
+              assert(not game.shop_panel.visible, "Shop must close from menu")
+              var old_map: int = game.selected_map
+              game._on_map_pressed()
+              assert(game.selected_map == (old_map + 1) % game.MAP_NAMES.size(), "Map selection must advance")
+
+              # Exercise the complete run -> pause -> resume -> results lifecycle.
+              game._start_run()
+              assert(game.game_state == 2, "Starting a run must enter RUNNING")
+              assert(not paused, "Starting a run must unpause the scene tree")
+              game._show_pause()
+              assert(game.game_state == 3, "Pause must enter PAUSED")
+              assert(paused, "Pause must freeze the scene tree")
+              game._on_primary_pressed()
+              assert(game.game_state == 2, "Continue must restore RUNNING")
+              assert(not paused, "Continue must unpause the scene tree")
+              game.distance_score = 125.0
+              game.coins = 7
+              game._show_game_over()
+              assert(game.game_state == 4, "Results must enter GAME_OVER")
+              assert(game.rewards_settled, "Results must settle rewards exactly once")
+              print("GRISHA_GAMEPLAY_TEST_OK")
+              quit()
+          GDSCRIPT
+          set -o pipefail
+          godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot --script /tmp/grishajump-gameplay-test.gd 2>&1 | tee /tmp/godot-gameplay-test.log
+          grep -q "GRISHA_GAMEPLAY_TEST_OK" /tmp/godot-gameplay-test.log
+          if grep -E "SCRIPT ERROR:|Assertion failed|ERROR: Failed to load script" /tmp/godot-gameplay-test.log; then
+            exit 1
+          fi
+
       - name: Export Godot Android debug APK
         run: |
           mkdir -p godot/build
