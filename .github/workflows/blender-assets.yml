@@ -48,6 +48,7 @@ jobs:
           missing = {clip for clip in expected if not any(clip.lower() in name.lower() for name in names)}
           assert not missing, f"Missing animation clips: {sorted(missing)}; got {sorted(names)}"
           assert gltf.get("images"), "No embedded PBR textures exported"
+          assert __import__("os").path.getsize("godot/assets/characters/grisha_preview.png") > 10000, "Preview render missing or empty"
           print(f"GLB valid: {len(gltf['meshes'])} meshes, {len(gltf['skins'])} skin(s), {len(names)} clips, {len(gltf['images'])} images")
           PY
       - name: Import and smoke-test the Blender asset in Godot 4.8
@@ -74,5 +75,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: GrishaJump-Blender-hero-GLB
-          path: godot/assets/characters/grisha.glb
+          path: |
+            godot/assets/characters/grisha.glb
+            godot/assets/characters/grisha_preview.png
           if-no-files-found: error
