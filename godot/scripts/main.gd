@@ -5,6 +5,7 @@ const GENERATOR_SCRIPT := preload("res://scripts/obstacle_generator.gd")
 const SAVE_SCRIPT := preload("res://scripts/save_manager.gd")
 const SHOP_SCRIPT := preload("res://scripts/shop_manager.gd")
 const AUDIO_SCRIPT := preload("res://scripts/audio_manager.gd")
+const MAP_SCRIPT := preload("res://scripts/map_manager.gd")
 
 enum GameState { MENU, RUNNING, PAUSED, GAME_OVER }
 
@@ -18,6 +19,7 @@ var wallet_coins := 0
 var rewards_settled := false
 var player: GrishaPlayerController
 var obstacle_generator: GrishaObstacleGenerator
+var map_manager: GrishaMapManager
 var distance_score := 0.0
 var coins := 0
 var best_distance := 0
@@ -125,7 +127,10 @@ func _build_world() -> void:
 	ground.position.y = -0.25
 	add_child(ground)
 
-	_build_background_silhouette()
+	map_manager = GrishaMapManager.new()
+	map_manager.name = "MapManager"
+	map_manager.configure(selected_map)
+	add_child(map_manager)
 
 func _build_background_silhouette() -> void:
 	var palette := [Color(0.18, 0.22, 0.29), Color(0.24, 0.25, 0.3), Color(0.3, 0.25, 0.23)]
@@ -298,6 +303,7 @@ func _build_touch_hud() -> void:
 
 func _show_menu() -> void:
 	game_state = GameState.MENU
+	map_manager.set_scrolling(false)
 	get_tree().paused = false
 	jetpack_available = false
 	jetpack_button.visible = false
@@ -323,6 +329,7 @@ func _start_run() -> void:
 	player.position = Vector3(-3.2, 0.0, 0.0)
 	player.velocity = Vector3.ZERO
 	obstacle_generator.reset()
+	map_manager.set_scrolling(true)
 	game_state = GameState.RUNNING
 	status_label.visible = false
 	primary_button.visible = false
@@ -339,6 +346,7 @@ func _show_pause() -> void:
 	if game_state != GameState.RUNNING:
 		return
 	game_state = GameState.PAUSED
+	map_manager.set_scrolling(false)
 	obstacle_generator.set_run_active(false)
 	get_tree().paused = true
 	status_label.visible = true
@@ -352,6 +360,7 @@ func _show_game_over() -> void:
 	if game_state != GameState.RUNNING:
 		return
 	game_state = GameState.GAME_OVER
+	map_manager.set_scrolling(false)
 	jetpack_button.visible = false
 	obstacle_generator.set_run_active(false)
 	if not rewards_settled:
@@ -382,6 +391,7 @@ func _on_primary_pressed() -> void:
 			_start_run()
 		GameState.PAUSED:
 			game_state = GameState.RUNNING
+			map_manager.set_scrolling(true)
 			get_tree().paused = false
 			obstacle_generator.set_run_active(true)
 			status_label.visible = false
@@ -396,6 +406,7 @@ func _on_secondary_pressed() -> void:
 
 func _on_map_pressed() -> void:
 	selected_map = (selected_map + 1) % MAP_NAMES.size()
+	map_manager.configure(selected_map)
 	save_manager.set_value("selected_map", selected_map)
 	save_manager.save_progress()
 	map_button.text = MAP_NAMES[selected_map]
