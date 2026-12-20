@@ -3,6 +3,8 @@ package ru.hub.grishajump
 import android.app.Activity
 import android.content.Context
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.view.MotionEvent
 import android.graphics.Canvas
@@ -17,7 +19,143 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility =
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-        setContentView(GameView(this))
+        showIntro()
+    }
+
+    private fun showIntro() {
+        setContentView(IntroView(this) { showMenu() })
+    }
+
+    private fun showMenu() {
+        setContentView(MenuView(this) { setContentView(GameView(this)) })
+    }
+}
+
+private class IntroView(context: Context, private val onFinished: () -> Unit) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val start = System.nanoTime()
+    private var finished = false
+
+    override fun onDraw(c: Canvas) {
+        super.onDraw(c)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+        c.drawColor(Color.rgb(9, 17, 38))
+        p.shader = android.graphics.LinearGradient(0f, 0f, w, h,
+            Color.rgb(19, 53, 91), Color.rgb(37, 17, 66), android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w, h, p)
+        p.shader = null
+        val t = (System.nanoTime() - start) / 1_000_000_000f
+        val cx = w * .5f
+        val cy = h * .53f
+        val bounce = kotlin.math.abs(kotlin.math.sin(t * 5.2f)) * h * .035f
+        val lean = kotlin.math.sin(t * 5.2f) * 9f
+        // Temporary animated 2D stand-in for the final Blender character.
+        p.color = Color.argb(55, 0, 0, 0)
+        c.drawOval(cx - 78f, cy + 112f, cx + 78f, cy + 135f, p)
+        c.save()
+        c.translate(cx, cy - bounce)
+        c.rotate(lean)
+        p.color = Color.rgb(38, 58, 88)
+        c.drawRoundRect(RectF(-36f, 12f, 36f, 103f), 22f, 22f, p)
+        p.color = Color.rgb(244, 190, 132)
+        c.drawCircle(0f, -24f, 39f, p)
+        p.color = Color.rgb(25, 30, 43)
+        c.drawArc(RectF(-42f, -68f, 42f, -4f), 180f, 180f, true, p)
+        c.drawRect(-42f, -38f, 42f, -27f, p)
+        p.color = Color.WHITE
+        p.textSize = 13f
+        p.textAlign = Paint.Align.CENTER
+        c.drawText("ПТТ", 0f, -42f, p)
+        p.color = Color.rgb(35, 40, 55)
+        c.drawCircle(-13f, -28f, 4f, p)
+        c.drawCircle(13f, -28f, 4f, p)
+        p.color = Color.rgb(255, 214, 154)
+        p.strokeWidth = 5f
+        p.strokeCap = Paint.Cap.ROUND
+        val armSwing = kotlin.math.sin(t * 7f) * 42f
+        c.save()
+        c.rotate(-55f + armSwing, -30f, 27f)
+        c.drawLine(-30f, 27f, -58f, 75f, p)
+        c.restore()
+        c.save()
+        c.rotate(55f - armSwing, 30f, 27f)
+        c.drawLine(30f, 27f, 58f, 75f, p)
+        c.restore()
+        p.color = Color.rgb(29, 37, 56)
+        val legSwing = kotlin.math.sin(t * 7f) * 28f
+        c.save()
+        c.rotate(legSwing, -16f, 92f)
+        c.drawRoundRect(RectF(-25f, 86f, -8f, 139f), 8f, 8f, p)
+        c.restore()
+        c.save()
+        c.rotate(-legSwing, 16f, 92f)
+        c.drawRoundRect(RectF(8f, 86f, 25f, 139f), 8f, 8f, p)
+        c.restore()
+        c.restore()
+        p.color = Color.WHITE
+        p.textAlign = Paint.Align.CENTER
+        p.textSize = 46f
+        p.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+        c.drawText("GRISHAJUMP", cx, h * .16f, p)
+        p.textSize = 17f
+        p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        p.color = Color.rgb(190, 211, 240)
+        c.drawText("ГРИША ВЫХОДИТ НА СТАРТ!", cx, h * .23f, p)
+        p.color = Color.argb(170, 255, 255, 255)
+        p.textSize = 14f
+        c.drawText("ПРЕДСТАВЛЯЕТ СВОЙ ТАНЕЦ", cx, h * .88f, p)
+        if (t >= 3.8f && !finished) {
+            finished = true
+            post { onFinished() }
+        } else {
+            postInvalidateOnAnimation()
+        }
+    }
+}
+
+private class MenuView(context: Context, private val onPlay: () -> Unit) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val play = RectF()
+    override fun onDraw(c: Canvas) {
+        super.onDraw(c)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        c.drawColor(Color.rgb(10, 20, 43))
+        p.shader = android.graphics.LinearGradient(0f, 0f, w, h,
+            Color.rgb(20, 68, 105), Color.rgb(42, 24, 75), android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w, h, p)
+        p.shader = null
+        p.color = Color.argb(35, 255, 255, 255)
+        c.drawCircle(w * .82f, h * .28f, h * .32f, p)
+        p.color = Color.WHITE
+        p.textAlign = Paint.Align.CENTER
+        p.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+        p.textSize = 48f
+        c.drawText("GRISHAJUMP", w * .5f, h * .25f, p)
+        p.typeface = android.graphics.Typeface.DEFAULT
+        p.textSize = 19f
+        p.color = Color.rgb(205, 220, 244)
+        c.drawText("ПРИКЛЮЧЕНИЕ ГРИШИ НАЧИНАЕТСЯ", w * .5f, h * .34f, p)
+        play.set(w * .34f, h * .49f, w * .66f, h * .66f)
+        p.color = Color.rgb(255, 183, 64)
+        c.drawRoundRect(play, 25f, 25f, p)
+        p.color = Color.rgb(38, 35, 53)
+        p.textSize = 27f
+        p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        c.drawText("ИГРАТЬ", w * .5f, h * .60f, p)
+        p.color = Color.argb(190, 255, 255, 255)
+        p.textSize = 14f
+        p.typeface = android.graphics.Typeface.DEFAULT
+        c.drawText("Первая версия • Android", w * .5f, h * .85f, p)
+    }
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.action == MotionEvent.ACTION_UP && play.contains(event.x, event.y)) {
+            onPlay()
+            return true
+        }
+        return true
     }
 }
 
