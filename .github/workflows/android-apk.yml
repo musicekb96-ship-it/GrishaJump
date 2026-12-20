@@ -20,6 +20,8 @@ jobs:
           unzip -q godot.zip -d godot-bin
           chmod +x godot-bin/Godot_v4.8-stable_linux.x86_64
           godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --editor --path godot --quit
+      - name: Smoke-test Godot main scene at runtime
+        run: godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot --quit-after 5
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -29,11 +31,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
+      - name: Build legacy Kotlin prototype debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: GrishaJump-debug-apk
+          name: GrishaJump-legacy-kotlin-prototype-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
