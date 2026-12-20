@@ -438,6 +438,10 @@ func _show_menu() -> void:
 	settings_panel.visible = false
 	shop_button.visible = true
 	settings_button.visible = true
+	status_label.visible = true
+	shop_button.text = "УЛУЧШЕНИЯ"
+	settings_button.text = "НАСТРОЙКИ"
+	character_button.text = "ПЕРСОНАЖ"
 	character_button.visible = true
 	exit_button.visible = true
 	character_open = false
