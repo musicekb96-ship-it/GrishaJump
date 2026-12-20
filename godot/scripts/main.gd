@@ -160,25 +160,32 @@ func _build_player() -> void:
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.42
-	capsule.height = 1.85
+	capsule.height = 2.12
 	collision.shape = capsule
-	collision.position.y = 0.93
+	collision.position.y = 1.06
 	player.add_child(collision)
 
-	# Physics-only silhouette. Replace with the approved Blender hero rig before art lock.
 	var visual_root := Node3D.new()
 	visual_root.name = "VisualRoot"
-	var silhouette := MeshInstance3D.new()
-	var capsule_mesh := CapsuleMesh.new()
-	capsule_mesh.radius = 0.4
-	capsule_mesh.height = 1.8
-	silhouette.mesh = capsule_mesh
-	var silhouette_mat := StandardMaterial3D.new()
-	silhouette_mat.albedo_color = Color(0.12, 0.55, 0.9)
-	silhouette_mat.roughness = 0.65
-	silhouette.material_override = silhouette_mat
-	silhouette.position.y = 0.9
-	visual_root.add_child(silhouette)
+	var hero_scene := load("res://assets/characters/grisha.glb") as PackedScene
+	if hero_scene != null:
+		var hero_instance := hero_scene.instantiate() as Node3D
+		hero_instance.name = "Grisha_Hero"
+		hero_instance.scale = Vector3.ONE * 0.72
+		visual_root.add_child(hero_instance)
+	else:
+		# Development fallback only; Blender CI generates the real hero GLB.
+		var silhouette := MeshInstance3D.new()
+		var capsule_mesh := CapsuleMesh.new()
+		capsule_mesh.radius = 0.4
+		capsule_mesh.height = 1.8
+		silhouette.mesh = capsule_mesh
+		var silhouette_mat := StandardMaterial3D.new()
+		silhouette_mat.albedo_color = Color(0.12, 0.55, 0.9)
+		silhouette_mat.roughness = 0.65
+		silhouette.material_override = silhouette_mat
+		silhouette.position.y = 0.9
+		visual_root.add_child(silhouette)
 	player.add_child(visual_root)
 	animation_controller = GrishaAnimationController.new()
 	animation_controller.name = "AnimationController"
@@ -187,6 +194,7 @@ func _build_player() -> void:
 	add_child(player)
 	player.jumped.connect(_on_player_jumped)
 	player.super_jumped.connect(_on_super_jump)
+	player.falling.connect(_on_player_falling)
 	player.landed.connect(_on_player_landed)
 	player.jetpack_started.connect(_on_jetpack_started)
 	player.jetpack_ended.connect(_on_jetpack_ended)
@@ -499,6 +507,10 @@ func _on_super_jump() -> void:
 	audio_manager.play_event("jump")
 	animation_controller.play_state("super_jump")
 
+func _on_player_falling() -> void:
+	if game_state == GameState.RUNNING:
+		animation_controller.play_state("fall")
+
 func _on_jetpack_started() -> void:
 	audio_manager.play_event("jetpack")
 	animation_controller.play_state("jetpack_start")
@@ -508,6 +520,9 @@ func _on_jetpack_started() -> void:
 
 func _on_jetpack_ended() -> void:
 	animation_controller.play_state("jetpack_end")
+	await get_tree().create_timer(0.28).timeout
+	if game_state == GameState.RUNNING:
+		animation_controller.play_state("fall" if not player.is_on_floor() else "run")
 
 
 func _toggle_shop() -> void:
