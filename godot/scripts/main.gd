@@ -653,6 +653,7 @@ func _show_intro() -> void:
 
 func _show_menu() -> void:
 	game_state = GameState.MENU
+	audio_manager.set_music_theme("menu")
 	menu_backdrop.visible = true
 	map_manager.set_scrolling(false)
 	get_tree().paused = false
@@ -718,6 +719,7 @@ func _animate_menu_entry() -> void:
 
 func _start_run() -> void:
 	get_tree().paused = false
+	audio_manager.set_music_theme("run")
 	player.set_physics_process(true)
 	distance_score = 0.0
 	coins = 0
@@ -755,6 +757,7 @@ func _start_run() -> void:
 func _show_pause() -> void:
 	if game_state != GameState.RUNNING:
 		return
+	audio_manager.set_music_theme("menu")
 	game_state = GameState.PAUSED
 	menu_stage_root.visible = false
 	jump_button.visible = false
@@ -816,6 +819,7 @@ func _on_primary_pressed() -> void:
 		GameState.MENU, GameState.GAME_OVER:
 			_start_run()
 		GameState.PAUSED:
+			audio_manager.set_music_theme("run")
 			game_state = GameState.RUNNING
 			jump_button.visible = true
 			pause_button.visible = true
