@@ -17,10 +17,49 @@ def mat(name, color, metallic=0.0, rough=0.7, emission=0.0):
     m = bpy.data.materials.new(name)
     m.diffuse_color = (*color, 1)
     m.use_nodes = True
-    p = m.node_tree.nodes.get("Principled BSDF")
-    p.inputs["Base Color"].default_value = (*color, 1)
+    nodes = m.node_tree.nodes
+    links = m.node_tree.links
+    p = nodes.get("Principled BSDF")
     p.inputs["Metallic"].default_value = metallic
     p.inputs["Roughness"].default_value = rough
+
+    # A packed, image-based surface map: subtle material grain, mottling and wear.
+    # Unlike procedural shader nodes, this texture is exported into the GLB and
+    # remains available in Godot's mobile renderer.
+    import numpy as np
+    seed = sum((i + 1) * ord(ch) for i, ch in enumerate(name)) & 0xffffffff
+    rng = np.random.default_rng(seed)
+    size = 256
+    noise = rng.normal(0.0, 0.035 if metallic < 0.5 else 0.022, (size, size, 1))
+    fine = rng.normal(0.0, 0.018, (size, size, 1))
+    y, x = np.mgrid[0:size, 0:size]
+    if "Glass" in name or "Neon" in name or "Signal" in name:
+        pattern = 0.018 * np.sin(y[..., None] * 0.11)
+    elif "Wood" in name or "Brick" in name or "Concrete" in name:
+        pattern = 0.025 * np.sin((x[..., None] + y[..., None] * 0.22) * 0.075)
+    else:
+        pattern = 0.012 * np.sin(y[..., None] * 0.24)
+    base = np.array(color, dtype=np.float32).reshape((1, 1, 3))
+    rgb = np.clip(base * (1.0 + noise + fine + pattern), 0.0, 1.0)
+    rgba = np.concatenate((rgb, np.ones((size, size, 1), dtype=np.float32)), axis=2)
+    image = bpy.data.images.new(name + "_BaseColor_256", width=size, height=size, alpha=True)
+    image.pixels.foreach_set(rgba.astype(np.float32).ravel())
+    image.pack()
+
+    tex = nodes.new("ShaderNodeTexImage")
+    tex.name = name + "_Packed_BaseColor"
+    tex.image = image
+    tex.interpolation = "Linear"
+    uv = nodes.new("ShaderNodeTexCoord")
+    links.new(uv.outputs["UV"], tex.inputs["Vector"])
+    links.new(tex.outputs["Color"], p.inputs["Base Color"])
+
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.12 if metallic < 0.5 else 0.075
+    bump.inputs["Distance"].default_value = 0.035
+    links.new(tex.outputs["Color"], bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], p.inputs["Normal"])
+
     if emission:
         p.inputs["Emission Color"].default_value = (*color, 1)
         p.inputs["Emission Strength"].default_value = emission
