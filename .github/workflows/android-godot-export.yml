@@ -235,6 +235,19 @@ jobs:
               generator._spawn_obstacle(65.0, false)
               var railway_cylinder = generator.get_child(generator.get_child_count() - 1)
               assert(railway_cylinder.get_child(2).shape is CylinderShape3D, "Rail wheel must use a cylinder collision")
+
+              # Repeated pickup bursts must share immutable color-matched GPU resources.
+              var coin_tint := Color(1.0, 0.72, 0.16)
+              generator._spawn_pickup_burst(Vector3.ZERO, coin_tint)
+              var first_coin_burst = generator.get_child(generator.get_child_count() - 1)
+              generator._spawn_pickup_burst(Vector3.ONE, coin_tint)
+              var second_coin_burst = generator.get_child(generator.get_child_count() - 1)
+              assert(first_coin_burst.process_material == second_coin_burst.process_material, "Same-color pickup bursts must share particle process material")
+              assert(first_coin_burst.draw_pass_1 == second_coin_burst.draw_pass_1, "Same-color pickup bursts must share spark geometry")
+              generator._spawn_pickup_burst(Vector3.ONE, Color(0.18, 0.88, 1.0))
+              var jetpack_burst = generator.get_child(generator.get_child_count() - 1)
+              assert(jetpack_burst.process_material != first_coin_burst.process_material, "Different pickup colors must not share tinted particle material")
+              assert(jetpack_burst.draw_pass_1 != first_coin_burst.draw_pass_1, "Different pickup colors must not share tinted spark geometry")
               generator.reset()
               print("GRISHA_TEST_STAGE: resource_cache_ok")
 
