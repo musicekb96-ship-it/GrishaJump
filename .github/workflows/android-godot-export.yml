@@ -143,6 +143,8 @@ jobs:
               assert(reloaded_save.get_value("jetpack_level") == 1, "Jetpack upgrade must persist")
               assert(reloaded_save.get_value("coin_level") == 1, "Coin upgrade must persist")
               assert(reloaded_save.get_value("wallet") == 4670, "Wallet balance must persist")
+              assert(reloaded_save.get_value("maps_visited") == [0], "New map history must default safely for existing saves")
+              assert(reloaded_save.get_value("unlocked_achievements") == [], "New achievements must default safely for existing saves")
               reloaded_save.queue_free()
 
               print("GRISHA_TEST_STAGE: economy_save_ok")
@@ -161,6 +163,12 @@ jobs:
               print("GRISHA_TEST_STAGE: maps_ok")
               game._on_map_pressed()
               assert(game.selected_map == (old_map + 1) % game.MAP_NAMES.size(), "Map selection must advance")
+              for map_id in range(3):
+                  game.selected_map = map_id
+                  game._on_map_pressed()
+              assert(game.save_manager.get_value("maps_visited").size() == 3, "Visiting all maps must be tracked without duplicates")
+              game._evaluate_achievements()
+              assert(game.save_manager.get_value("unlocked_achievements").has("all_maps"), "Visiting all three maps must unlock explorer achievement")
 
               # Power-up activation, extension and run reset must never leak state.
               game.player.activate_jetpack(2.0)
@@ -269,13 +277,18 @@ jobs:
               assert(not paused, "Returning to menu must unpause the scene tree")
               game._start_run()
               assert(game.game_state == 2, "A new run must start after Android back navigation")
-              game.distance_score = 125.0
+              game.distance_score = 1125.0
               game.coins = 7
               var wallet_before_results := int(game.save_manager.get_value("wallet", 0))
               print("GRISHA_TEST_STAGE: android_lifecycle_ok")
               game._show_game_over()
               assert(game.game_state == 4, "Results must enter GAME_OVER")
               assert(game.rewards_settled, "Results must settle rewards exactly once")
+              var unlocked: Array = game.save_manager.get_value("unlocked_achievements", [])
+              assert(unlocked.has("first_run"), "First completed run must unlock the first-run achievement")
+              assert(unlocked.has("distance_1000"), "A 1,000m run must unlock the distance achievement")
+              assert(not unlocked.has("coins_100"), "Coin achievement must remain locked below its threshold")
+              assert(game._build_achievements_summary().contains("ДОСТИЖЕНИЯ"), "Profile must render achievement progress")
               assert(int(game.save_manager.get_value("wallet", 0)) == wallet_before_results + 7, "Run rewards must be credited to wallet")
               game._show_game_over()
               assert(int(game.save_manager.get_value("wallet", 0)) == wallet_before_results + 7, "Repeated results must not duplicate rewards")

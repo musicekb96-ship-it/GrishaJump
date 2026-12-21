@@ -976,6 +976,7 @@ func _show_game_over() -> void:
 		save_manager.set_value("total_runs", int(save_manager.get_value("total_runs", 0)) + 1)
 		save_manager.set_value("total_distance", int(save_manager.get_value("total_distance", 0)) + int(distance_score))
 		save_manager.set_value("total_coins", int(save_manager.get_value("total_coins", 0)) + payout)
+		_evaluate_achievements()
 		save_manager.save_progress()
 		rewards_settled = true
 	menu_ambience.visible = true
@@ -1024,6 +1025,11 @@ func _on_map_pressed() -> void:
 	obstacle_generator.set_map(selected_map)
 	_apply_biome_atmosphere()
 	save_manager.set_value("selected_map", selected_map)
+	var visited_maps: Array = save_manager.get_value("maps_visited", [0])
+	if not visited_maps.has(selected_map):
+		visited_maps.append(selected_map)
+	save_manager.set_value("maps_visited", visited_maps)
+	_evaluate_achievements()
 	save_manager.save_progress()
 	map_button.text = MAP_NAMES[selected_map]
 	if game_state == GameState.MENU:
@@ -1270,14 +1276,22 @@ func _refresh_character_panel() -> void:
 	character_panel.add_child(description)
 
 	var stats := Label.new()
-	stats.text = "РЕКОРД: %d м   •   ЗАБЕГОВ: %d\nВСЕГО МОНЕТ: %d" % [
+	stats.text = "РЕКОРД: %d м   •   ЗАБЕГОВ: %d\nВСЕГО МОНЕТ: %d   •   ДИСТАНЦИЯ: %d м" % [
 		int(save_manager.get_value("best_distance", 0)),
 		int(save_manager.get_value("total_runs", 0)),
-		int(save_manager.get_value("total_coins", 0))
+		int(save_manager.get_value("total_coins", 0)),
+		int(save_manager.get_value("total_distance", 0))
 	]
 	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stats.add_theme_font_size_override("font_size", 18)
+	stats.add_theme_font_size_override("font_size", 16)
 	character_panel.add_child(stats)
+
+	var achievements := Label.new()
+	achievements.text = _build_achievements_summary()
+	achievements.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	achievements.add_theme_font_size_override("font_size", 15)
+	achievements.add_theme_color_override("font_color", Color(1.0, 0.79, 0.42))
+	character_panel.add_child(achievements)
 
 	var dance_button := Button.new()
 	dance_button.text = "ТАНЦЕВАТЬ"
@@ -1301,6 +1315,44 @@ func _refresh_character_panel() -> void:
 	_style_menu_button(dance_button)
 	_style_menu_button(choose_button)
 	_style_menu_button(back_button)
+
+func _build_achievements_summary() -> String:
+	var unlocked: Array = save_manager.get_value("unlocked_achievements", [])
+	var maps: Array = save_manager.get_value("maps_visited", [0])
+	var definitions := [
+		["first_run", "Первый забег", "Завершить первый забег"],
+		["distance_1000", "Тысяча метров", "Пробежать 1 000 м за один забег"],
+		["distance_5000", "Марафонец", "Пробежать 5 000 м за один забег"],
+		["coins_100", "Золотая копилка", "Собрать 100 монет за один забег"],
+		["runs_10", "Постоянство", "Завершить 10 забегов"],
+		["all_maps", "Исследователь", "Открыть все 3 локации"]
+	]
+	var lines := ["ДОСТИЖЕНИЯ  •  %d/%d" % [unlocked.size(), definitions.size()]]
+	for definition in definitions:
+		var is_unlocked: bool = unlocked.has(definition[0])
+		lines.append("%s %s — %s" % ["✓" if is_unlocked else "○", definition[1], "получено" if is_unlocked else definition[2]])
+	lines.append("ЛОКАЦИИ: %d/3" % maps.size())
+	return "\n".join(lines)
+
+func _evaluate_achievements() -> void:
+	var unlocked: Array = save_manager.get_value("unlocked_achievements", [])
+	var total_runs := int(save_manager.get_value("total_runs", 0))
+	var maps: Array = save_manager.get_value("maps_visited", [0])
+	var checks := {
+		"first_run": total_runs >= 1,
+		"distance_1000": distance_score >= 1000.0,
+		"distance_5000": distance_score >= 5000.0,
+		"coins_100": coins >= 100,
+		"runs_10": total_runs >= 10,
+		"all_maps": maps.size() >= 3
+	}
+	var changed := false
+	for achievement_id in checks:
+		if bool(checks[achievement_id]) and not unlocked.has(achievement_id):
+			unlocked.append(achievement_id)
+			changed = true
+	if changed:
+		save_manager.set_value("unlocked_achievements", unlocked)
 
 func _on_character_chosen() -> void:
 	save_manager.set_value("selected_character", "grisha")
