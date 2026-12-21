@@ -27,7 +27,7 @@ var _powerup_materials: Dictionary = {}
 var _obstacle_mesh_cache: Dictionary = {}
 var _obstacle_material_cache: Dictionary = {}
 var _obstacle_collision_cache: Dictionary = {}
-var _hazard_plate_mesh: BoxMesh
+var _hazard_plate_mesh_cache: Dictionary = {}
 var _hazard_plate_material: StandardMaterial3D
 var current_map := 0
 
@@ -55,8 +55,6 @@ func _ready() -> void:
 	_powerup_mesh.radial_segments = 24
 	_powerup_collision_shape = SphereShape3D.new()
 	_powerup_collision_shape.radius = 0.58
-	_hazard_plate_mesh = BoxMesh.new()
-	_hazard_plate_mesh.size = Vector3(1.05 * 0.72, 0.12, 0.035)
 	_hazard_plate_material = StandardMaterial3D.new()
 	_hazard_plate_material.albedo_color = Color(1.0, 0.68, 0.12)
 	_hazard_plate_material.metallic = 0.28
@@ -188,7 +186,7 @@ func _spawn_obstacle(z_pos: float, tall: bool) -> void:
 	# Reflective hazard plate gives each obstacle a readable front-facing detail.
 	var warning_plate := MeshInstance3D.new()
 	warning_plate.name = "Reflective_Hazard_Plate"
-	warning_plate.mesh = _hazard_plate_mesh
+	warning_plate.mesh = _get_hazard_plate_mesh(mesh_instance.mesh.get_aabb().size.x)
 	warning_plate.material_override = _hazard_plate_material
 	warning_plate.position = Vector3(0.0, obstacle_height * 0.18, 0.47)
 	area.add_child(warning_plate)
@@ -217,6 +215,17 @@ func _spawn_obstacle(z_pos: float, tall: bool) -> void:
 	area.add_child(collision)
 	area.body_entered.connect(_on_obstacle_body_entered)
 	add_child(area)
+
+func _get_hazard_plate_mesh(obstacle_width: float) -> BoxMesh:
+	# Keep the reflective strip proportional to each obstacle silhouette.
+	# Quantized widths let identical variants share one immutable mesh.
+	var width := snappedf(maxf(0.35, obstacle_width) * 0.72, 0.01)
+	var key := "%.2f" % width
+	if not _hazard_plate_mesh_cache.has(key):
+		var plate := BoxMesh.new()
+		plate.size = Vector3(width, 0.12, 0.035)
+		_hazard_plate_mesh_cache[key] = plate
+	return _hazard_plate_mesh_cache[key]
 
 func _spawn_coin_line(z_pos: float, count: int, height: float) -> void:
 	for index in range(count):
