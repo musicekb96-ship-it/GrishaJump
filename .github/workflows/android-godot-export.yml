@@ -208,6 +208,33 @@ jobs:
               var factory_obstacle = generator.get_child(generator.get_child_count() - 1)
               assert(factory_obstacle.get_child(0).mesh != first_obstacle.get_child(0).mesh, "Different biomes must retain distinct obstacle geometry")
               assert(factory_obstacle.get_child(0).material_override != first_obstacle.get_child(0).material_override, "Different biomes must retain distinct obstacle materials")
+
+              # Validate silhouette-specific hit shapes and reflective plate placement.
+              generator.reset()
+              generator.set_map(0)
+              generator._spawn_count = 1 # Street variant 1 is a flattened sphere.
+              generator._spawn_obstacle(55.0, false)
+              var street_sphere = generator.get_child(generator.get_child_count() - 1)
+              var street_sphere_mesh = street_sphere.get_child(0).mesh as SphereMesh
+              var street_sphere_shape = street_sphere.get_child(2).shape as SphereShape3D
+              assert(street_sphere_shape != null, "Street sphere obstacle must use a sphere collision")
+              assert(is_equal_approx(street_sphere_shape.radius, minf(street_sphere_mesh.radius, street_sphere_mesh.height * 0.5) * 0.96), "Sphere hit radius must fit the visible flattened sphere")
+              var sphere_plate = street_sphere.get_child(1)
+              var sphere_bounds = street_sphere_mesh.get_aabb()
+              assert(is_equal_approx(sphere_plate.position.z, sphere_bounds.size.z * 0.5 + 0.025), "Hazard plate must sit on the sphere front surface")
+              assert(is_equal_approx((sphere_plate.mesh as BoxMesh).size.x, snappedf(sphere_bounds.size.x * 0.72, 0.01)), "Hazard plate width must follow sphere width")
+
+              generator.set_map(1)
+              generator._spawn_count = 1 # Factory variant 1 is a cylinder.
+              generator._spawn_obstacle(60.0, false)
+              var factory_cylinder = generator.get_child(generator.get_child_count() - 1)
+              assert(factory_cylinder.get_child(2).shape is CylinderShape3D, "Factory drum must use a cylinder collision")
+
+              generator.set_map(2)
+              generator._spawn_count = 2 # Railway variant 2 is a cylinder.
+              generator._spawn_obstacle(65.0, false)
+              var railway_cylinder = generator.get_child(generator.get_child_count() - 1)
+              assert(railway_cylinder.get_child(2).shape is CylinderShape3D, "Rail wheel must use a cylinder collision")
               generator.reset()
               print("GRISHA_TEST_STAGE: resource_cache_ok")
 
