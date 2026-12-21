@@ -872,6 +872,7 @@ func _show_menu() -> void:
 	jetpack_available = false
 	jetpack_button.visible = false
 	jump_button.visible = false
+	slide_button.visible = false
 	pause_button.visible = false
 	powerup_label.text = ""
 	shop_open = false
@@ -981,6 +982,7 @@ func _show_pause() -> void:
 	game_state = GameState.PAUSED
 	menu_stage_root.visible = false
 	jump_button.visible = false
+	slide_button.visible = false
 	pause_button.visible = false
 	jetpack_button.visible = false
 	# Freeze the current pose and clip in place; do not replace an airborne/run pose with idle.
@@ -1003,6 +1005,7 @@ func _show_game_over() -> void:
 	game_state = GameState.GAME_OVER
 	menu_stage_root.visible = false
 	jump_button.visible = false
+	slide_button.visible = false
 	pause_button.visible = false
 	jetpack_button.visible = false
 	player.set_physics_process(false)
