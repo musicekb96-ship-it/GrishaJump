@@ -58,6 +58,31 @@ var _hero_rotation_velocity := 0.0
 
 const MAP_NAMES := ["УЛИЦА", "ЗАВОД", "ЖЕЛЕЗНАЯ ДОРОГА"]
 
+func _notification(what: int) -> void:
+	# Android may suspend the app when the user switches apps, opens the
+	# notification shade, or locks the screen. Never leave an active run moving
+	# invisibly in the background: pause it and require an explicit resume.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if game_state == GameState.RUNNING:
+			_show_pause()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_handle_android_back()
+
+func _handle_android_back() -> void:
+	match game_state:
+		GameState.RUNNING:
+			_show_pause()
+		GameState.PAUSED, GameState.GAME_OVER:
+			_show_menu()
+		GameState.MENU:
+			if shop_open or settings_open or character_open:
+				_show_menu()
+			else:
+				get_tree().quit()
+		GameState.INTRO:
+			# Do not interrupt the character intro animation with an accidental back press.
+			return
+
 func _ready() -> void:
 	save_manager = GrishaSaveManager.new()
 	add_child(save_manager)
