@@ -193,10 +193,25 @@ func _spawn_obstacle(z_pos: float, tall: bool) -> void:
 	warning_plate.position = Vector3(0.0, obstacle_height * 0.18, 0.47)
 	area.add_child(warning_plate)
 	var collision := CollisionShape3D.new()
-	var shape_key := "obstacle_%d" % int(tall)
+	var shape_key := "%d_%d_%d" % [current_map, int(tall), _spawn_count % 3]
 	if not _obstacle_collision_cache.has(shape_key):
-		var cached_shape := BoxShape3D.new()
-		cached_shape.size = mesh.size
+		var cached_shape: Shape3D
+		# Match the collision primitive to the visible silhouette. A generic
+		# box around round obstacles creates unfair hits at their empty corners.
+		if mesh_instance.mesh is SphereMesh:
+			var sphere_shape := SphereShape3D.new()
+			sphere_shape.radius = (mesh_instance.mesh as SphereMesh).radius * 0.96
+			cached_shape = sphere_shape
+		elif mesh_instance.mesh is CylinderMesh:
+			var cylinder_mesh := mesh_instance.mesh as CylinderMesh
+			var cylinder_shape := CylinderShape3D.new()
+			cylinder_shape.radius = maxf(cylinder_mesh.top_radius, cylinder_mesh.bottom_radius) * 0.96
+			cylinder_shape.height = cylinder_mesh.height * 0.96
+			cached_shape = cylinder_shape
+		else:
+			var box_shape := BoxShape3D.new()
+			box_shape.size = mesh_instance.mesh.get_aabb().size * 0.96
+			cached_shape = box_shape
 		_obstacle_collision_cache[shape_key] = cached_shape
 	collision.shape = _obstacle_collision_cache[shape_key]
 	area.add_child(collision)
