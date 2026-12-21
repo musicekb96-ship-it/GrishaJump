@@ -28,6 +28,8 @@ var _obstacle_mesh_cache: Dictionary = {}
 var _obstacle_material_cache: Dictionary = {}
 var _obstacle_collision_cache: Dictionary = {}
 var _hazard_plate_mesh_cache: Dictionary = {}
+var _pickup_particle_material_cache: Dictionary = {}
+var _pickup_spark_mesh_cache: Dictionary = {}
 var _hazard_plate_material: StandardMaterial3D
 var current_map := 0
 
@@ -383,6 +385,43 @@ func _get_powerup_material(kind: String) -> StandardMaterial3D:
 		_powerup_materials[kind] = material
 	return _powerup_materials[kind]
 
+func _get_pickup_particle_material(tint: Color) -> ParticleProcessMaterial:
+	var key := _pickup_color_key(tint)
+	if not _pickup_particle_material_cache.has(key):
+		var process_material := ParticleProcessMaterial.new()
+		process_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINT
+		process_material.direction = Vector3(0.0, 1.0, 0.0)
+		process_material.spread = 180.0
+		process_material.initial_velocity_min = 1.4
+		process_material.initial_velocity_max = 3.0
+		process_material.gravity = Vector3(0.0, -4.0, 0.0)
+		process_material.scale_min = 0.035
+		process_material.scale_max = 0.09
+		process_material.color = tint
+		_pickup_particle_material_cache[key] = process_material
+	return _pickup_particle_material_cache[key]
+
+func _get_pickup_spark_mesh(tint: Color) -> SphereMesh:
+	var key := _pickup_color_key(tint)
+	if not _pickup_spark_mesh_cache.has(key):
+		var spark_mesh := SphereMesh.new()
+		spark_mesh.radius = 0.065
+		spark_mesh.height = 0.13
+		spark_mesh.radial_segments = 6
+		spark_mesh.rings = 3
+		var spark_material := StandardMaterial3D.new()
+		spark_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		spark_material.albedo_color = tint
+		spark_material.emission_enabled = true
+		spark_material.emission = tint
+		spark_material.emission_energy_multiplier = 1.4
+		spark_mesh.material = spark_material
+		_pickup_spark_mesh_cache[key] = spark_mesh
+	return _pickup_spark_mesh_cache[key]
+
+func _pickup_color_key(tint: Color) -> String:
+	return "%.3f_%.3f_%.3f_%.3f" % [tint.r, tint.g, tint.b, tint.a]
+
 func _spawn_pickup_burst(at: Vector3, tint: Color) -> void:
 	var burst := GPUParticles3D.new()
 	burst.name = "Pickup_Burst"
@@ -393,29 +432,9 @@ func _spawn_pickup_burst(at: Vector3, tint: Color) -> void:
 	burst.explosiveness = 1.0
 	burst.emitting = true
 	burst.visibility_aabb = AABB(Vector3(-2.0, -2.0, -2.0), Vector3(4.0, 4.0, 4.0))
-	var process_material := ParticleProcessMaterial.new()
-	process_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINT
-	process_material.direction = Vector3(0.0, 1.0, 0.0)
-	process_material.spread = 180.0
-	process_material.initial_velocity_min = 1.4
-	process_material.initial_velocity_max = 3.0
-	process_material.gravity = Vector3(0.0, -4.0, 0.0)
-	process_material.scale_min = 0.035
-	process_material.scale_max = 0.09
-	process_material.color = tint
-	burst.process_material = process_material
-	var spark_mesh := SphereMesh.new()
-	spark_mesh.radius = 0.065
-	spark_mesh.height = 0.13
-	spark_mesh.radial_segments = 6
-	spark_mesh.rings = 3
-	var spark_material := StandardMaterial3D.new()
-	spark_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	spark_material.albedo_color = tint
-	spark_material.emission_enabled = true
-	spark_material.emission = tint
-	spark_material.emission_energy_multiplier = 1.4
-	spark_mesh.material = spark_material
-	burst.draw_pass_1 = spark_mesh
+	# Particle resources are immutable after caching; each burst owns only its
+	# lightweight emitter node while sharing color-matched simulation and mesh data.
+	burst.process_material = _get_pickup_particle_material(tint)
+	burst.draw_pass_1 = _get_pickup_spark_mesh(tint)
 	add_child(burst)
 	burst.finished.connect(burst.queue_free)
