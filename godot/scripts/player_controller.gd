@@ -21,6 +21,8 @@ var _body_collision: CollisionShape3D
 var _slide_time_left := 0.0
 var _standing_capsule_height := 2.12
 var _slide_capsule_height := 1.02
+var _slide_visual_active := false
+var _slide_restore_visual_scale := Vector3.ONE
 var _jetpack_particles: GPUParticles3D
 var _boots_light: OmniLight3D
 var _jetpack_time_left := 0.0
@@ -95,14 +97,21 @@ func is_sliding() -> bool:
 	return _slide_time_left > 0.0
 
 func _set_sliding(value: bool) -> void:
-	if not is_instance_valid(_body_collision) or not (_body_collision.shape is CapsuleShape3D):
-		return
-	var capsule := _body_collision.shape as CapsuleShape3D
-	capsule.height = _slide_capsule_height if value else _standing_capsule_height
-	_body_collision.position.y = capsule.height * 0.5
+	if value and not _slide_visual_active and is_instance_valid(_visual_root):
+		# Preserve the gameplay scale (including character-size upgrades) exactly.
+		_slide_restore_visual_scale = _visual_root.scale
+		_slide_visual_active = true
+	if is_instance_valid(_body_collision) and _body_collision.shape is CapsuleShape3D:
+		var capsule := _body_collision.shape as CapsuleShape3D
+		capsule.height = _slide_capsule_height if value else _standing_capsule_height
+		_body_collision.position.y = capsule.height * 0.5
 	if is_instance_valid(_visual_root):
-		_visual_root.scale.y = 0.58 if value else 1.0
-		_visual_root.position.y = 0.0 if value else 0.0
+		if value:
+			_visual_root.scale = Vector3(_slide_restore_visual_scale.x, _slide_restore_visual_scale.y * 0.58, _slide_restore_visual_scale.z)
+		elif _slide_visual_active:
+			_visual_root.scale = _slide_restore_visual_scale
+	if not value:
+		_slide_visual_active = false
 
 func _perform_jump() -> void:
 	if is_sliding():
@@ -120,6 +129,9 @@ func _perform_jump() -> void:
 		jumped.emit()
 
 func activate_jetpack(duration: float = 4.0) -> void:
+	if is_sliding():
+		_slide_time_left = 0.0
+		_set_sliding(false)
 	if _jetpack_active:
 		_jetpack_time_left = maxf(_jetpack_time_left, duration)
 		return

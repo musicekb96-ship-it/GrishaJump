@@ -204,6 +204,23 @@ jobs:
               game.player._physics_process(0.02)
               assert(not game.player.is_sliding(), "Slide must expire automatically")
               assert(is_equal_approx(slide_shape.height, 2.12), "Slide expiry must restore the standing hitbox")
+              # Sliding must preserve the authored run scale (0.72), not reset the hero to full size.
+              game.visual_root.scale = Vector3.ONE * 0.72
+              game.player.request_slide()
+              assert(is_equal_approx(game.visual_root.scale.y, 0.4176), "Slide must scale relative to the current gameplay size")
+              game.player._slide_time_left = 0.01
+              game.player._physics_process(0.02)
+              assert(is_equal_approx(game.visual_root.scale.y, 0.72), "Slide expiry must restore the original gameplay scale")
+              # Touch swipes map upward motion to jump and downward motion to slide.
+              game.game_state = 2 # RUNNING
+              game.player.reset_for_run()
+              assert(game._handle_gameplay_swipe(Vector2(400, 300), Vector2(400, 200)), "Up swipe must be recognized")
+              assert(game.player.velocity.y > 0.0, "Up swipe must request a jump")
+              game.player.reset_for_run()
+              assert(game._handle_gameplay_swipe(Vector2(400, 200), Vector2(400, 300)), "Down swipe must be recognized")
+              assert(game.player.is_sliding(), "Down swipe must activate slide")
+              game.game_state = 1 # MENU
+              game.player.reset_to_menu_pose()
               # Every sixth encounter must be the overhead gate that teaches the slide action.
               game.obstacle_generator.reset()
               game.obstacle_generator._spawn_count = 5

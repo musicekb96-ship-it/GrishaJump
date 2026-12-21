@@ -39,6 +39,8 @@ var jetpack_button: Button
 var jump_button: Button
 var slide_button: Button
 var pause_button: Button
+var _gameplay_touch_start := Vector2.ZERO
+var _gameplay_touch_active := false
 
 var hud_layer: CanvasLayer
 var menu_backdrop: Panel
@@ -945,6 +947,7 @@ func _start_run() -> void:
 	coins = 0
 	rewards_settled = false
 	jetpack_available = false
+	_gameplay_touch_active = false
 	jetpack_button.visible = false
 	jump_button.visible = true
 	slide_button.visible = true
@@ -1500,7 +1503,31 @@ func _on_exit_pressed() -> void:
 	get_tree().quit()
 
 func _input(event: InputEvent) -> void:
-	if not character_open:
+	if character_open:
+		if event is InputEventScreenDrag:
+			visual_root.rotate_y(event.relative.x * 0.008)
 		return
-	if event is InputEventScreenDrag:
-		visual_root.rotate_y(event.relative.x * 0.008)
+	if game_state != GameState.RUNNING or not event is InputEventScreenTouch:
+		return
+	var touch := event as InputEventScreenTouch
+	if touch.pressed:
+		var viewport_size := get_viewport_rect().size
+		var touches_control_strip := touch.position.y >= viewport_size.y * 0.78
+		var touches_pause := touch.position.x >= viewport_size.x - 130.0 and touch.position.y <= 110.0
+		_gameplay_touch_active = not touches_control_strip and not touches_pause
+		_gameplay_touch_start = touch.position
+	elif _gameplay_touch_active:
+		_gameplay_touch_active = false
+		_handle_gameplay_swipe(_gameplay_touch_start, touch.position)
+
+func _handle_gameplay_swipe(start: Vector2, finish: Vector2) -> bool:
+	if game_state != GameState.RUNNING or not is_instance_valid(player):
+		return false
+	var movement := finish - start
+	if absf(movement.y) < 58.0 or absf(movement.y) < absf(movement.x) * 1.15:
+		return false
+	if movement.y < 0.0:
+		_on_jump_pressed()
+	else:
+		_on_slide_pressed()
+	return true
