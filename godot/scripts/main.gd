@@ -93,6 +93,7 @@ func _ready() -> void:
 	wallet_coins = int(save_manager.get_value("wallet", 0))
 	best_distance = int(save_manager.get_value("best_distance", 0))
 	selected_map = int(save_manager.get_value("selected_map", 0))
+	_record_map_visit(selected_map)
 	audio_manager.configure(
 		bool(save_manager.get_value("music_enabled", true)),
 		bool(save_manager.get_value("sfx_enabled", true)),
@@ -976,6 +977,7 @@ func _show_game_over() -> void:
 		save_manager.set_value("total_runs", int(save_manager.get_value("total_runs", 0)) + 1)
 		save_manager.set_value("total_distance", int(save_manager.get_value("total_distance", 0)) + int(distance_score))
 		save_manager.set_value("total_coins", int(save_manager.get_value("total_coins", 0)) + payout)
+		_evaluate_achievements()
 		save_manager.save_progress()
 		rewards_settled = true
 	menu_ambience.visible = true
@@ -986,6 +988,48 @@ func _show_game_over() -> void:
 	primary_button.visible = true
 	secondary_button.text = "В МЕНЮ"
 	secondary_button.visible = true
+
+
+func _record_map_visit(map_id: int) -> void:
+	var visited: Array = save_manager.get_value("maps_visited", [0])
+	if map_id >= 0 and map_id < MAP_NAMES.size() and not visited.has(map_id):
+		visited.append(map_id)
+		save_manager.set_value("maps_visited", visited)
+
+func _evaluate_achievements() -> void:
+	var unlocked: Array = save_manager.get_value("unlocked_achievements", [])
+	var total_runs := int(save_manager.get_value("total_runs", 0))
+	var checks := {
+		"first_run": total_runs >= 1,
+		"distance_1000": distance_score >= 1000.0,
+		"distance_5000": distance_score >= 5000.0,
+		"coins_100": coins >= 100,
+		"runs_10": total_runs >= 10,
+		"all_maps": (save_manager.get_value("maps_visited", [0]) as Array).size() >= MAP_NAMES.size()
+	}
+	var changed := false
+	for achievement_id in checks:
+		if bool(checks[achievement_id]) and not unlocked.has(achievement_id):
+			unlocked.append(achievement_id)
+			changed = true
+	if changed:
+		save_manager.set_value("unlocked_achievements", unlocked)
+
+func _build_achievements_summary() -> String:
+	var definitions := [
+		["first_run", "Первый забег"],
+		["distance_1000", "Тысяча метров"],
+		["distance_5000", "Пять километров"],
+		["coins_100", "Золотая сотня"],
+		["runs_10", "Десять забегов"],
+		["all_maps", "Исследователь"]
+	]
+	var unlocked: Array = save_manager.get_value("unlocked_achievements", [])
+	var lines := ["ДОСТИЖЕНИЯ  %d/%d" % [unlocked.size(), definitions.size()]]
+	for definition in definitions:
+		var completed: bool = unlocked.has(definition[0])
+		lines.append("%s %s" % ["✓" if completed else "○", definition[1]])
+	return "\n".join(lines)
 
 func _on_jump_pressed() -> void:
 	if game_state == GameState.RUNNING and is_instance_valid(player):
@@ -1024,6 +1068,8 @@ func _on_map_pressed() -> void:
 	obstacle_generator.set_map(selected_map)
 	_apply_biome_atmosphere()
 	save_manager.set_value("selected_map", selected_map)
+	_record_map_visit(selected_map)
+	_evaluate_achievements()
 	save_manager.save_progress()
 	map_button.text = MAP_NAMES[selected_map]
 	if game_state == GameState.MENU:
