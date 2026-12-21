@@ -11,6 +11,8 @@ var data: Dictionary = {
 	"total_distance": 0,
 	"total_coins": 0,
 	"selected_map": 0,
+	"maps_visited": [0],
+	"unlocked_achievements": [],
 	"selected_character": "grisha",
 	"jump_level": 0,
 	"jetpack_level": 0,
@@ -73,6 +75,25 @@ func _sanitize(source: Dictionary) -> Dictionary:
 	clean["total_distance"] = clampi(int(source.get("total_distance", 0)), 0, 2000000000)
 	clean["total_coins"] = clampi(int(source.get("total_coins", 0)), 0, 2000000000)
 	clean["selected_map"] = clampi(int(source.get("selected_map", 0)), 0, 2)
+	var visited: Array = []
+	var raw_visited: Variant = source.get("maps_visited", [0])
+	if raw_visited is Array:
+		for map_value in raw_visited:
+			var map_id := int(map_value)
+			if map_id >= 0 and map_id <= 2 and not visited.has(map_id):
+				visited.append(map_id)
+	if visited.is_empty():
+		visited.append(0)
+	clean["maps_visited"] = visited
+	var allowed_achievements := ["first_run", "distance_1000", "distance_5000", "coins_100", "runs_10", "all_maps"]
+	var unlocked: Array = []
+	var raw_unlocked: Variant = source.get("unlocked_achievements", [])
+	if raw_unlocked is Array:
+		for achievement_value in raw_unlocked:
+			var achievement_id := str(achievement_value)
+			if allowed_achievements.has(achievement_id) and not unlocked.has(achievement_id):
+				unlocked.append(achievement_id)
+	clean["unlocked_achievements"] = unlocked
 	clean["selected_character"] = "grisha"
 	clean["jump_level"] = clampi(int(source.get("jump_level", 0)), 0, 10)
 	clean["jetpack_level"] = clampi(int(source.get("jetpack_level", 0)), 0, 10)
