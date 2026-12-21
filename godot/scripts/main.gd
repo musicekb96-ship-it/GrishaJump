@@ -37,6 +37,7 @@ var selected_map := 0
 var jetpack_available := false
 var jetpack_button: Button
 var jump_button: Button
+var slide_button: Button
 var pause_button: Button
 
 var hud_layer: CanvasLayer
@@ -519,6 +520,21 @@ void fragment() {
 	jump_button.pressed.connect(_on_jump_pressed)
 	panel.add_child(jump_button)
 
+	slide_button = Button.new()
+	slide_button.text = "ПОДКАТ"
+	slide_button.custom_minimum_size = Vector2(170.0, 76.0)
+	slide_button.anchor_left = 1.0
+	slide_button.anchor_top = 1.0
+	slide_button.anchor_right = 1.0
+	slide_button.anchor_bottom = 1.0
+	slide_button.offset_left = -410.0
+	slide_button.offset_top = -126.0
+	slide_button.offset_right = -240.0
+	slide_button.offset_bottom = -38.0
+	slide_button.add_theme_font_size_override("font_size", 22)
+	slide_button.pressed.connect(_on_slide_pressed)
+	panel.add_child(slide_button)
+
 	jetpack_button = Button.new()
 	jetpack_button.text = "РАНЕЦ"
 	jetpack_button.custom_minimum_size = Vector2(150.0, 68.0)
@@ -830,6 +846,7 @@ func _show_intro() -> void:
 	hud_coins.visible = false
 	jetpack_button.visible = false
 	jump_button.visible = false
+	slide_button.visible = false
 	pause_button.visible = false
 	powerup_label.text = ""
 	visual_root.scale = Vector3.ONE * 1.0
@@ -928,6 +945,7 @@ func _start_run() -> void:
 	jetpack_available = false
 	jetpack_button.visible = false
 	jump_button.visible = true
+	slide_button.visible = true
 	pause_button.visible = true
 	visual_root.scale = Vector3.ONE * 0.72
 	player.reset_for_run()
@@ -1144,6 +1162,10 @@ func _build_achievements_summary() -> String:
 		var completed: bool = unlocked.has(definition[0])
 		lines.append("%s %s" % ["✓" if completed else "○", definition[1]])
 	return "\n".join(lines)
+
+func _on_slide_pressed() -> void:
+	if game_state == GameState.RUNNING:
+		player.request_slide()
 
 func _on_jump_pressed() -> void:
 	if game_state == GameState.RUNNING and is_instance_valid(player):
