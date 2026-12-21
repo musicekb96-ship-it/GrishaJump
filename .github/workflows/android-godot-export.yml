@@ -184,6 +184,33 @@ jobs:
               assert(game.obstacle_generator.get_child_count() == 0, "Run reset must clear previous obstacles and pickups")
 
               print("GRISHA_TEST_STAGE: generator_ok")
+
+              # Repeated pickups and obstacles must reuse cached immutable resources.
+              var generator = game.obstacle_generator
+              generator.set_map(0)
+              generator._spawn_powerup(30.0, "jetpack")
+              var first_jetpack = generator.get_child(generator.get_child_count() - 1)
+              generator._spawn_powerup(35.0, "jetpack")
+              var second_jetpack = generator.get_child(generator.get_child_count() - 1)
+              assert(first_jetpack.get_child(0).mesh == second_jetpack.get_child(0).mesh, "Jetpack pickups must share cached geometry")
+              assert(first_jetpack.get_child(0).material_override == second_jetpack.get_child(0).material_override, "Jetpack pickups must share cached material")
+              assert(first_jetpack.get_child(1).shape == second_jetpack.get_child(1).shape, "Jetpack pickups must share cached collision shape")
+
+              generator._spawn_obstacle(40.0, false)
+              var first_obstacle = generator.get_child(generator.get_child_count() - 1)
+              generator._spawn_obstacle(45.0, false)
+              var second_obstacle = generator.get_child(generator.get_child_count() - 1)
+              assert(first_obstacle.get_child(0).mesh == second_obstacle.get_child(0).mesh, "Same biome obstacle silhouettes must reuse geometry")
+              assert(first_obstacle.get_child(0).material_override == second_obstacle.get_child(0).material_override, "Same biome obstacles must reuse materials")
+              assert(first_obstacle.get_child(2).shape == second_obstacle.get_child(2).shape, "Same obstacle classes must reuse collision shapes")
+              generator.set_map(1)
+              generator._spawn_obstacle(50.0, false)
+              var factory_obstacle = generator.get_child(generator.get_child_count() - 1)
+              assert(factory_obstacle.get_child(0).mesh != first_obstacle.get_child(0).mesh, "Different biomes must retain distinct obstacle geometry")
+              assert(factory_obstacle.get_child(0).material_override != first_obstacle.get_child(0).material_override, "Different biomes must retain distinct obstacle materials")
+              generator.reset()
+              print("GRISHA_TEST_STAGE: resource_cache_ok")
+
               # Exercise the complete run -> pause -> resume -> results lifecycle.
               game._start_run()
               assert(game.game_state == 2, "Starting a run must enter RUNNING")
