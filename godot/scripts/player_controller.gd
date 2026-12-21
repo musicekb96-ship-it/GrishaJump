@@ -85,7 +85,7 @@ func request_jump() -> void:
 
 func request_slide() -> void:
 	# Sliding is a deliberate ground action; it cannot cancel a jump or jetpack.
-	if _jetpack_active or not is_on_floor():
+	if _jetpack_active or (not is_on_floor() and _coyote_time_left <= 0.0):
 		return
 	_slide_time_left = maxf(_slide_time_left, 0.82)
 	_set_sliding(true)
