@@ -324,6 +324,7 @@ func _build_player() -> void:
 	player = GrishaPlayerController.new()
 	player.name = "Grisha_Player"
 	var collision := CollisionShape3D.new()
+	collision.name = "PlayerCollisionShape"
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.42
 	capsule.height = 2.12
