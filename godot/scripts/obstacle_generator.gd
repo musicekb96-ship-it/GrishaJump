@@ -272,18 +272,22 @@ func _spawn_powerup(z_pos: float, kind: String) -> void:
 	add_child(pickup)
 
 func _on_powerup_body_entered(body: Node3D, pickup: Area3D, kind: String) -> void:
-	if body is GrishaPlayerController and is_instance_valid(pickup):
+	if body is GrishaPlayerController and is_instance_valid(pickup) and not bool(pickup.get_meta("collected", false)):
+		pickup.set_meta("collected", true)
+		pickup.set_deferred("monitoring", false)
 		powerup_collected.emit(kind)
 		_spawn_pickup_burst(pickup.global_position, Color(0.18, 0.88, 1.0) if kind == "jetpack" else Color(0.48, 1.0, 0.24))
 		pickup.queue_free()
 
 func _on_obstacle_body_entered(body: Node3D) -> void:
-	if body is GrishaPlayerController:
+	if body is GrishaPlayerController and _active:
 		_active = false
 		obstacle_hit.emit()
 
 func _on_coin_body_entered(body: Node3D, coin: Area3D) -> void:
-	if body is GrishaPlayerController and is_instance_valid(coin):
+	if body is GrishaPlayerController and is_instance_valid(coin) and not bool(coin.get_meta("collected", false)):
+		coin.set_meta("collected", true)
+		coin.set_deferred("monitoring", false)
 		coin_collected.emit()
 		_spawn_pickup_burst(coin.global_position, Color(1.0, 0.72, 0.16))
 		coin.queue_free()

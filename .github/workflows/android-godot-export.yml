@@ -191,6 +191,30 @@ jobs:
               assert(is_equal_approx(game.obstacle_generator.base_speed, 10.0), "Run reset must restore base speed")
               assert(game.obstacle_generator.get_child_count() == 0, "Run reset must clear previous obstacles and pickups")
 
+              # Collision callbacks must be idempotent while queue_free is deferred.
+              var collision_generator = game.obstacle_generator
+              var player_body = game.player
+              var coin_events := [0]
+              var powerup_events := [0]
+              var hit_events := [0]
+              collision_generator.coin_collected.connect(func(): coin_events[0] += 1)
+              collision_generator.powerup_collected.connect(func(_kind: String): powerup_events[0] += 1)
+              collision_generator.obstacle_hit.connect(func(): hit_events[0] += 1)
+              collision_generator._spawn_coin_line(20.0, 1, 1.0)
+              var test_coin = collision_generator.get_child(collision_generator.get_child_count() - 1)
+              collision_generator._on_coin_body_entered(player_body, test_coin)
+              collision_generator._on_coin_body_entered(player_body, test_coin)
+              assert(coin_events[0] == 1, "One coin must only award once before deferred deletion")
+              collision_generator._spawn_powerup(25.0, "boots")
+              var test_powerup = collision_generator.get_child(collision_generator.get_child_count() - 1)
+              collision_generator._on_powerup_body_entered(player_body, test_powerup, "boots")
+              collision_generator._on_powerup_body_entered(player_body, test_powerup, "boots")
+              assert(powerup_events[0] == 1, "One power-up must only activate once before deferred deletion")
+              collision_generator._on_obstacle_body_entered(player_body)
+              collision_generator._on_obstacle_body_entered(player_body)
+              assert(hit_events[0] == 1, "One obstacle contact must only emit one hit")
+              collision_generator.reset()
+
               print("GRISHA_TEST_STAGE: generator_ok")
 
               # Repeated pickups and obstacles must reuse cached immutable resources.
