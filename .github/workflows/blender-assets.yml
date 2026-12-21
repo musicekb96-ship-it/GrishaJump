@@ -51,7 +51,7 @@ jobs:
           assert gltf.get("meshes"), "No meshes exported"
           assert gltf.get("skins"), "No armature skin exported"
           names = {a.get("name", "") for a in gltf.get("animations", [])}
-          expected = {"Idle", "Run", "Jump", "Fall", "Landing", "JetpackStart", "JetpackFly", "JetpackEnd", "SuperJump", "Dance", "Death"}
+          expected = {"Idle", "Run", "Jump", "Fall", "Landing", "Slide", "JetpackStart", "JetpackFly", "JetpackEnd", "SuperJump", "Dance", "Death"}
           missing = {clip for clip in expected if not any(clip.lower() in name.lower() for name in names)}
           assert not missing, f"Missing animation clips: {sorted(missing)}; got {sorted(names)}"
           assert gltf.get("images"), "No embedded PBR textures exported"

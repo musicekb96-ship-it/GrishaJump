@@ -219,6 +219,10 @@ jobs:
               game.player.reset_for_run()
               assert(game._handle_gameplay_swipe(Vector2(400, 200), Vector2(400, 300)), "Down swipe must be recognized")
               assert(game.player.is_sliding(), "Down swipe must activate slide")
+              assert(game.animation_controller.current_state == "slide", "Slide input must switch the hero to the slide animation state")
+              game.player._slide_time_left = 0.01
+              game.player._physics_process(0.02)
+              assert(game.animation_controller.current_state == "run", "Slide end must restore the run animation state")
               game.game_state = 1 # MENU
               game.player.reset_to_menu_pose()
               # Every sixth encounter must be the overhead gate that teaches the slide action.

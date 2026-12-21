@@ -8,6 +8,7 @@ signal falling
 signal jetpack_started
 signal jetpack_ended
 signal slid
+signal slide_ended
 
 @export var jump_velocity: float = 10.5
 @export var gravity: float = 24.0
@@ -97,6 +98,7 @@ func is_sliding() -> bool:
 	return _slide_time_left > 0.0
 
 func _set_sliding(value: bool) -> void:
+	var was_sliding := _slide_visual_active
 	if value and not _slide_visual_active and is_instance_valid(_visual_root):
 		# Preserve the gameplay scale (including character-size upgrades) exactly.
 		_slide_restore_visual_scale = _visual_root.scale
@@ -112,6 +114,8 @@ func _set_sliding(value: bool) -> void:
 			_visual_root.scale = _slide_restore_visual_scale
 	if not value:
 		_slide_visual_active = false
+		if was_sliding:
+			slide_ended.emit()
 
 func _perform_jump() -> void:
 	if is_sliding():

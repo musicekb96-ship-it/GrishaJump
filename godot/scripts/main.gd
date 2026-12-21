@@ -369,6 +369,8 @@ func _build_player() -> void:
 	player.landed.connect(_on_player_landed)
 	player.jetpack_started.connect(_on_jetpack_started)
 	player.jetpack_ended.connect(_on_jetpack_ended)
+	player.slid.connect(_on_player_slid)
+	player.slide_ended.connect(_on_player_slide_ended)
 	player.set_jump_upgrade(int(save_manager.get_value("jump_level", 0)))
 
 func _build_generator() -> void:
@@ -1259,6 +1261,14 @@ func _on_player_landed() -> void:
 	# A buffered jump or a power-up may have started a newer clip during the
 	# landing blend. Never let this delayed callback overwrite that animation.
 	if game_state == GameState.RUNNING and player.is_on_floor() and animation_controller.current_state == "landing":
+		animation_controller.play_state("run")
+
+func _on_player_slid() -> void:
+	if game_state == GameState.RUNNING:
+		animation_controller.play_state("slide")
+
+func _on_player_slide_ended() -> void:
+	if game_state == GameState.RUNNING and player.is_on_floor():
 		animation_controller.play_state("run")
 
 func _on_player_jumped() -> void:

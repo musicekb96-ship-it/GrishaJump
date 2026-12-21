@@ -7,6 +7,7 @@ const CLIP_NAMES := {
 	"jump": ["jump", "Jump"],
 	"fall": ["fall", "Fall"],
 	"landing": ["landing", "Landing", "land"],
+	"slide": ["slide", "Slide", "crouch"],
 	"jetpack_start": ["jetpack_start", "JetpackStart"],
 	"jetpack_fly": ["jetpack_fly", "JetpackFly", "flying"],
 	"jetpack_end": ["jetpack_end", "JetpackEnd"],
