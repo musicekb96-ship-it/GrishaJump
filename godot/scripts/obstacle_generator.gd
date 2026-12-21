@@ -117,6 +117,10 @@ func _spawn_pattern() -> void:
 	# Avoid repeating the same silhouette too often; a short streak cap keeps
 	# procedural runs varied without relying on unfair random obstacle walls.
 	var pattern := _rng.randi_range(0, 5)
+	# Every sixth encounter introduces a high clearance gate: the player must slide,
+	# not jump. The fixed cadence teaches the new action before difficulty ramps.
+	if _spawn_count % 6 == 0:
+		pattern = 6
 	if pattern == _last_pattern:
 		_same_pattern_streak += 1
 	else:
@@ -127,8 +131,11 @@ func _spawn_pattern() -> void:
 	_last_pattern = pattern
 
 	var obstacle_x := spawn_distance
-	var is_tall := pattern == 4
-	_spawn_obstacle(obstacle_x, is_tall)
+	if pattern == 6:
+		_spawn_overhead_barrier(obstacle_x)
+	else:
+		var is_tall := pattern == 4
+		_spawn_obstacle(obstacle_x, is_tall)
 
 	# Coin formations communicate jump timing: low trails are safe approach
 	# rewards, while raised arcs reward clearing the obstacle.
@@ -143,10 +150,41 @@ func _spawn_pattern() -> void:
 			_spawn_coin_arc(obstacle_x - 1.0, 6, 1.65, 0.52)
 		5:
 			_spawn_coin_line(obstacle_x + 2.2, 3, 0.78)
+		6:
+			# Low reward trail encourages committing to the slide under the gate.
+			_spawn_coin_line(obstacle_x + 3.2, 4, 0.72)
 
 	# Power-ups are deliberately spaced farther apart than coin formations.
 	if _spawn_count % 8 == 0:
 		_spawn_powerup(obstacle_x + 8.0, "jetpack" if _spawn_count % 16 == 0 else "boots")
+
+func _spawn_overhead_barrier(world_x: float) -> void:
+	var gate := Area3D.new()
+	gate.name = "Overhead_Slide_Gate"
+	gate.position = Vector3(world_x, 1.68, 0.0)
+	gate.collision_layer = 0
+	gate.collision_mask = 1
+	var beam := MeshInstance3D.new()
+	var beam_mesh := BoxMesh.new()
+	beam_mesh.size = Vector3(1.72, 0.44, 1.0)
+	beam.mesh = beam_mesh
+	beam.material_override = _get_obstacle_material(true)
+	gate.add_child(beam)
+	var warning := MeshInstance3D.new()
+	warning.name = "Slide_Warning_Stripe"
+	var stripe_mesh := BoxMesh.new()
+	stripe_mesh.size = Vector3(1.42, 0.10, 0.035)
+	warning.mesh = stripe_mesh
+	warning.material_override = _hazard_plate_material
+	warning.position = Vector3(0.0, -0.08, 0.52)
+	gate.add_child(warning)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.72, 0.46, 1.0)
+	collision.shape = shape
+	gate.add_child(collision)
+	gate.body_entered.connect(_on_obstacle_body_entered)
+	add_child(gate)
 
 func _spawn_coin_arc(start_x: float, count: int, base_height: float, peak: float) -> void:
 	for index in range(count):
