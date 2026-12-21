@@ -17,9 +17,12 @@ var audio_manager: GrishaAudioManager
 var shop_panel: VBoxContainer
 var settings_panel: VBoxContainer
 var character_panel: VBoxContainer
+var achievements_panel: VBoxContainer
+var achievements_button: Button
 var settings_open := false
 var character_open := false
 var shop_open := false
+var achievements_open := false
 var wallet_coins := 0
 var rewards_settled := false
 var player: GrishaPlayerController
@@ -75,7 +78,7 @@ func _handle_android_back() -> void:
 		GameState.PAUSED, GameState.GAME_OVER:
 			_show_menu()
 		GameState.MENU:
-			if shop_open or settings_open or character_open:
+			if shop_open or settings_open or character_open or achievements_open:
 				_show_menu()
 			else:
 				get_tree().quit()
@@ -642,6 +645,24 @@ void fragment() {
 	character_panel.add_theme_constant_override("separation", 14)
 	panel.add_child(character_panel)
 
+	achievements_button = Button.new()
+	achievements_button.text = "ДОСТИЖЕНИЯ"
+	achievements_button.position = Vector2(445.0, 490.0)
+	achievements_button.size = Vector2(310.0, 44.0)
+	achievements_button.add_theme_font_size_override("font_size", 18)
+	achievements_button.pressed.connect(_toggle_achievements)
+	panel.add_child(achievements_button)
+	_style_menu_button(achievements_button)
+
+	achievements_panel = VBoxContainer.new()
+	achievements_panel.name = "AchievementsPanel"
+	achievements_panel.visible = false
+	achievements_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	achievements_panel.position = Vector2(400.0, 132.0)
+	achievements_panel.size = Vector2(420.0, 500.0)
+	achievements_panel.add_theme_constant_override("separation", 9)
+	panel.add_child(achievements_panel)
+
 	# Landscape menu: live 3D hero remains on the left, all navigation on the right.
 	status_label.anchor_left = 0.285
 	status_label.anchor_top = 0.145
@@ -685,8 +706,8 @@ void fragment() {
 	settings_button.size = Vector2(310.0, 48.0)
 	character_button.position = Vector2(445.0, 430.0)
 	character_button.size = Vector2(310.0, 48.0)
-	exit_button.position = Vector2(445.0, 490.0)
-	exit_button.size = Vector2(310.0, 48.0)
+	exit_button.position = Vector2(445.0, 548.0)
+	exit_button.size = Vector2(310.0, 44.0)
 	menu_backdrop.visible = false
 
 
@@ -838,8 +859,10 @@ func _show_menu() -> void:
 	powerup_label.text = ""
 	shop_open = false
 	settings_open = false
+	achievements_open = false
 	shop_panel.visible = false
 	settings_panel.visible = false
+	achievements_panel.visible = false
 	shop_button.visible = true
 	settings_button.visible = true
 	status_label.visible = true
@@ -847,9 +870,11 @@ func _show_menu() -> void:
 	settings_button.text = "НАСТРОЙКИ"
 	character_button.text = "ПЕРСОНАЖ"
 	character_button.visible = true
+	achievements_button.visible = true
 	exit_button.visible = true
 	character_open = false
 	character_panel.visible = false
+	achievements_button.text = "ДОСТИЖЕНИЯ"
 	visual_root.scale = Vector3.ONE * 1.0
 	animation_controller.play_state("dance")
 	status_label.text = "ГЛАВНОЕ МЕНЮ"
@@ -875,6 +900,7 @@ func _animate_menu_entry() -> void:
 		shop_button,
 		settings_button,
 		character_button,
+		achievements_button,
 		exit_button
 	]
 	var index := 0
@@ -1014,6 +1040,94 @@ func _evaluate_achievements() -> void:
 			changed = true
 	if changed:
 		save_manager.set_value("unlocked_achievements", unlocked)
+
+func _toggle_achievements() -> void:
+	if game_state != GameState.MENU:
+		return
+	if achievements_open:
+		_show_menu()
+		return
+	shop_open = false
+	settings_open = false
+	character_open = false
+	achievements_open = true
+	shop_panel.visible = false
+	settings_panel.visible = false
+	character_panel.visible = false
+	achievements_panel.visible = true
+	status_label.visible = false
+	primary_button.visible = false
+	secondary_button.visible = false
+	map_button.visible = false
+	shop_button.visible = false
+	settings_button.visible = false
+	character_button.visible = false
+	achievements_button.visible = false
+	exit_button.visible = false
+	_refresh_achievements_panel()
+
+func _refresh_achievements_panel() -> void:
+	for child in achievements_panel.get_children():
+		child.queue_free()
+	var definitions := [
+		["first_run", "ПЕРВЫЙ ЗАБЕГ", "Заверши первый забег"],
+		["distance_1000", "ТЫСЯЧА МЕТРОВ", "Преодолей 1 000 м за один забег"],
+		["distance_5000", "ПЯТЬ КИЛОМЕТРОВ", "Преодолей 5 000 м за один забег"],
+		["coins_100", "ЗОЛОТАЯ СОТНЯ", "Собери 100 монет за один забег"],
+		["runs_10", "ДЕСЯТЬ ЗАБЕГОВ", "Заверши 10 забегов"],
+		["all_maps", "ИССЛЕДОВАТЕЛЬ", "Посети все три карты"]
+	]
+	var unlocked: Array = save_manager.get_value("unlocked_achievements", [])
+	var heading := Label.new()
+	heading.text = "ДОСТИЖЕНИЯ  %d/%d" % [unlocked.size(), definitions.size()]
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 26)
+	heading.add_theme_color_override("font_color", Color(1.0, 0.78, 0.38))
+	achievements_panel.add_child(heading)
+
+	var progress := Label.new()
+	progress.text = "ОТКРЫТО %d ИЗ %d  •  ПРОДОЛЖАЙ ЗАБЕГИ" % [unlocked.size(), definitions.size()]
+	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	progress.add_theme_font_size_override("font_size", 14)
+	progress.add_theme_color_override("font_color", Color(0.82, 0.76, 0.64))
+	achievements_panel.add_child(progress)
+
+	for definition in definitions:
+		var achievement_id: String = definition[0]
+		var completed := unlocked.has(achievement_id)
+		var row := HBoxContainer.new()
+		row.name = "AchievementRow_" + achievement_id
+		row.custom_minimum_size = Vector2(410.0, 43.0)
+		row.add_theme_constant_override("separation", 10)
+		var marker := Label.new()
+		marker.text = "✓" if completed else "○"
+		marker.custom_minimum_size = Vector2(28.0, 32.0)
+		marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		marker.add_theme_font_size_override("font_size", 22)
+		marker.add_theme_color_override("font_color", Color(0.42, 0.92, 0.60) if completed else Color(0.58, 0.56, 0.52))
+		row.add_child(marker)
+		var copy := VBoxContainer.new()
+		copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		copy.add_theme_constant_override("separation", 0)
+		var title := Label.new()
+		title.text = str(definition[1])
+		title.add_theme_font_size_override("font_size", 16)
+		title.add_theme_color_override("font_color", Color(0.96, 0.88, 0.72) if completed else Color(0.70, 0.68, 0.63))
+		copy.add_child(title)
+		var description := Label.new()
+		description.text = str(definition[2])
+		description.add_theme_font_size_override("font_size", 12)
+		description.add_theme_color_override("font_color", Color(0.68, 0.66, 0.61))
+		copy.add_child(description)
+		row.add_child(copy)
+		achievements_panel.add_child(row)
+
+	var back_button := Button.new()
+	back_button.text = "НАЗАД"
+	back_button.custom_minimum_size = Vector2(410.0, 46.0)
+	back_button.pressed.connect(_show_menu)
+	achievements_panel.add_child(back_button)
+	_style_menu_button(back_button)
 
 func _build_achievements_summary() -> String:
 	var definitions := [
@@ -1158,6 +1272,7 @@ func _toggle_shop() -> void:
 	shop_button.text = "ЗАКРЫТЬ" if shop_open else "УЛУЧШЕНИЯ"
 	settings_button.visible = not shop_open
 	character_button.visible = not shop_open
+	achievements_button.visible = not shop_open
 	exit_button.visible = not shop_open
 	if shop_open:
 		_refresh_shop()
@@ -1209,6 +1324,7 @@ func _toggle_settings() -> void:
 	map_button.visible = not settings_open
 	shop_button.visible = not settings_open
 	character_button.visible = not settings_open
+	achievements_button.visible = not settings_open
 	exit_button.visible = not settings_open
 	settings_button.text = "ЗАКРЫТЬ" if settings_open else "НАСТРОЙКИ"
 	if settings_open:
@@ -1296,6 +1412,7 @@ func _toggle_character() -> void:
 	shop_button.visible = false
 	settings_button.visible = false
 	character_button.visible = false
+	achievements_button.visible = false
 	exit_button.visible = false
 	_refresh_character_panel()
 	animation_controller.play_state("dance")
