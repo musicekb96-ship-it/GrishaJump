@@ -197,7 +197,7 @@ jobs:
               # Slide must lower both the collision capsule and rendered hero, then restore both.
               game.player.request_slide()
               assert(game.player.is_sliding(), "Ground slide must activate")
-              var slide_shape = game.player.get_node("CollisionShape3D").shape as CapsuleShape3D
+              var slide_shape = game.player.get_node("PlayerCollisionShape").shape as CapsuleShape3D
               assert(is_equal_approx(slide_shape.height, 1.02), "Slide must lower the player hitbox")
               assert(is_equal_approx(game.player.get_node("VisualRoot").scale.y, 0.58), "Slide must lower the visible hero")
               game.player._slide_time_left = 0.01
