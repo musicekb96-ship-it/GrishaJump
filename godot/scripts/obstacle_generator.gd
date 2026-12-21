@@ -188,7 +188,8 @@ func _spawn_obstacle(z_pos: float, tall: bool) -> void:
 	warning_plate.name = "Reflective_Hazard_Plate"
 	warning_plate.mesh = _get_hazard_plate_mesh(mesh_instance.mesh.get_aabb().size.x)
 	warning_plate.material_override = _hazard_plate_material
-	warning_plate.position = Vector3(0.0, obstacle_height * 0.18, 0.47)
+	var obstacle_bounds := mesh_instance.mesh.get_aabb()
+	warning_plate.position = Vector3(0.0, obstacle_height * 0.18, obstacle_bounds.size.z * 0.5 + 0.025)
 	area.add_child(warning_plate)
 	var collision := CollisionShape3D.new()
 	var shape_key := "%d_%d_%d" % [current_map, int(tall), _spawn_count % 3]
@@ -197,8 +198,11 @@ func _spawn_obstacle(z_pos: float, tall: bool) -> void:
 		# Match the collision primitive to the visible silhouette. A generic
 		# box around round obstacles creates unfair hits at their empty corners.
 		if mesh_instance.mesh is SphereMesh:
+			var sphere_mesh := mesh_instance.mesh as SphereMesh
 			var sphere_shape := SphereShape3D.new()
-			sphere_shape.radius = (mesh_instance.mesh as SphereMesh).radius * 0.96
+			# SphereMesh can be vertically compressed through its height property.
+			# Use the inscribed radius so the hit volume never exceeds the artwork.
+			sphere_shape.radius = minf(sphere_mesh.radius, sphere_mesh.height * 0.5) * 0.96
 			cached_shape = sphere_shape
 		elif mesh_instance.mesh is CylinderMesh:
 			var cylinder_mesh := mesh_instance.mesh as CylinderMesh
