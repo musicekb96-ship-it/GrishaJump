@@ -125,6 +125,12 @@ jobs:
               assert(not game.shop_panel.visible, "Shop must close from menu")
 
               print("GRISHA_TEST_STAGE: menu_ok")
+              game._toggle_achievements()
+              assert(game.achievements_panel.visible, "Achievements panel must open from the main menu")
+              assert(game.achievements_panel.get_node_or_null("AchievementRow_first_run") != null, "Achievements panel must render the first-run row")
+              assert(game.achievements_panel.get_node_or_null("AchievementRow_all_maps") != null, "Achievements panel must render the all-maps row")
+              game._show_menu()
+              assert(not game.achievements_panel.visible, "Returning to menu must close achievements")
               # Validate all upgrade paths, currency accounting and save/load persistence.
               game.save_manager.set_value("wallet", 5000)
               assert(game.shop_manager.purchase("jump_level", game.save_manager), "Jump upgrade purchase must succeed")
@@ -169,6 +175,10 @@ jobs:
               assert(game.save_manager.get_value("maps_visited").size() == 3, "Visiting all maps must be tracked without duplicates")
               game._evaluate_achievements()
               assert(game.save_manager.get_value("unlocked_achievements").has("all_maps"), "Visiting all three maps must unlock explorer achievement")
+              game._toggle_achievements()
+              game._refresh_achievements_panel()
+              assert(game.achievements_panel.get_node_or_null("AchievementRow_all_maps") != null, "Unlocked explorer achievement must remain visible in the panel")
+              game._show_menu()
 
               # Power-up activation, extension and run reset must never leak state.
               game.player.activate_jetpack(2.0)
