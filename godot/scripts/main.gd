@@ -1511,7 +1511,7 @@ func _input(event: InputEvent) -> void:
 		return
 	var touch := event as InputEventScreenTouch
 	if touch.pressed:
-		var viewport_size := get_viewport_rect().size
+		var viewport_size: Vector2 = get_viewport().get_visible_rect().size
 		var touches_control_strip := touch.position.y >= viewport_size.y * 0.78
 		var touches_pause := touch.position.x >= viewport_size.x - 130.0 and touch.position.y <= 110.0
 		_gameplay_touch_active = not touches_control_strip and not touches_pause
