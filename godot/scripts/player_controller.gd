@@ -34,7 +34,7 @@ var _jump_buffer_left := 0.0
 func _ready() -> void:
 	position.x = forward_lane_x
 	_visual_root = get_node_or_null("VisualRoot")
-	_body_collision = get_node_or_null("CollisionShape3D") as CollisionShape3D
+	_body_collision = get_node_or_null("PlayerCollisionShape") as CollisionShape3D
 	_build_powerup_visuals()
 
 func _physics_process(delta: float) -> void:
