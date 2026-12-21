@@ -7,6 +7,7 @@ signal super_jumped
 signal falling
 signal jetpack_started
 signal jetpack_ended
+signal slid
 
 @export var jump_velocity: float = 10.5
 @export var gravity: float = 24.0
@@ -16,6 +17,10 @@ signal jetpack_ended
 var _was_airborne := false
 var _falling_animation_sent := false
 var _visual_root: Node3D
+var _body_collision: CollisionShape3D
+var _slide_time_left := 0.0
+var _standing_capsule_height := 2.12
+var _slide_capsule_height := 1.02
 var _jetpack_particles: GPUParticles3D
 var _boots_light: OmniLight3D
 var _jetpack_time_left := 0.0
@@ -29,10 +34,15 @@ var _jump_buffer_left := 0.0
 func _ready() -> void:
 	position.x = forward_lane_x
 	_visual_root = get_node_or_null("VisualRoot")
+	_body_collision = get_node_or_null("CollisionShape3D") as CollisionShape3D
 	_build_powerup_visuals()
 
 func _physics_process(delta: float) -> void:
 	_jump_buffer_left = maxf(0.0, _jump_buffer_left - delta)
+	if _slide_time_left > 0.0:
+		_slide_time_left = maxf(0.0, _slide_time_left - delta)
+		if _slide_time_left <= 0.0:
+			_set_sliding(false)
 	if _jetpack_active:
 		_jetpack_time_left -= delta
 		position.y = move_toward(position.y, 3.0, delta * 3.5)
@@ -73,7 +83,31 @@ func request_jump() -> void:
 	else:
 		_jump_buffer_left = jump_buffer_time
 
+func request_slide() -> void:
+	# Sliding is a deliberate ground action; it cannot cancel a jump or jetpack.
+	if _jetpack_active or not is_on_floor():
+		return
+	_slide_time_left = maxf(_slide_time_left, 0.82)
+	_set_sliding(true)
+	slid.emit()
+
+func is_sliding() -> bool:
+	return _slide_time_left > 0.0
+
+func _set_sliding(value: bool) -> void:
+	if not is_instance_valid(_body_collision) or not (_body_collision.shape is CapsuleShape3D):
+		return
+	var capsule := _body_collision.shape as CapsuleShape3D
+	capsule.height = _slide_capsule_height if value else _standing_capsule_height
+	_body_collision.position.y = capsule.height * 0.5
+	if is_instance_valid(_visual_root):
+		_visual_root.scale.y = 0.58 if value else 1.0
+		_visual_root.position.y = 0.0 if value else 0.0
+
 func _perform_jump() -> void:
+	if is_sliding():
+		_slide_time_left = 0.0
+		_set_sliding(false)
 	var is_super_jump := _super_jump_multiplier > 1.0
 	velocity.y = jump_velocity * _super_jump_multiplier
 	_super_jump_multiplier = 1.0
@@ -118,6 +152,8 @@ func reset_for_run() -> void:
 	velocity = Vector3.ZERO
 	_jetpack_active = false
 	_jetpack_time_left = 0.0
+	_slide_time_left = 0.0
+	_set_sliding(false)
 	_super_jump_multiplier = 1.0
 	_coyote_time_left = coyote_time
 	_jump_buffer_left = 0.0
@@ -134,6 +170,8 @@ func reset_to_menu_pose() -> void:
 	velocity = Vector3.ZERO
 	_jetpack_active = false
 	_jetpack_time_left = 0.0
+	_slide_time_left = 0.0
+	_set_sliding(false)
 	_super_jump_multiplier = 1.0
 	_coyote_time_left = 0.0
 	_jump_buffer_left = 0.0
